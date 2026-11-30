@@ -1093,7 +1093,7 @@ async function main() {
         ok(seen.writes.length === 0, `${ind}/${p}: no control that writes HR data`, seen.writes.join(', '));
         ok(seen.fields === 0, `${ind}/${p}: no field to type into`, String(seen.fields));
         if (p === 'hr-hiring') {
-          ok(hrCfg.ats ? seen.strip && /applicants/i.test(seen.text) : !seen.strip && /does not hold hiring/.test(seen.text),
+          ok(hrCfg.ats ? seen.strip && /applicants/i.test(seen.text) : !seen.strip && /does not hold recruitment/.test(seen.text),
             `${ind}/hr-hiring: figures only where ${hrCfg.name} holds hiring`, hrCfg.ats ? 'ats' : 'no ats');
         }
       }
