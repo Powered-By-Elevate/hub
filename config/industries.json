@@ -6,22 +6,22 @@
       "name": "Construction & development",
       "short": "Construction",
       "tagline": "Contracts, cost at completion, and the billing that has not caught up with the work",
-      "company": "Granite Ridge Builders",
+      "company": "Sample Construction Company",
       "brand": "graniteridge",
       "entities": [
         {
           "id": "GRB",
-          "name": "Granite Ridge Builders",
+          "name": "Sample Construction Company",
           "kind": "General contractor"
         },
         {
           "id": "GRD",
-          "name": "Granite Ridge Development",
+          "name": "Sample Development Company",
           "kind": "Developer"
         },
         {
           "id": "GRS",
-          "name": "Ridge Site Services",
+          "name": "Sample Site Services",
           "kind": "Sitework"
         }
       ],
@@ -176,17 +176,17 @@
       "name": "Retail & multi-site",
       "short": "Retail",
       "tagline": "Sales per square foot, margin per item, and the store that is quietly carrying the others",
-      "company": "Field & Finch",
+      "company": "Sample Retail Company",
       "brand": "fieldfinch",
       "entities": [
         {
           "id": "FFR",
-          "name": "Field & Finch Retail",
+          "name": "Sample Retail Company",
           "kind": "Stores"
         },
         {
           "id": "FFO",
-          "name": "Field & Finch Online",
+          "name": "Sample Retail Online",
           "kind": "Ecommerce"
         }
       ],
@@ -337,17 +337,17 @@
       "name": "Food & beverage",
       "short": "Restaurants",
       "tagline": "Prime cost by location, the average check, and the kitchen quietly eating the margin",
-      "company": "Marigold & Ash Hospitality",
+      "company": "Sample Restaurant Group",
       "brand": "marigold",
       "entities": [
         {
           "id": "MAR",
-          "name": "Marigold & Ash Restaurants",
+          "name": "Sample Restaurants",
           "kind": "Restaurants"
         },
         {
           "id": "MAC",
-          "name": "Marigold & Ash Catering",
+          "name": "Sample Catering",
           "kind": "Catering"
         }
       ],
@@ -492,17 +492,17 @@
       "name": "Manufacturing & industrial",
       "short": "Industrial",
       "tagline": "Cost per unit produced, and the line whose downtime is eating the margin",
-      "company": "Carbide Works",
+      "company": "Sample Manufacturing Company",
       "brand": "carbide",
       "entities": [
         {
           "id": "CWM",
-          "name": "Carbide Works Manufacturing",
+          "name": "Sample Manufacturing Company",
           "kind": "Plants"
         },
         {
           "id": "CWD",
-          "name": "Carbide Works Distribution",
+          "name": "Sample Distribution Company",
           "kind": "Distribution"
         }
       ],
@@ -653,17 +653,17 @@
       "name": "Freight & logistics",
       "short": "Trucking",
       "tagline": "Revenue per mile against cost per mile, truck by truck, lane by lane",
-      "company": "Ridgeline Freight Lines",
+      "company": "Sample Freight Company",
       "brand": "ridgeline",
       "entities": [
         {
           "id": "RFL",
-          "name": "Ridgeline Freight Lines",
+          "name": "Sample Freight Company",
           "kind": "Asset carrier"
         },
         {
           "id": "RLB",
-          "name": "Ridgeline Logistics",
+          "name": "Sample Logistics Company",
           "kind": "Brokerage"
         }
       ],
@@ -818,12 +818,12 @@
       "name": "Software & technology",
       "short": "Tech",
       "tagline": "Recurring revenue, net retention, and what a customer costs to win",
-      "company": "Northlight Software",
+      "company": "Sample Software Company",
       "brand": "northlight",
       "entities": [
         {
           "id": "NLS",
-          "name": "Northlight Software",
+          "name": "Sample Software Company",
           "kind": "Platform"
         }
       ],
@@ -974,17 +974,17 @@
       "name": "Schools & education",
       "short": "Education",
       "tagline": "Funding follows the student, so every cost belongs to a seat",
-      "company": "Lakeshore Academies",
+      "company": "Sample School",
       "brand": "lakeshore",
       "entities": [
         {
           "id": "LSA",
-          "name": "Lakeshore Academies",
+          "name": "Sample School",
           "kind": "Network office"
         },
         {
           "id": "LSF",
-          "name": "Lakeshore Facilities Trust",
+          "name": "Sample School Facilities",
           "kind": "Facilities"
         }
       ],
@@ -1002,9 +1002,7 @@
         "ops-units": {
           "name": "Campuses"
         },
-        "ops-second": {
-          "name": "Enrollment & attendance"
-        },
+        "ops-second": false,
         "ops-detail": {
           "name": "Campus"
         },
@@ -1043,11 +1041,6 @@
           "unit": "num"
         },
         {
-          "id": "adm",
-          "name": "Average daily membership",
-          "unit": "num"
-        },
-        {
           "id": "funding",
           "name": "Funding per student",
           "unit": "usd"
@@ -1065,9 +1058,7 @@
       ],
       "connected": {
         "finance": "sage-intacct",
-        "systems": [
-          "powerschool"
-        ],
+        "systems": [],
         "projects": [],
         "tasks": [
           "ms-planner"
@@ -1144,7 +1135,7 @@
             "Budget against actual, month and year to date",
             "Revenue by funding source, spending by function",
             "Cash on hand and days of cash",
-            "Enrollment and average daily membership against the budget"
+            "Enrollment against the budget"
           ]
         },
         {
@@ -1190,17 +1181,17 @@
       "name": "Healthcare & clinics",
       "short": "Healthcare",
       "tagline": "A visit only counts once it is seen, coded and collected",
-      "company": "Bluewater Health Partners",
+      "company": "Sample Healthcare Company",
       "brand": "bluewater",
       "entities": [
         {
           "id": "BHP",
-          "name": "Bluewater Health Partners",
+          "name": "Sample Healthcare Company",
           "kind": "Clinics"
         },
         {
           "id": "BRH",
-          "name": "Bluewater Rehab",
+          "name": "Sample Rehab",
           "kind": "Physical therapy"
         }
       ],

@@ -912,6 +912,8 @@ async function onClick(ev) {
   const act = el.dataset.act, arg = el.dataset.arg;
   switch (act) {
     case 'go': closeMenu(); closeSheet(); go(arg); break;
+    /* straight to Settings, Integrations: 'See every connection' used to land on Brand & identity */
+    case 'conns': closeMenu(); closeSheet(); app.subtab = 'conns'; go('settings'); scrollTo(0, 0); break;
     case 'chooser':
       closeMenu(); closeSheet();
       /* from the console, the front door replaces it rather than sitting on it */

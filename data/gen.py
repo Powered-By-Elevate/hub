@@ -273,7 +273,7 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
         for i in range(n):
             place = PLACES[(i * 4 + 2) % len(PLACES)]
             units.append({
-                "id": f"H{i + 1:02d}", "name": f"Bluewater {place}", "short": place,
+                "id": f"H{i + 1:02d}", "name": f"Sample Clinic {place}", "short": place,
                 "entity": ents[1] if specs[i % len(specs)] == "Physical therapy" and len(ents) > 1 else ents[0],
                 "status": "Open", "owner": crew[i % len(crew)],
                 "specialty": specs[i % len(specs)],
@@ -298,7 +298,7 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
             place = PLACES[(i * 5 + 1) % len(PLACES)]
             fmt = "Flagship" if i < 2 else ("Express" if i % 4 == 3 else "Neighborhood")
             units.append({
-                "id": f"R{i + 1:02d}", "name": f"Marigold {place}", "short": place,
+                "id": f"R{i + 1:02d}", "name": f"Sample Restaurant {place}", "short": place,
                 "entity": ents[1] if i == n - 1 else ents[0],
                 "status": "Open", "owner": crew[i % len(crew)],
                 "format": fmt, "seats": RESTAURANT_FORMATS[fmt]["seats"],
@@ -588,7 +588,6 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
             rate = (rev_total * 12 / max(1, sum(x.get("capacity", 0) for x in units) * 0.9)
                     if u.get("capacity") else rev * 12 / max(1, enrolled))
             facts = {"enrolled": enrolled, "capacity": cap,
-                     "adm": round2(enrolled * rnd.around(0.955, 0.012)),
                      "funding": round2(rate),
                      "staff": round2(enrolled / rnd.around(14.5, 0.08)),
                      "costPer": round2(rev * 12 / max(1, enrolled) * rnd.around(0.93, 0.05)),
@@ -1194,8 +1193,8 @@ def build_marketing(ind: dict, months: list[str], units: list[dict], pl_rows: li
     marketing and enrollment"* and *"we need to be able to derive everything
     from outside softwares with no manual entry"*. So every figure here names
     the system it comes from: spend from the ad platforms, inquiries, tours and
-    applications from the CRM, enrolled students from the student information
-    system. Paid spend is a share of the ledger's own Sales & marketing line,
+    applications from the CRM, enrolled students from the CRM's own closed stage.
+    Paid spend is a share of the ledger's own Sales & marketing line,
     so the marketing page and the P&L cannot disagree about what was spent.
 
     Its own seeded generator, so adding it changes no other figure in the file."""
@@ -1251,9 +1250,9 @@ def build_marketing(ind: dict, months: list[str], units: list[dict], pl_rows: li
         "monthly": monthly,
         "campuses": campuses,
         "sources": {"spend": ["google-ads", "meta-ads"], "funnel": ["hubspot"],
-                    "traffic": ["google-analytics"], "enrolled": ["powerschool"],
+                    "traffic": ["google-analytics"], "enrolled": ["hubspot"],
                     "ledger": ["sage-intacct"]},
-        "note": "Read from the ad platforms, the CRM and the student information system. Nothing on this page is typed in.",
+        "note": "Read from the ad platforms and the CRM. Nothing on this page is typed in.",
     }
 
 

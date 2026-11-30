@@ -1080,7 +1080,7 @@ async function main() {
           const src = host.querySelector('.src-line');
           const open = host.querySelector('.src-line a.src-open');
           const writes = [...host.querySelectorAll('button[data-act]')].filter(b => !b.closest('#demo-note'))
-            .map(b => b.dataset.act).filter(a => !['settab', 'go'].includes(a));
+            .map(b => b.dataset.act).filter(a => !['settab', 'go', 'conns'].includes(a));
           const fields = [...host.querySelectorAll('input, select, textarea')].filter(el => el.type !== 'search').length;
           return { src: src ? src.innerText.replace(/\s+/g, ' ') : '', href: open ? open.getAttribute('href') : '',
             target: open ? open.target : '', openText: open ? open.innerText.trim() : '',
