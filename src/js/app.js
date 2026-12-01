@@ -116,11 +116,35 @@ async function boot() {
 
   const gate = readHash();
   render();
+  await reveal();
   window.__hub = api();
   /* A sign-in or console link opens on that screen and never on the front
      door: someone sent a client's sign-in should land on it. */
   if (gate) await openGate(gate.kind, gate.arg);
   else if (firstVisit || location.hash === '#/choose') openChooser(firstVisit);
+}
+
+/* The first thing anyone sees is the finished skin. index.html holds the shell hidden
+   (`data-boot`) while the configuration loads and the brand is applied; this lets go
+   once the brand's own typeface has arrived too, so the page does not open in the
+   fallback face and then change. A slow or blocked font host costs at most 1.2s. */
+async function reveal() {
+  const type = app.s.data.brand.type || {};
+  const faces = [type.display, type.body].map(f => (f || '').split(',')[0].replace(/["']/g, '').trim()).filter(Boolean);
+  const fontsIn = (async () => {
+    const link = document.getElementById('brand-fonts');
+    if (link && !link.sheet) {
+      await new Promise(done => {
+        link.addEventListener('load', done, { once: true });
+        link.addEventListener('error', done, { once: true });
+      });
+    }
+    if (document.fonts && document.fonts.load) {
+      await Promise.all([...new Set(faces)].flatMap(f => [document.fonts.load(`400 1em "${f}"`), document.fonts.load(`600 1em "${f}"`)]));
+    }
+  })().catch(() => {});
+  await Promise.race([fontsIn, new Promise(done => setTimeout(done, 1200))]);
+  document.documentElement.removeAttribute('data-boot');
 }
 
 /* How much larger the Hub draws on a window wider than its design (hub.css, fit). The

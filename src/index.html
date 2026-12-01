@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-boot>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,28 @@
   <meta name="description" content="A configurable financial and operational dashboard: one build, any industry, any software stack, any brand.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Nothing is drawn until the company's own skin is on (app.js `reveal()`). The shell
+       used to paint in the default colours and typeface first, then repaint in the
+       brand's, which read as an old build flashing in before the real one loaded. A slow
+       load shows a plain ring after a beat, never the wrong skin. The shell is let go
+       early only if the script itself fails, so an error is never a blank page. -->
+  <style>
+    html[data-boot] body { background: #f5f7f9; }
+    html[data-boot] #shell, html[data-boot] #deco { visibility: hidden; }
+    html[data-boot] body::before { content: ""; position: fixed; left: 50%; top: 42%; width: 26px; height: 26px; margin: -13px;
+      border-radius: 50%; border: 2.5px solid #d5dbe1; border-top-color: #8a96a3; opacity: 0;
+      animation: boot-spin .8s linear infinite, boot-in .3s ease .5s forwards; }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    @keyframes boot-in { to { opacity: 1; } }
+  </style>
+  <script>
+    (function () {
+      var show = function () { document.documentElement.removeAttribute('data-boot'); };
+      addEventListener('error', show, true);
+      addEventListener('unhandledrejection', show);
+      setTimeout(show, 30000);
+    })();
+  </script>
   <link rel="stylesheet" href="hub.css">
   <link rel="stylesheet" href="world.css">
   <link rel="stylesheet" href="calm.css">
