@@ -1141,6 +1141,11 @@ function showTip(html, ev) {
   const el = tipEl();
   el.innerHTML = html;
   el.hidden = false;
+  /* drawn at the Hub's own scale on a wide window (hub.css, fit); the box below is
+     measured after it, so the flip at the window's edge still holds */
+  const z = parseFloat(getComputedStyle(document.body).getPropertyValue('--fit')) || 1;
+  el.style.transformOrigin = 'left top';
+  el.style.scale = z === 1 ? '' : String(z);
   /* Measured, then placed: the box has to exist before its width is known, and
      it flips rather than running off the edge of a narrow window. */
   const b = el.getBoundingClientRect();

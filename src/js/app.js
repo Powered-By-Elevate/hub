@@ -54,6 +54,7 @@ async function boot() {
       })));
 
   app.cfg = { product, brands, industries, connectors, roles };
+  fit();
   /* read before Settings.load() consumes it: a returning viewer keeps their
      demo, a first-time one is shown the front door */
   let firstVisit = true;
@@ -83,6 +84,7 @@ async function boot() {
      turns into a stutter. */
   let balanceFrame = 0;
   addEventListener('resize', () => {
+    fit();
     if (balanceFrame) return;
     balanceFrame = requestAnimationFrame(() => { balanceFrame = 0; balanceRows(); });
   }, { passive: true });
@@ -119,6 +121,15 @@ async function boot() {
      door: someone sent a client's sign-in should land on it. */
   if (gate) await openGate(gate.kind, gate.arg);
   else if (firstVisit || location.hash === '#/choose') openChooser(firstVisit);
+}
+
+/* How much larger the Hub draws on a window wider than its design (hub.css, fit). The
+   square root shares the extra width between a larger Hub and a wider column, so a
+   big monitor is used without anything on it being stretched or blown up. */
+function fit() {
+  const w = window.innerWidth;
+  const s = w <= 1456 ? 1 : Math.min(1.4, Math.sqrt(w / 1456));
+  document.documentElement.style.setProperty('--fit', s.toFixed(3));
 }
 
 async function useIndustry(id, first = false) {
@@ -489,7 +500,11 @@ function openUnit() {
 
 function bar() {
   const s = app.s, q = app.q;
-  const ents = [{ id: '*', name: allLabel(q) }, ...q.entities];
+  /* One company has nothing to choose between. It used to open on "The whole company"
+     with the company itself as a second choice, and a level scoped to one company could
+     pick the company and then never get back. It is named, and it is not a menu. */
+  const one = q.entities.length === 1;
+  const ents = one ? q.entities : [{ id: '*', name: allLabel(q) }, ...q.entities];
   const ent = ents.find(e => e.id === (s.data.entity || '*')) || ents[0];
   const moves = q.basisMoves(app.page);
 
@@ -497,10 +512,13 @@ function bar() {
   return `<button class="btn ghost sm menu-toggle" data-act="rail-toggle">${icon('menu', 18)}</button>
     ${who && who.kind === 'staff' ? `<button class="pill pill-back" data-act="console"
       title="Back to every client">${icon('arrow', 14)}<span class="pill-label">Elevate</span><b>Console</b></button>` : ''}
-    <button class="pill" data-act="menu" data-arg="entity" aria-expanded="${app.menu === 'entity'}">
+    ${one ? `<span class="pill pill-still">
+      <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
+      <span class="pill-label">Company</span><b>${esc(short(ent.name))}</b>
+    </span>` : `<button class="pill" data-act="menu" data-arg="entity" aria-expanded="${app.menu === 'entity'}">
       <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
       <span class="pill-label">Company</span><b>${esc(short(ent.name))}</b>${caret()}
-    </button>
+    </button>`}
     <button class="pill" data-act="menu" data-arg="month" aria-expanded="${app.menu === 'month'}">
       <span class="pill-label">As of</span><b>${esc(F.monthName(s.data.month, true))}</b>
       ${s.data.month > q.closed ? `<span class="tag warn" style="padding:1px 7px">tentative</span>` : ''}
@@ -729,17 +747,24 @@ function balanceRows() {
    SCROLLS inside itself rather than growing. So the height is set from the
    space actually available, never from the number of rows. */
 function place(el, anchor) {
+  /* A menu hangs off the body, outside the scaled shell, so on a wide window it is
+     drawn at the Hub's own scale (hub.css, fit) or it would open smaller than the
+     control it belongs to. `scale` leaves top and left in window pixels, which is what
+     the anchor's box is measured in; only the menu's own size is multiplied. */
+  const z = parseFloat(getComputedStyle(document.body).getPropertyValue('--fit')) || 1;
+  el.style.transformOrigin = 'left top';
+  el.style.scale = z === 1 ? '' : String(z);
   const box = anchor.getBoundingClientRect();
   const gap = 6, edge = 10;
   const below = window.innerHeight - box.bottom - gap - edge;
   const above = box.top - gap - edge;
-  const down = below >= Math.min(el.scrollHeight, 260) || below >= above;
+  const down = below >= Math.min(el.scrollHeight, 260) * z || below >= above;
   const room = Math.max(140, Math.floor(down ? below : above));
-  el.style.maxHeight = `${Math.min(room, 440)}px`;
+  el.style.maxHeight = `${Math.min(room / z, 440)}px`;
   el.style.top = down ? `${Math.round(box.bottom + gap)}px`
-    : `${Math.round(box.top - gap - Math.min(el.offsetHeight, room))}px`;
+    : `${Math.round(box.top - gap - Math.min(el.offsetHeight * z, room))}px`;
   el.style.left = `${Math.round(Math.max(edge,
-    Math.min(box.left, window.innerWidth - el.offsetWidth - edge)))}px`;
+    Math.min(box.left, window.innerWidth - el.offsetWidth * z - edge)))}px`;
 }
 
 function openMenu(kind, anchor) {
