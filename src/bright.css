@@ -24,9 +24,14 @@
 :root[data-look="bright"][data-theme="dark"] .rail-logo { background: #fff; border-radius: 8px; padding: 8px 10px; }
 /* A client whose only wordmark is the white one: the rail head takes the brand colour,
    the way such a client's own site header does, in both themes (brand `logoWideOn: "accent"`). */
-:root[data-look="bright"] .rail-head.is-wide.on-accent { background: var(--accent); border-bottom-color: transparent; padding: 20px 18px 14px; }
-:root[data-look="bright"] .rail-head.is-wide.on-accent .rail-logo { background: none; border-radius: 0; padding: 0; }
-:root[data-look="bright"] .rail-head.is-wide.on-accent .rail-sub { color: rgba(255, 255, 255, .86); }
+/* The wordmark stands alone, centred on the toolbar's own line (the pills sit 16 to 48px down,
+   so a 64px band puts both on one centre). The product name used to hang under it as a
+   second, much smaller line, which read as a leftover: it stays for a screen reader only. */
+:root[data-look="bright"] .rail-head.is-wide.on-accent { background: var(--accent); border-bottom-color: transparent;
+  display: flex; align-items: center; height: 64px; padding: 0 18px; box-sizing: border-box; }
+:root[data-look="bright"] .rail-head.is-wide.on-accent .rail-logo { background: none; border-radius: 0; padding: 0; max-height: 30px; }
+:root[data-look="bright"] .rail-head.is-wide.on-accent .rail-sub { position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :root[data-look="bright"]:not([data-theme="dark"]) .place { color: var(--ink-soft); }
 :root[data-look="bright"]:not([data-theme="dark"]) .place:hover { background: var(--tint); color: var(--ink); }
 :root[data-look="bright"]:not([data-theme="dark"]) .place[aria-current="true"] { background: var(--tint); color: var(--accent-ink, var(--accent)); }
