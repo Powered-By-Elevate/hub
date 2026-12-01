@@ -273,7 +273,7 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
         for i in range(n):
             place = PLACES[(i * 4 + 2) % len(PLACES)]
             units.append({
-                "id": f"H{i + 1:02d}", "name": f"Sample Clinic {place}", "short": place,
+                "id": f"H{i + 1:02d}", "name": f"Demo Clinic {place}", "short": place,
                 "entity": ents[1] if specs[i % len(specs)] == "Physical therapy" and len(ents) > 1 else ents[0],
                 "status": "Open", "owner": crew[i % len(crew)],
                 "specialty": specs[i % len(specs)],
@@ -298,7 +298,7 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
             place = PLACES[(i * 5 + 1) % len(PLACES)]
             fmt = "Flagship" if i < 2 else ("Express" if i % 4 == 3 else "Neighborhood")
             units.append({
-                "id": f"R{i + 1:02d}", "name": f"Sample Restaurant {place}", "short": place,
+                "id": f"R{i + 1:02d}", "name": f"Demo Restaurant {place}", "short": place,
                 "entity": ents[1] if i == n - 1 else ents[0],
                 "status": "Open", "owner": crew[i % len(crew)],
                 "format": fmt, "seats": RESTAURANT_FORMATS[fmt]["seats"],

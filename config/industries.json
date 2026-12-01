@@ -6,22 +6,22 @@
       "name": "Construction & development",
       "short": "Construction",
       "tagline": "Contracts, cost at completion, and the billing that has not caught up with the work",
-      "company": "Sample Construction Company",
+      "company": "Demo Construction Company",
       "brand": "graniteridge",
       "entities": [
         {
           "id": "GRB",
-          "name": "Sample Construction Company",
+          "name": "Demo Construction Company",
           "kind": "General contractor"
         },
         {
           "id": "GRD",
-          "name": "Sample Development Company",
+          "name": "Demo Development Company",
           "kind": "Developer"
         },
         {
           "id": "GRS",
-          "name": "Sample Site Services",
+          "name": "Demo Site Services",
           "kind": "Sitework"
         }
       ],
@@ -176,17 +176,17 @@
       "name": "Retail & multi-site",
       "short": "Retail",
       "tagline": "Sales per square foot, margin per item, and the store that is quietly carrying the others",
-      "company": "Sample Retail Company",
+      "company": "Demo Retail Company",
       "brand": "fieldfinch",
       "entities": [
         {
           "id": "FFR",
-          "name": "Sample Retail Company",
+          "name": "Demo Retail Company",
           "kind": "Stores"
         },
         {
           "id": "FFO",
-          "name": "Sample Retail Online",
+          "name": "Demo Retail Online",
           "kind": "Ecommerce"
         }
       ],
@@ -337,17 +337,17 @@
       "name": "Food & beverage",
       "short": "Restaurants",
       "tagline": "Prime cost by location, the average check, and the kitchen quietly eating the margin",
-      "company": "Sample Restaurant Group",
+      "company": "Demo Restaurant Group",
       "brand": "marigold",
       "entities": [
         {
           "id": "MAR",
-          "name": "Sample Restaurants",
+          "name": "Demo Restaurants",
           "kind": "Restaurants"
         },
         {
           "id": "MAC",
-          "name": "Sample Catering",
+          "name": "Demo Catering",
           "kind": "Catering"
         }
       ],
@@ -492,17 +492,17 @@
       "name": "Manufacturing & industrial",
       "short": "Industrial",
       "tagline": "Cost per unit produced, and the line whose downtime is eating the margin",
-      "company": "Sample Manufacturing Company",
+      "company": "Demo Manufacturing Company",
       "brand": "carbide",
       "entities": [
         {
           "id": "CWM",
-          "name": "Sample Manufacturing Company",
+          "name": "Demo Manufacturing Company",
           "kind": "Plants"
         },
         {
           "id": "CWD",
-          "name": "Sample Distribution Company",
+          "name": "Demo Distribution Company",
           "kind": "Distribution"
         }
       ],
@@ -653,17 +653,17 @@
       "name": "Freight & logistics",
       "short": "Trucking",
       "tagline": "Revenue per mile against cost per mile, truck by truck, lane by lane",
-      "company": "Sample Freight Company",
+      "company": "Demo Freight Company",
       "brand": "ridgeline",
       "entities": [
         {
           "id": "RFL",
-          "name": "Sample Freight Company",
+          "name": "Demo Freight Company",
           "kind": "Asset carrier"
         },
         {
           "id": "RLB",
-          "name": "Sample Logistics Company",
+          "name": "Demo Logistics Company",
           "kind": "Brokerage"
         }
       ],
@@ -818,12 +818,12 @@
       "name": "Software & technology",
       "short": "Tech",
       "tagline": "Recurring revenue, net retention, and what a customer costs to win",
-      "company": "Sample Software Company",
+      "company": "Demo Software Company",
       "brand": "northlight",
       "entities": [
         {
           "id": "NLS",
-          "name": "Sample Software Company",
+          "name": "Demo Software Company",
           "kind": "Platform"
         }
       ],
@@ -974,17 +974,17 @@
       "name": "Schools & education",
       "short": "Education",
       "tagline": "Funding follows the student, so every cost belongs to a seat",
-      "company": "Sample School",
+      "company": "Demo School",
       "brand": "lakeshore",
       "entities": [
         {
           "id": "LSA",
-          "name": "Sample School",
+          "name": "Demo School",
           "kind": "Network office"
         },
         {
           "id": "LSF",
-          "name": "Sample School Facilities",
+          "name": "Demo School Facilities",
           "kind": "Facilities"
         }
       ],
@@ -1181,17 +1181,17 @@
       "name": "Healthcare & clinics",
       "short": "Healthcare",
       "tagline": "A visit only counts once it is seen, coded and collected",
-      "company": "Sample Healthcare Company",
+      "company": "Demo Healthcare Company",
       "brand": "bluewater",
       "entities": [
         {
           "id": "BHP",
-          "name": "Sample Healthcare Company",
+          "name": "Demo Healthcare Company",
           "kind": "Clinics"
         },
         {
           "id": "BRH",
-          "name": "Sample Rehab",
+          "name": "Demo Rehab",
           "kind": "Physical therapy"
         }
       ],

@@ -22,7 +22,7 @@
     ],
     "version": "0.1.0"
   },
-  "demoNotice": "Sample company. Every figure on this page is generated, and every company, person and project name is invented.",
+  "demoNotice": "Demo company. Every figure on this page is generated, and every company, person and project name is invented.",
   "pages": {
     "$comment": "The page catalog. rank is the view level a page needs. An industry profile keeps, drops or relabels these.",
     "home": {
