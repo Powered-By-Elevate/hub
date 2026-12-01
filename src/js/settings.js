@@ -51,12 +51,16 @@ export class Settings {
            wordmark for the rail, the hero photo, and the brand's own chart colours */
         look: brand.look || '',
         logoWide: brand.logoWide || null,
+        logoWideOn: brand.logoWideOn || '',   /* 'accent': a white wordmark, set on the brand colour as their site header does */
         hero: brand.hero || null,
         series: brand.series || null,
         watermark: brand.watermark || null,   /* a one-colour silhouette of the mark, for the brand band */
       },
       theme: 'light',
-      role: 'exec',
+      /* a prospect's build made for one named person opens as them, at their level */
+      role: (this.tenant && this.tenant.viewer && this.tenant.viewer.role) || 'exec',
+      ...(this.tenant && this.tenant.viewer ? { session: { kind: 'person', name: this.tenant.viewer.name,
+        title: this.tenant.viewer.title, named: true } } : {}),
       entity: '*',
       basis: 'ytd',
       month: null,             /* null means the newest month in the extract */

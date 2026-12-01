@@ -68,7 +68,9 @@ export function start(ctx) {
 
   const head = M.head({
     mark: s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 46),
-    eyebrow: `${greeting()} · ${role.name} view`,
+    eyebrow: s.data.session && s.data.session.named
+      ? `${greeting()}, ${s.data.session.name.split(' ')[0]} · ${s.data.session.title}`
+      : `${greeting()} · ${role.name} view`,
     title: s.data.company,
     line: esc((ind.headline.says || '{v}').replace('{v}', U.display(q.kpi(ind.headline.metric)))) + '.',
     stamp: `Books as of ${month}<br>${status}`,

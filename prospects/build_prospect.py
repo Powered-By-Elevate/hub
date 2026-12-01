@@ -23,6 +23,10 @@ the published site at /<id>/. Anything private stays in local-only/. Its keys:
     brand        a config/brands.json entry; `logo` is a file path, inlined
     notice       the sample note (defaults to the demo's)
     modulesOff   product modules to leave out, e.g. ["people"]
+    viewer       the one person the demo is made for: {name, title, role,
+                 lands}. The Hub opens signed in as them, greets them by first
+                 name and lists them first on the sign-in. `role` is a view
+                 level id from config/roles.json
     out          the dist folder to write (defaults beside the spec)
 """
 from __future__ import annotations
@@ -79,6 +83,15 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
         product["modules"].pop(key, None)
     product["tenant"] = {"id": spec["id"], "company": spec["displayName"], "sample": True}
     product["demoNotice"] = spec.get("notice") or product.get("demoNotice", "")
+    viewer = spec.get("viewer")
+    if viewer:
+        if not any(r["id"] == viewer["role"] for r in roles["roles"]):
+            raise SystemExit(f"viewer role {viewer['role']!r} is not in config/roles.json")
+        product["tenant"]["viewer"] = {k: viewer[k] for k in ("name", "title", "role")}
+        signin = roles.setdefault("signin", {})
+        me = {"role": viewer["role"], "title": viewer["title"], "name": viewer["name"],
+              "lands": viewer.get("lands", "home")}
+        signin["people"] = [me] + [p for p in signin.get("people", []) if p["role"] != viewer["role"]]
 
     lift = 0.0
     for _ in range(6):

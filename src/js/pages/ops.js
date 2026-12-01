@@ -1377,7 +1377,7 @@ function unitVerdict(q, u, f, ind) {
       return {
         title: `${name} is a <b>${F.money(f.capex)}</b> ${esc((u.kind || u.type || '').toLowerCase())} project with
           <b>${F.num(f.jobs)}</b> jobs committed.`,
-        body: `<b>${esc(u.status || '')}</b>, <b>${F.num(f.sqft)}</b> square feet at an average wage of
+        body: `<b>${esc(u.status || '')}</b>, ${f.sqft ? `<b>${F.num(f.sqft)}</b> square feet ` : ''}at an average wage of
           <b>${F.exact(f.wage)}</b>${f.retained ? `, keeping <b>${F.num(f.retained)}</b> jobs already here` : ''}.
           ${f.hired ? `<b>${F.num(f.hired)}</b> of the new jobs are filled.` : 'Hiring has not started.'}${u.note ? ` ${esc(u.note)}` : ''}`,
       };
@@ -2036,13 +2036,20 @@ export function eventsPage(ctx) {
   const by = {};
   for (const e of evs) { const o = (by[e.name] ||= { n: e.name, count: 0, ppl: 0, biz: 0 }); o.count++; o.ppl += e.attendees; o.biz += e.businesses; }
   const kinds = Object.values(by).sort((x, y) => y.ppl - x.ppl);
+  /* a program's own published results lead the page, and replace the anchor year's
+     facts, which for such a client are not published */
+  const pub = pr.published;
+  const results = pub ? panel({
+    col: 12, title: pub.title, src: pub.source, note: pub.note || '',
+    body: `<div class="ed-facts">${(pub.facts || []).map(f => `<div><b>${esc(f.v)}</b><span>${esc(f.k)}</span></div>`).join('')}</div>`,
+  }) : '';
   return pageHead({ eyebrow: 'Operations', title: pageName(s.industry, 'ops-events', 'Events & programs'),
     answer: `<b>${F.num(evs.length)}</b> events brought <b>${F.num(tsum(last, 'attendees'))}</b> people together in twelve months.
-      In ${esc(a.year)} the office supported <b>${F.num(a.businesses)}+</b> businesses.` }) +
-    `<div class="cm-ops-grid">` + panel({
+      ${pub && pub.says ? esc(pub.says) : `In ${esc(a.year)} the office supported <b>${F.num(a.businesses)}+</b> businesses.`}` }) +
+    `<div class="cm-ops-grid">` + results + panel({
       col: 12, title: 'Attendance, month by month', src: srcNames(cfg, pr.sources.events),
       note: 'Everyone who checked in, across every event the office ran.',
-      aside: M.facts([
+      aside: M.facts(pub && pub.aside ? pub.aside.map((f, i) => ({ k: f.k, v: esc(f.v), sub: f.sub ? esc(f.sub) : '', hl: !i })) : [
         { k: `Events in ${esc(a.year)}`, v: F.num(a.events), hl: true, sub: `${F.num(a.attendees)}+ attendees` },
         { k: 'Businesses supported', v: `${F.num(a.businesses)}+`, sub: esc(a.year) },
         { k: 'Projects completed', v: F.num(a.attractionDone + a.retentionDone), sub: `${F.num(a.attractionDone)} attraction, ${F.num(a.retentionDone)} retention` },

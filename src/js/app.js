@@ -421,7 +421,7 @@ function rail(pages) {
     ? app.cfg.product.pages[app.page].module
     : (app.page === 'ops-detail' ? 'ops' : app.page === 'hr-person' ? 'people' : 'start');
   const wide = s.data.brand.look === 'bright' && s.data.brand.logoWide;
-  return `${wide ? `<div class="rail-head is-wide"><img class="rail-logo" src="${esc(s.data.brand.logoWide)}"
+  return `${wide ? `<div class="rail-head is-wide${s.data.brand.logoWideOn === 'accent' ? ' on-accent' : ''}"><img class="rail-logo" src="${esc(s.data.brand.logoWide)}"
       alt="${esc(s.data.company)}"><div class="rail-sub">${esc(s.data.productName)}</div></div>` : `<div class="rail-head">
       <span class="rail-mark">${s.data.brand.logo
       ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 34)}</span>
@@ -926,7 +926,7 @@ async function onClick(ev) {
     case 'ms-signin': openGate('signin', app.s.data.industry, true); break;
     case 'signin-as': {
       const p = Gate.people(app.cfg, app.s.data.roles, app.s.industry)[Number(arg)];
-      if (p) await enterAs(null, p.role, { kind: 'person', name: p.name, title: p.title }, p.lands);
+      if (p) await enterAs(null, p.role, { kind: 'person', name: p.name, title: p.title, named: p.named }, p.lands);
       break;
     }
     case 'staff-enter': {

@@ -264,6 +264,8 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
                 "start": start, "dur": dur,
                 "capex": spec.get("capex"), "sqft": spec.get("sqft"), "jobs": spec.get("jobs"),
                 "note": spec.get("note", ""), "size": spec.get("size", 1.0),
+                # a real announcement shows only what was announced: no floor area is invented for it
+                "published": bool(spec.get("published")),
             })
     elif kind == "healthcare":
         # Each clinic has a specialty, which sets its visit fee and how many
@@ -602,7 +604,7 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
             sz = seed_of(uid + "size")
             capex = u.get("capex") or round2((1.5 + sz % 17) * 1e6 * (1.4 if u["type"] == "Attraction" else 1.0)
                                              * u.get("size", 1.0))
-            sqft = u.get("sqft") or int(capex / rnd.around(260, 0.0001) / 100) * 100
+            sqft = u.get("sqft") or (None if u.get("published") else int(capex / rnd.around(260, 0.0001) / 100) * 100)
             jobs = u.get("jobs") or max(8, int(capex / 1e6 * (4.2 if u["type"] != "Redevelopment" else 2.6)))
             retained = int(jobs * 1.4) if u["type"] == "Expansion" else 0
             live = u["status"] in ("Announced", "Complete")
@@ -1377,7 +1379,10 @@ def build_programs(ind: dict, months: list[str]) -> dict:
                     nm = annual[int(m[5:])] if big and j == 0 else names[len(events) % len(names)]
                     events.append({"m": m, "day": rnd.int_between(3, 27), "name": nm,
                                    "attendees": max(12, int(shares[j])), "businesses": max(3, int(shares[j] * rnd.around(0.32, 0.3)))})
-    return {"anchor": a, "monthly": monthly, "events": events, "sources": {"events": ["hubspot"], "projects": ["executivepulse"]},
+    # `programs.published`: a program's own published results ({title, source, note, says,
+    # facts: [{v, k}], aside: [{k, v, sub}]}), shown as published and never generated
+    return {"anchor": a, "monthly": monthly, "events": events, "published": cfg.get("published") or None,
+            "sources": {"events": ["hubspot"], "projects": ["executivepulse"]},
             "note": "Read from the CRM and the event platform. Nothing on this page is typed in."}
 
 

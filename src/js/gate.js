@@ -51,9 +51,10 @@ export function people(cfg, roles, ind) {
   return list.map((p, i) => {
     const role = roles.find(r => r.id === p.role);
     if (!role) return null;
-    const name = names.length ? names[(at * list.length + i) % names.length] : `Sample person ${i + 1}`;
+    /* a prospect's build may name the person it was made for (prospects/build_prospect.py `viewer`) */
+    const name = p.name || (names.length ? names[(at * list.length + i) % names.length] : `Sample person ${i + 1}`);
     return {
-      name, role: role.id, level: role, lands: p.lands,
+      name, named: !!p.name, role: role.id, level: role, lands: p.lands,
       title: p.title || cap(ind.unit.owner || role.name),
     };
   }).filter(Boolean);
@@ -149,7 +150,9 @@ export function signin({ cfg, s, q, ind, tenant, note }) {
         ${who.length ? `<div class="sg-people">
           ${who.map((p, i) => person(cfg, ind, p, i)).join('')}
         </div>` : `<p class="sg-small">No sample people are set up for this BI.</p>`}
-        <p class="sg-foot">This is a demo sign-in. Every name here is invented, and picking one sets the view level and nothing more.</p>
+        <p class="sg-foot">${who.some(p => p.named)
+    ? `This is a demo sign-in. ${esc(who.filter(p => p.named).map(p => p.name).join(' and '))} is here by name because this demo was built for them. Every other name is invented, and picking one sets the view level and nothing more.`
+    : 'This is a demo sign-in. Every name here is invented, and picking one sets the view level and nothing more.'}</p>
         ${tenant ? '' : `<button class="sg-back" data-act="chooser">${icon('back', 16)}Back to industry picker</button>`}
       </section>
     </div>
