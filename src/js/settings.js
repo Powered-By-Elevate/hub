@@ -59,7 +59,8 @@ export class Settings {
       },
       theme: 'light',
       /* a prospect's build made for one named person opens as them, at their level */
-      role: (this.tenant && this.tenant.viewer && this.tenant.viewer.role) || 'exec',
+      /* ... and a client's build of one view level (tenant/cut.py) opens at that level, the only one it carries */
+      role: (this.tenant && ((this.tenant.viewer && this.tenant.viewer.role) || this.tenant.level)) || 'exec',
       ...(this.tenant && this.tenant.viewer ? { session: { kind: 'person', name: this.tenant.viewer.name,
         title: this.tenant.viewer.title, named: true } } : {}),
       entity: '*',

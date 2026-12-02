@@ -205,6 +205,8 @@ function readHash() {
   if (!h) return null;
   const [page, arg] = h.split('/');
   if (page === 'console' && Site.PUBLIC) { history.replaceState(null, '', '#/choose'); return { kind: 'choose' }; }
+  /* a client's build of one view has no sign-in of its own: the host signed the person in */
+  if ((page === 'signin' || page === 'console') && app.cfg.product.tenant && app.cfg.product.tenant.level) return null;
   if (page === 'signin' || page === 'console') {
     return { kind: page, arg: arg ? decodeURIComponent(arg) : null };
   }
@@ -481,9 +483,9 @@ function rail(pages) {
       ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>` : ''}
       <b>${esc(s.role.name)}</b><br>
       ${esc(Gate.scopeWord(s.role))} · ${esc(Gate.moneyWord(s.role))}
-      <button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
+      ${s.tenant && s.tenant.level ? '' : `<button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
         ${icon(who && who.kind === 'staff' ? 'shield' : 'lock', 14)}
-        ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>
+        ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>`}
     </div>`;
 }
 
