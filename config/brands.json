@@ -9,7 +9,7 @@
       "name": "Your company",
       "mono": "YC",
       "palette": { "accent": "#176599", "accentDeep": "#12507A", "accentLift": "#3E8FCC", "tint": "#EFF5FA", "navy": "#132644" },
-      "type": { "display": "\"Newsreader\", Georgia, serif", "body": "\"IBM Plex Sans\", -apple-system, \"Segoe UI\", sans-serif", "google": "Newsreader:ital,wght@0,400;0,600;0,700;1,400|IBM+Plex+Sans:wght@400;500;600;700" },
+      "type": { "display": "\"Newsreader\", Georgia, serif", "body": "\"IBM Plex Sans\", -apple-system, \"Segoe UI\", sans-serif", "google": "Newsreader:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600;700" },
       "shape": "square"
     },
     "elevate": {

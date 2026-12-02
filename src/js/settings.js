@@ -193,6 +193,9 @@ export class Settings {
     if (!spec) return;
     const href = `https://fonts.googleapis.com/css2?family=${spec}&display=swap`;
     let link = document.getElementById('brand-fonts');
+    /* A client's build carries its own font files (tenant/fonts.py) and its policy names no
+       font host, so a saved setup that asks for another family is left unanswered. */
+    if (link && link.hasAttribute('data-own')) return;
     if (!link) {
       link = document.createElement('link');
       link.id = 'brand-fonts';

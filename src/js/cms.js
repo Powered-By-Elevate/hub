@@ -57,7 +57,7 @@ function toggle(on, act, arg, label) {
 }
 
 export const FONT_PAIRS = [
-  { name: 'Newsreader + IBM Plex Sans', display: '"Newsreader", Georgia, serif', body: '"IBM Plex Sans", -apple-system, sans-serif', google: 'Newsreader:ital,wght@0,400;0,600;0,700;1,400|IBM+Plex+Sans:wght@400;500;600;700' },
+  { name: 'Newsreader + IBM Plex Sans', display: '"Newsreader", Georgia, serif', body: '"IBM Plex Sans", -apple-system, sans-serif', google: 'Newsreader:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600;700' },
   { name: 'Archivo + Inter', display: '"Archivo", Impact, sans-serif', body: '"Inter", -apple-system, sans-serif', google: 'Archivo:wght@500;600;700&family=Inter:wght@400;500;600;700' },
   { name: 'Bitter + Source Sans 3', display: '"Bitter", Georgia, serif', body: '"Source Sans 3", -apple-system, sans-serif', google: 'Bitter:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700' },
   { name: 'Fraunces + Nunito Sans', display: '"Fraunces", Georgia, serif', body: '"Nunito Sans", -apple-system, sans-serif', google: 'Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito+Sans:wght@400;500;600;700' },
@@ -140,13 +140,14 @@ function brandTab(ctx) {
              <label>choose a file<input type="file" id="logo-file" accept="image/*" hidden></label></div>`}
         </div>`,
       }) +
-      srow({
+      /* a build that carries its own font files can draw no other pairing, so it offers none */
+      (document.querySelector('#brand-fonts[data-own]') ? '' : srow({
         name: 'Typefaces',
         hint: `A display face for headings and figures, a body face for everything else. A client’s
           own faces go in here by name once they are licensed.`,
         control: `<select data-bind="fontpair">${FONT_PAIRS.map((f, i) =>
           `<option value="${i}" ${pair === f ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`,
-      }) +
+      })) +
       srow({
         name: 'Theme',
         hint: 'Both are checked for contrast. Chart colors change between them on purpose.',

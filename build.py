@@ -23,6 +23,7 @@ import argparse
 import hashlib
 import http.server
 import json
+import re
 import shutil
 import socketserver
 import subprocess
@@ -46,13 +47,29 @@ def _cfg(name: str) -> dict:
     return strip_notes(json.loads((HERE / "config" / f"{name}.json").read_text(encoding="utf-8")))
 
 
+def _own_fonts(idx: Path, kit: Path) -> None:
+    """A build that carries its own font files: the page loads `fonts/fonts.css` and names no font host."""
+    shutil.copytree(kit, idx.parent / "fonts")
+    html = idx.read_text(encoding="utf-8")
+    html = re.sub(r'\s*<link rel="preconnect"[^>]*>', "", html)
+    html = html.replace(" https://fonts.googleapis.com", "").replace(" https://fonts.gstatic.com", "")
+    html = html.replace(" and\n       Google's font files", "")
+    sheet = '<link rel="stylesheet" href="hub.css">'
+    html = html.replace(sheet, '<link rel="stylesheet" href="fonts/fonts.css" id="brand-fonts" data-own>\n  ' + sheet)
+    if "fonts.g" in html or "data-own" not in html:
+        raise SystemExit("index.html no longer has the font lines _own_fonts() rewrites: nothing built")
+    idx.write_text(html, encoding="utf-8")
+
+
 def build(no_data: bool = False, dist: Path = DIST,
-          configs: dict | None = None, data: dict | None = None) -> dict:
+          configs: dict | None = None, data: dict | None = None, fonts: Path | None = None) -> dict:
     """Assemble dist/.
 
     `configs` and `data`, when given, replace the demo's own: a mapping of
-    config name to document, and of industry id to its extract. Nothing here
-    knows what a caller is building, which is the point.
+    config name to document, and of industry id to its extract. `fonts` is a
+    folder holding fonts.css and the files it names: the build then carries
+    them and its page may call no font host. Nothing here knows what a caller
+    is building, which is the point.
     """
     DIST = dist  # noqa: N806  one name for both builds below
     if not no_data:
@@ -64,6 +81,8 @@ def build(no_data: bool = False, dist: Path = DIST,
 
     # the app
     shutil.copy2(HERE / "src" / "index.html", DIST / "index.html")
+    if fonts is not None:
+        _own_fonts(DIST / "index.html", fonts)
     shutil.copy2(HERE / "src" / "hub.css", DIST / "hub.css")
     shutil.copy2(HERE / "src" / "world.css", DIST / "world.css")
     shutil.copy2(HERE / "src" / "calm.css", DIST / "calm.css")

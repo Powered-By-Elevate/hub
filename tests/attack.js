@@ -50,6 +50,17 @@ const { chromium } = require('playwright');
   report('it makes the browser call no outside host', ![...requests].some(h => /evil\.example/.test(h)) && after.imgs === 0, [...requests].join(', ') || 'no outside request');
   await page.evaluate(k => localStorage.removeItem(k), key);
 
+  /* 1b. a build that carries its own font files (a client's) is asked for a family it does not hold */
+  if (await page.evaluate(() => !!document.querySelector('#brand-fonts[data-own]'))) {
+    const asks = { ...hostile, brand: { ...hostile.brand, type: { display: 'Lobster, cursive', body: 'Inter', google: 'Lobster' } } };
+    await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [key, asks]);
+    requests.clear(); csp.length = 0;
+    await boot(base + 'index.html');
+    const sheet = await page.evaluate(() => document.getElementById('brand-fonts').getAttribute('href'));
+    report('a planted setup cannot make a client build ask a font host', requests.size === 0 && csp.length === 0 && sheet.startsWith('fonts/'), 'sheet in use: ' + sheet + ([...requests].length ? ', asked ' + [...requests].join(', ') : '') + (csp[0] ? ', ' + csp[0] : ''));
+    await page.evaluate(k => localStorage.removeItem(k), key);
+  }
+
   /* 2. a made-up company sent to a framed copy from a stranger's page */
   await boot(base + 'index.html?embed');
   const before = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').industry, key);
