@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- What this page may load, enforced by the browser: its own files, embedded images and
+       Google's font files, and nothing else. No script written into the page, no script from
+       another host, no request to anywhere but here. (Inline style stays allowed: the pages
+       set colours and sizes on elements. Framing rules need a response header, which the host
+       sets, see SECURITY.md.) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <title>BI</title>
   <meta name="description" content="A configurable financial and operational dashboard: one build, any industry, any software stack, any brand.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,14 +28,7 @@
     @keyframes boot-spin { to { transform: rotate(360deg); } }
     @keyframes boot-in { to { opacity: 1; } }
   </style>
-  <script>
-    (function () {
-      var show = function () { document.documentElement.removeAttribute('data-boot'); };
-      addEventListener('error', show, true);
-      addEventListener('unhandledrejection', show);
-      setTimeout(show, 30000);
-    })();
-  </script>
+  <script src="js/boot.js"></script>
   <link rel="stylesheet" href="hub.css">
   <link rel="stylesheet" href="world.css">
   <link rel="stylesheet" href="calm.css">

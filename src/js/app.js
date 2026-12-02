@@ -71,8 +71,11 @@ async function boot() {
     firstVisit = false;
     document.body.classList.add('embedded');
     addEventListener('message', ev => {
+      /* only this site and the Elevate website may steer a framed copy (site.js) */
+      if (ev.origin !== location.origin && !Site.FRAMERS.includes(ev.origin)) return;
       const m = ev.data;
-      if (m && m.type === 'bi-show') showFramed(m.industry, m.page);
+      const id = v => typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v);
+      if (m && m.type === 'bi-show' && id(m.industry) && (m.page === undefined || id(m.page))) showFramed(m.industry, m.page);
     });
   }
   await useIndustry(app.s.data.industry, true);
@@ -185,6 +188,8 @@ function demoPage() {
 /* Framed (site.js EMBED): the owner of the frame picks the industry and the
    page with a message, so switching never reloads the frame. */
 async function showFramed(industry, page) {
+  /* a company this build does not hold is not looked for, whoever asked */
+  if (industry && !app.cfg.industries.industries.some(i => i.id === industry)) industry = null;
   if (industry && industry !== app.s.data.industry) { app.s.useIndustry(industry); await useIndustry(industry); }
   const ids = app.s.pages().map(p => p.id);
   go(ids.includes(page) ? page : 'home');
@@ -594,9 +599,11 @@ function caret() {
    Wrapped because a private window throws on localStorage rather than
    returning null, and a page that cannot read a convenience must still draw. */
 const TASK_KEY = 'hub.tasks.v1';
+/* several builds share one host, so the key carries this build's own store name */
+const taskKey = () => `${TASK_KEY}.${app.s ? app.s.key : ''}`;
 function taskState() {
   if (app.tasks) return app.tasks;
-  try { app.tasks = JSON.parse(localStorage.getItem(TASK_KEY) || '{}') || {}; }
+  try { app.tasks = JSON.parse(localStorage.getItem(taskKey()) || '{}') || {}; }
   catch { app.tasks = {}; }
   return app.tasks;
 }
@@ -1029,7 +1036,7 @@ async function onClick(ev) {
       const key = `${id}:${tag}`;
       const next = { ...taskState() };
       if (next[key] === what) delete next[key]; else next[key] = what;
-      try { localStorage.setItem(TASK_KEY, JSON.stringify(next)); } catch { /* private window */ }
+      try { localStorage.setItem(taskKey(), JSON.stringify(next)); } catch { /* private window */ }
       app.tasks = next;
       render();
       break;
@@ -1237,7 +1244,9 @@ function download(name, text, type = 'text/plain') {
 
 function csv(rows) {
   return rows.map(r => r.map(c => {
-    const v = c === null || c === undefined ? '' : String(c);
+    let v = c === null || c === undefined ? '' : String(c);
+    /* a name from a source system that begins like a formula is text, and is made to stay text */
+    if (typeof c !== 'number' && /^[=+\-@\t\r]/.test(v) && !/^-?\d[\d,.]*%?$/.test(v)) v = "'" + v;
     return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
   }).join(',')).join('\n');
 }

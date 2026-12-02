@@ -86,7 +86,9 @@ async function main() {
      gate there is, and the only witness is the running page. So the wait
      reports what the page said rather than only that it timed out. */
   try {
-    await page.waitForFunction('window.__hub !== undefined', { timeout: 20000 });
+    /* a function, never a string: the page's content security policy refuses to evaluate text as
+       code, and a wait written as a string is exactly that */
+    await page.waitForFunction(() => window.__hub !== undefined, null, { timeout: 20000 });
   } catch (e) {
     console.log('\n  THE APP DID NOT BOOT. This is a boot failure, not a check failure.');
     if (errors.length) {

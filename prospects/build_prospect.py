@@ -35,6 +35,7 @@ import base64
 import copy
 import json
 import mimetypes
+import re
 import sys
 from pathlib import Path
 
@@ -55,6 +56,17 @@ def merge(base, over):
     return copy.deepcopy(over)
 
 
+def inside(base: Path, path) -> Path:
+    """`path` resolved, and refused unless it is inside `base`. A spec names its logo and its
+    output folder, and a path that climbs out of the spec's own folder would embed any file on the
+    machine into a published page, or point the build's clean-up at any folder."""
+    base = base.resolve()
+    p = (base / path).resolve()
+    if p != base and base not in p.parents:
+        raise SystemExit(f"{path!r} is outside {base}: a spec may only name files in its own folder")
+    return p
+
+
 def data_url(path: Path) -> str:
     mime = mimetypes.guess_type(path.name)[0] or "image/png"
     return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}"
@@ -63,6 +75,8 @@ def data_url(path: Path) -> str:
 def prospect(spec_path: Path, out: Path | None = None) -> dict:
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     here = spec_path.parent
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,39}", str(spec.get("id", ""))):
+        raise SystemExit(f"spec id {spec.get('id')!r} must be a short lower-case slug: it becomes a folder and a web address")
     product, brands, inds = _cfg("product"), _cfg("brands"), _cfg("industries")
     conns, roles = _cfg("connectors"), _cfg("roles")
     base = next((i for i in inds["industries"] if i["id"] == spec["industry"]), None)
@@ -77,7 +91,7 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
     brand.setdefault("name", spec["displayName"])
     for key in ("logo", "logoDark", "logoWide", "hero", "watermark"):
         if brand.get(key) and not str(brand[key]).startswith("data:"):
-            brand[key] = data_url((here / brand[key]).resolve())
+            brand[key] = data_url(inside(here, brand[key]))
 
     for key in spec.get("modulesOff") or []:   # a module the prospect has no use for (HR for a team of five)
         product["modules"].pop(key, None)
@@ -106,9 +120,9 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
     configs = {"product": product, "brands": {**brands, "brands": {spec["id"]: brand}},
                "industries": {**inds, "industries": [ind]}, "connectors": conns, "roles": roles}
     if out is None:
-        out = Path(spec.get("out") or here / "dist")
-        if not out.is_absolute():
-            out = (here / out).resolve()
+        out = inside(here, spec.get("out") or "dist")
+        if out == here.resolve():
+            raise SystemExit("a spec's `out` cannot be its own folder: the build empties it first")
     return build(no_data=True, dist=out, configs=configs, data={ind["id"]: doc})
 
 

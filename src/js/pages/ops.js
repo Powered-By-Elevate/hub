@@ -1618,7 +1618,8 @@ export function watch(ctx) {
   /* Worst first, and worst means money where a rule carries money, severity
      where it does not. */
   const marks = ctx.tasks || {};
-  const stateOf = f => marks[`${f.id}:${f.tag}`] || '';
+  /* read from the browser's storage, and used as a class name: one of two words or nothing */
+  const stateOf = f => { const v = marks[`${f.id}:${f.tag}`]; return v === 'done' || v === 'snooze' ? v : ''; };
   const RANK = { '': 0, snooze: 1, done: 2 };
   const queue = found.slice().sort((a, b) =>
     RANK[stateOf(a)] - RANK[stateOf(b)]

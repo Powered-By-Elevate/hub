@@ -17,6 +17,7 @@ import * as C from '../chart.js';
 import * as U from '../ui.js';
 import * as M from '../calm.js';
 import { esc, icon } from '../icons.js';
+import { link as safeLink } from '../safe.js';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = iso => { const [, m, d] = iso.split('-').map(Number); return `${MON[m - 1]} ${d}`; };
@@ -54,11 +55,11 @@ function sourceLine(sys) {
 }
 
 function openBtn(sys, label = `Open in ${shortOf(sys)}`) {
-  return `<a class="btn sm primary src-open" href="${esc(sys.url || '#')}" target="_blank" rel="noopener noreferrer">${esc(label)}${icon('arrow', 13)}</a>`;
+  return `<a class="btn sm primary src-open" href="${esc(safeLink(sys.url))}" target="_blank" rel="noopener noreferrer">${esc(label)}${icon('arrow', 13)}</a>`;
 }
 
 /* Where a person acts on something, as a link to the system rather than a button that writes. */
-const actIn = (sys, verb) => `<a class="act-in cm-hr-act" href="${esc(sys.url || '#')}" target="_blank" rel="noopener noreferrer">${esc(verb)} in ${esc(shortOf(sys))}${icon('arrow', 12)}</a>`;
+const actIn = (sys, verb) => `<a class="act-in cm-hr-act" href="${esc(safeLink(sys.url))}" target="_blank" rel="noopener noreferrer">${esc(verb)} in ${esc(shortOf(sys))}${icon('arrow', 12)}</a>`;
 
 /* Every HR page opens the same way: the question answered, the system and its door on the right. */
 const head = (sys, title, line, eyebrow = 'HR') => M.head({ eyebrow, title, line, stamp: sourceLine(sys) });

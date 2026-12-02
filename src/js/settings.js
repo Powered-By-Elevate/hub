@@ -7,6 +7,7 @@
    real deployment is built from. That is the CMS: one object, one apply(). */
 
 import { brandVars } from './color.js';
+import * as Safe from './safe.js';
 
 const KEY = 'hub.settings.v2';
 
@@ -85,7 +86,9 @@ export class Settings {
       const raw = localStorage.getItem(this.key);
       if (raw) {
         const saved = JSON.parse(raw);
-        if (saved && saved.industry) this.data = { ...this.data, ...saved };
+        /* storage is shared by every page on this host and by whoever used this browser
+           last, so what comes back is checked like any other outside input (safe.js) */
+        if (saved && saved.industry) this.data = Safe.settings(saved, this.defaults(saved.industry), this.cfg);
       }
     } catch (err) {
       /* a private window, cleared site data, or a blocked store: carry on with
@@ -110,6 +113,9 @@ export class Settings {
   /* Switch the whole demo to another industry: company, brand and connected
      software all move together, which is the swap the product is selling. */
   useIndustry(industryId) {
+    /* an id this build does not hold is refused, not saved: a framed page was once sent a
+       made-up one, saved it, and failed to start on every visit after */
+    if (!this.cfg.industries.industries.some(i => i.id === industryId)) return this;
     const keepTheme = this.data.theme;
     const keepRole = this.data.role;
     const keepSession = this.data.session;
@@ -131,8 +137,9 @@ export class Settings {
   /* `brand` is only ever passed by the Elevate console, which wears the house
      brand over whichever client is loaded. Everything else applies the
      client's own. */
-  apply(brand = this.data.brand) {
+  apply(given = this.data.brand) {
     const d = this.data;
+    const brand = Safe.brand(given, this.cfg.brands.brands.default);
     const root = document.documentElement;
     const p = brand.palette;
     root.dataset.theme = d.theme;
@@ -180,6 +187,8 @@ export class Settings {
   }
 
   fonts(spec) {
+    if (!spec) return;
+    spec = Safe.fontSpec(spec);
     if (!spec) return;
     const href = `https://fonts.googleapis.com/css2?family=${spec}&display=swap`;
     let link = document.getElementById('brand-fonts');
@@ -307,6 +316,8 @@ export class Settings {
       if (o.defaults.role) this.data.role = o.defaults.role;
       if (o.defaults.basis) this.data.basis = o.defaults.basis;
     }
+    /* a pasted setup is somebody else's file: checked against this build before it is kept */
+    this.data = Safe.settings(this.data, this.defaults(this.data.industry), this.cfg);
     this.save().apply();
     return this;
   }
