@@ -1045,6 +1045,9 @@ async function main() {
     const ties = await page.evaluate('window.__hub.ties()');
     ok(ties.worstBalance <= 1, `${ind}: balance sheet balances every month`, `worst ${ties.worstBalance}`);
     ok(ties.worstUnits <= 1, `${ind}: units sum to the revenue line`, `worst ${ties.worstUnits}`);
+    /* Matt's audit, 2026-12-03: construction's units added up to a 72.7% margin beside a statement
+       showing 13.8%, and Project managers showed a third. One cost, carried by the units, ends that. */
+    ok(ties.worstCost <= 1, `${ind}: units carry the statement's cost of revenue`, `worst ${ties.worstCost}`);
     ok(ties.months === 30, `${ind}: thirty months of history`, String(ties.months));
 
     /* the KPIs the industry declares must all resolve to a real number */
@@ -1402,10 +1405,16 @@ async function main() {
               if (m.closest('.axis')) continue;
               const b = m.getBoundingClientRect();
               if (b.height < 0.5 && b.width < 0.5) continue;
-              if (b.top < top - 1) worst = Math.max(worst, Math.round(top - b.top));
-              if (b.bottom > bot + 1) worst = Math.max(worst, Math.round(b.bottom - bot));
+              /* A point is where its centre is. A month with no revenue puts its dot ON the
+                 zero line, half of it below, and that is the chart being right (2026-12-03: a
+                 manager between two contracts has four such months). So a circle is measured
+                 at its centre, within 2px, and every other mark by its edge as before. */
+              const dot = m.tagName === 'circle';
+              const mid = (b.top + b.bottom) / 2;
+              const over = Math.max(top - (dot ? mid : b.top), (dot ? mid : b.bottom) - bot);
+              if (dot ? over > 2 : Math.round(over) > 4) worst = Math.max(worst, Math.round(over));
             }
-            if (worst > 4) {
+            if (worst > 0) {
               const pn = svg.closest('.panel');
               const h = pn && pn.querySelector('h3');
               out.push(`${(h ? h.textContent.trim() : '?').slice(0, 30)} +${worst}px`);

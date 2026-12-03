@@ -1405,11 +1405,14 @@ function ties() {
       month: m,
       balance: Math.round((a - le) * 100) / 100,
       unitsVsRevenue: Math.round((urev - rev) * 100) / 100,
+      /* the units' cost against the statement's, so the margin they add up to is the statement's */
+      unitsVsCost: Math.round((q.factSum('cor', [m], q.allUnits) - q.sum('cor', [m], q.entities.map(e => e.id))) * 100) / 100,
     });
   }
   return {
     worstBalance: Math.max(...out.map(o => Math.abs(o.balance))),
     worstUnits: Math.max(...out.map(o => Math.abs(o.unitsVsRevenue))),
+    worstCost: Math.max(...out.map(o => Math.abs(o.unitsVsCost))),
     months: out.length,
   };
 }

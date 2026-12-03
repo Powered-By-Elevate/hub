@@ -497,6 +497,9 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     if min_cash is not None and min_cash < cash_floor:
         raise NeedLift(lift + cash_floor - min_cash)
 
+    if ind["id"] == "construction":
+        tie_contracts(ind, units, unit_facts, months, trouble)
+
     def last12(line: str) -> float:
         return round2(sum(r["v"] for r in pl_rows
                           if r["l"] == line and r["m"] in months[-12:]))
@@ -541,8 +544,22 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
 def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, ledger=None):
     kind = ind["id"]
     live = [u for u in units if u["status"] not in ("Complete",)] or units
+    if kind == "construction":
+        # A contract earns in the months it is on site and no others. It used to earn
+        # in every month of the extract, so a job 7% complete had a year of revenue.
+        live = [u for u in units if u["start"] < mi <= u["start"] + u["dur"]] or live
     parts = spread_to_total([uw[u["id"]] for u in live], rev_total)
     rev_by_unit = {u["id"]: parts[i] for i, u in enumerate(live)}
+
+    # Every unit carries its share of the ledger's own cost of revenue, to the cent,
+    # so the margin the units add up to IS the statement's margin and no page can
+    # show a second one. A unit's rate is its own and holds month to month: within
+    # 3.5 points of the house, or ten points under it for a unit in trouble.
+    gm = ind["model"]["gm"]
+    cor_by = dict(zip([u["id"] for u in units], spread_to_total(
+        [rev_by_unit.get(u["id"], 0.0) * (1 - gm + (0.10 if u["id"] in trouble
+                                                    else (seed_of(u["id"] + "cor") % 71 - 35) / 1000))
+         for u in units], ledger["cor"])))
 
     # A restaurant's food and labor are its share of the ledger's own cost of
     # sales and labor lines, spread by each location's rate. So the group's
@@ -557,27 +574,21 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
         ids = [u["id"] for u in units]
         food_by = dict(zip(ids, spread_to_total([rev_by_unit[i] * food_rate[i] for i in ids], ledger["cor"])))
         labor_by = dict(zip(ids, spread_to_total([rev_by_unit[i] * labor_rate[i] for i in ids], ledger["labor"])))
+        cor_by = food_by   # a kitchen's cost of sales is its food, already tied to the same line
 
     for u in units:
         uid = u["id"]
         rev = rev_by_unit.get(uid, 0.0)
         bad = uid in trouble
         if kind == "construction":
-            mult = 7.5 if u["status"] != "Complete" else 4.0
-            contract = round2(rev * mult * uw[uid] + 250000)
-            # A job only ever gets further through itself. The first cut used a
-            # sine wave, which made percent complete FALL month on month across
-            # the whole portfolio: obvious nonsense the moment it was put on a
-            # grid, and invisible until it was.
-            pct = min(1.0, max(0.01, (mi - u["start"]) / u["dur"]))
-            earned = round2(contract * pct)
-            est = round2(contract * (1 - ind["model"]["gm"]) * (1.14 if bad else rnd.around(0.99, 0.04)))
-            facts = {"contract": contract, "earned": earned,
-                     "billed": round2(earned * rnd.around(1.04 if not bad else 0.88, 0.04)),
-                     # 1.05 sat exactly on the "more than 5% over" rule and so
-                     # never tripped it. A job in trouble is in trouble.
-                     "cost": round2(est * pct * (1.12 if bad else 1.0)),
-                     "estCost": est, "pct": round2(pct * 100), "rev": rev}
+            # ponytail: the two draws the old arithmetic made are still made, so the ledger's
+            # random sequence, and with it every figure on Finance, is what it was before
+            if not bad:
+                rnd.next()
+            rnd.next()
+            # the contract's value and its position to date are written by tie_contracts,
+            # once the whole run is known, so they add up to these months
+            facts = {"rev": rev}
         elif kind == "education":
             cap = u.get("capacity") or {"K-5": 480, "6-8": 420, "9-12": 620, "K-8": 560}[u["grades"]]
             # One campus is genuinely struggling and one is merely soft, so the
@@ -680,8 +691,57 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
                      "cac": round2(rnd.around(5400, 0.2) * (1.6 if bad else 1.0)),
                      "gm": round2(rnd.around(ind["model"]["gm"] * 100, 0.04)),
                      "rev": rev}
+        cor = cor_by.get(uid, 0.0)
+        facts["cor"] = cor
+        if rev:   # the same cost, not a second opinion of it
+            if "margin" in facts:
+                facts["margin"] = round2((rev - cor) / rev * 100)
+            if "gm" in facts:
+                facts["gm"] = round2((rev - cor) / rev * 100)
+            if "cpu" in facts:
+                facts["cpu"] = round2(cor / max(1, facts["produced"] - facts["scrap"]))
         for k, v in facts.items():
             out.append({"m": month, "u": uid, "k": k, "v": v})
+
+
+def tie_contracts(ind, units, facts, months, trouble):
+    """A contract's position, written once its whole run is known, so it adds up.
+
+    Earned to date is the revenue the contract has booked (the months before the
+    extract at its first month's pace), cost to date is the cost it has carried,
+    and the contract's value is that work divided by how far through its schedule
+    it is. So the ledger's revenue, the work in progress schedule and the backlog
+    are one set of figures. They used to be two: a contract's value was recomputed
+    every month from that month's revenue, which left a company earning $47M a
+    year holding $47M of contracts half finished.
+    """
+    by = {(f["u"], f["k"], f["m"]): f["v"] for f in facts}
+    gm = ind["model"]["gm"]
+    for u in units:
+        uid, bad = u["id"], u["id"] in trouble
+        revs = [by.get((uid, "rev", m), 0.0) for m in months]
+        cors = [by.get((uid, "cor", m), 0.0) for m in months]
+        before = max(0, -u["start"] - 1)          # months on site before the extract opens
+        earned, cost = revs[0] * before, cors[0] * before
+        whole = earned + sum(revs)
+        if not whole:
+            raise SystemExit(f"{ind['id']} {uid}: a contract with no revenue in any month")
+        pct_now = min(1.0, (len(months) - 1 - u["start"]) / u["dur"])
+        contract = round2(whole / pct_now)
+        k = Rand(seed_of(uid + "est"))
+        # The estimate was made at the job's own rate, give or take. A job in trouble
+        # was estimated at the house margin and is running ten points over it.
+        est = round2(contract * (1 - gm) if bad else contract * (cost + sum(cors)) / whole / k.around(1.0, 0.025))
+        bill = 0.88 if bad else k.around(1.03, 0.03)
+        for i, m in enumerate(months):
+            earned += revs[i]
+            cost += cors[i]
+            # a finished job that ran clean is billed in full; one in trouble still has money held back
+            done = not bad and earned >= contract - 0.01
+            for key, v in (("contract", contract), ("earned", round2(earned)),
+                           ("billed", round2(earned if done else earned * bill)),
+                           ("cost", round2(cost)), ("estCost", est), ("pct", round2(earned / contract * 100))):
+                facts.append({"m": m, "u": uid, "k": key, "v": v})
 
 
 # -------------------------------------------------------- the other modules
@@ -1582,6 +1642,11 @@ def check(data: dict, ind: dict) -> None:
         if abs(rev - urev) > 1.0:
             raise SystemExit(f"{ind['id']} {month}: units sum to {urev:,.2f}, revenue is {rev:,.2f}")
 
+        cor = sum(r["v"] for r in pl if r["m"] == month and r["l"] == "cor")
+        ucor = sum(f["v"] for f in data["unitFacts"] if f["m"] == month and f["k"] == "cor")
+        if abs(cor - ucor) > 1.0:
+            raise SystemExit(f"{ind['id']} {month}: units carry {ucor:,.2f} of cost, the statement has {cor:,.2f}")
+
         for line, formula in (("gp", ("rev", "cor")), ("ebitda", ("gp", "oh"))):
             got = sum(r["v"] for r in pl if r["m"] == month and r["l"] == line)
             want = (sum(r["v"] for r in pl if r["m"] == month and r["l"] == formula[0])
@@ -1589,6 +1654,19 @@ def check(data: dict, ind: dict) -> None:
             if abs(got - want) > 1.0:
                 raise SystemExit(f"{ind['id']} {month}: {line} is {got:,.2f}, should be {want:,.2f}")
 
+    # A contract is one set of figures: its value never moves, what it has earned only
+    # rises, never past its value, and rises by exactly the revenue it booked.
+    if ind["id"] == "construction":
+        months = data["meta"]["months"]
+        by = {(f["u"], f["k"], f["m"]): f["v"] for f in data["unitFacts"]}
+        for u in data["units"]:
+            uid = u["id"]
+            for a, b in zip(months, months[1:]):
+                grew = by[(uid, "earned", b)] - by[(uid, "earned", a)]
+                if by[(uid, "contract", a)] != by[(uid, "contract", b)] or abs(grew - by[(uid, "rev", b)]) > 0.02:
+                    raise SystemExit(f"{uid} {b}: the contract moved, or earned {grew:,.2f} on {by[(uid, 'rev', b)]:,.2f} of revenue")
+            if by[(uid, "earned", months[-1])] > by[(uid, "contract", months[-1])] + 0.02:
+                raise SystemExit(f"{uid}: earned more than the contract")
 
 # ------------------------------------------------------------------ summary
 
