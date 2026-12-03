@@ -1425,6 +1425,17 @@ async function main() {
         ok(outside.length === 0, `${ind}/${role}/${p}: every mark inside its gridlines`,
           outside.slice(0, 2).join(', '));
 
+        /* ⛔ A CHART IS DRAWN AT THE WIDTH IT IS GIVEN (2026-12-03). Every chart used to be
+           drawn 720 wide and stretched to its panel, so one 11px label read 6px in a narrow
+           panel and 28px on a full-width grid. wire() now draws each again at its real
+           width, and this fails when one is left stretched or squeezed by more than a fifth. */
+        const stretched = await page.evaluate(() => innerWidth < 900 ? [] :
+          [...document.querySelectorAll('#page svg.chart[data-fit]')].map(svg => {
+            const w = svg.getBoundingClientRect().width, vb = svg.viewBox.baseVal.width;
+            return w > 40 && vb && Math.abs(w / vb - 1) > 0.2 ? `${Math.round(vb)} drawn, ${Math.round(w)} shown` : null;
+          }).filter(Boolean));
+        ok(stretched.length === 0, `${ind}/${role}/${p}: every chart drawn at its own width`, stretched.slice(0, 2).join(', '));
+
         /* ⛔ NO NEGATIVE TICK ON DATA THAT NEVER GOES NEGATIVE.
 
            `niceScale()` shipped with both of its epsilons inverted. An epsilon

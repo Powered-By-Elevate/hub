@@ -361,7 +361,8 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
   });
   const ot = M.section({
     title: 'Overtime by department', src: shortOf(sys), note: 'Hours past forty a week this pay period, hourly staff only.',
-    body: otDept.length ? C.hbars({ rows: otDept, fmt: v => `${F.num(v, 1)} hrs` }) : `<p class="cm-hr-empty">No overtime this period.</p>`,
+    body: otDept.length > 1 ? C.hbars({ rows: otDept, fmt: v => `${F.num(v, 1)} hrs` })
+      : `<p class="cm-hr-empty">${otDept.length ? `All of it in ${esc(otDept[0].name)}.` : 'No overtime this period.'}</p>`,
     aside: M.facts([
       { k: 'Overtime hours', v: `${F.num(otHrs, 1)} hrs`, hl: true, sub: `${F.pct(otHrs / Math.max(1, regHrs) * 100, 1)} of hours clocked` },
       { k: 'At time and a half', v: F.money(otCost) },

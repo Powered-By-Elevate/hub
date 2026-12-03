@@ -112,8 +112,7 @@ export function dash(ctx) {
     title: 'Eight quarters',
     note: 'The summary a board asks for.',
     right: U.btn('Download', { act: 'export-quarters', ico: 'download', sm: true }),
-    body: '',
-    fold: quarters(q, cfg), foldLabel: 'Show the table',
+    body: quarters(q, cfg),
   });
 
   return M.page(M.head({ eyebrow: 'Finance', title: 'How the business is doing', line, stamp })
@@ -536,17 +535,6 @@ export function statements(ctx) {
   ]).map(p => ({ ...p, holds: p.holds.map(h => h.replace('{units}', s.industry.unit.many)) }));
   const signed = months.filter(m => m <= closed).length;
   const tentative = months.length - signed;
-  const cover = M.section({
-    title: 'What a pack can carry', note: 'One cell per month. A pack covers signed-off months only.',
-    body: `<div class="cover-strip">${months.map(m => {
-      const st = m < closed ? 'signed' : m === closed ? 'close' : 'open';
-      return `<span class="cs ${st}" title="${esc(F.monthName(m, true))}"><i></i><em>${esc(F.monthName(m).split(' ')[0])}</em></span>`; }).join('')}</div>`,
-    aside: M.facts([
-      { k: 'Signed off through', v: closed ? esc(F.monthName(closed, true)) : 'None yet', hl: true },
-      { k: 'Months signed off', v: `${signed} of ${months.length}` },
-      { k: 'Tentative', v: String(tentative), sub: 'labelled on every page' },
-    ]),
-  });
   const list = M.section({
     title: 'The packs', note: 'Generated from the same facts the pages read, so a pack and a page cannot disagree.',
     body: `<div class="cm-packs">${packs.map(p => `<div class="cm-pack">
@@ -556,8 +544,9 @@ export function statements(ctx) {
           ${U.btn('Figures as CSV', { act: 'export-pack', arg: p.id, sm: true, ico: 'download' })}</div></div>`).join('')}</div>`,
   });
   return M.page(M.head({ eyebrow: 'Finance', title: 'Statements & packs',
-    line: closed ? `Ready to send through <b>${esc(F.monthName(closed, true))}</b>.` : 'No month is signed off yet.',
-    stamp: `${q.scopeEntities.length} ${q.scopeEntities.length === 1 ? 'company' : 'companies'}` }) + cover + list);
+    line: closed ? `Ready to send through <b>${esc(F.monthName(closed, true))}</b>. ${signed} of ${months.length} months are signed off${
+      tentative ? `, and the ${tentative === 1 ? 'one' : tentative} after ${tentative === 1 ? 'is' : 'are'} tentative and stay${tentative === 1 ? 's' : ''} out of every pack` : ''}.` : 'No month is signed off yet.',
+    stamp: `${q.scopeEntities.length} ${q.scopeEntities.length === 1 ? 'company' : 'companies'}` }) + list);
 }
 
 /* ----------------------------------------------------------------- close */
