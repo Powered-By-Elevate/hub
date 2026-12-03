@@ -1319,9 +1319,8 @@ export function heatmap(opts) {
     </div>
     <p>One square is one month's ${esc(label || 'reading')} for that row. The paler the
       square the lower the reading, the more solid the higher.
-      ${good === 'high' ? '' : 'Lower is the better end here. '}Shade says
-      <b>more or less</b>, never better or worse: this measure carries no target,
-      and a red-to-green grid would claim one.</p>
+      ${good === 'high' ? '' : 'Lower is the better end here. '}Shade shows
+      <b>more or less</b>, not better or worse.</p>
   </div>`;
 }
 

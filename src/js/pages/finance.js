@@ -205,7 +205,7 @@ function scopeWords(q, s) {
   const role = s.role;
   if (role.scope === 'all' && (q.view.entity === '*' || !q.view.entity)) {
     return q.entities.length === 1
-      ? 'the whole company' : `all ${q.entities.length} companies`;
+      ? 'the whole company' : q.entities.length === 2 ? 'both companies' : `all ${q.entities.length} companies`;
   }
   if (q.unitScoped) return `${q.units.length} of ${q.allUnits.length} ${s.industry.unit.many}`;
   const e = q.entities.find(x => x.id === q.scopeEntities[0]);

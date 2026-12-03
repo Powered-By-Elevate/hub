@@ -19,7 +19,6 @@ import { miscPages } from './pages/misc.js';
 import { hrPages, HR_PAGES } from './pages/hr.js';
 import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js';
 import * as Chooser from './chooser.js';
-import * as Present from './present.js';
 import * as World from './world.js';
 import * as Gate from './gate.js';
 import * as Site from './site.js';
@@ -113,7 +112,6 @@ async function boot() {
       ev.preventDefault(); return;
     }
     if (ev.target.matches('input, textarea, select')) return;
-    if (Present.key(ev)) { ev.preventDefault(); return; }
     if (ev.key === 'Escape') { closeMenu(); closeSheet(); }
   });
 
@@ -271,19 +269,6 @@ async function enterAs(industry, roleId, session, lands) {
   go(ids.includes(lands) ? lands : (ids[0] || 'home'));
 }
 
-function startPresenting() {
-  closeMenu();
-  closeSheet();
-  const ok = Present.enter({ s: app.s, pageId: () => app.page });
-  if (!ok) {
-    /* a page with nothing to present says so rather than blanking */
-    const host = document.getElementById('page');
-    host.insertAdjacentHTML('afterbegin',
-      `<div id="demo-note">${icon('flag', 15)}<span>There is nothing on this page to present.</span>
-       <button data-act="hide-note">\u00d7</button></div>`);
-  }
-}
-
 function openChooser(firstTime = false) {
   if (app.s.tenant) return;   /* one client's Hub has no other companies to choose */
   Chooser.show(app.cfg, async id => {
@@ -371,7 +356,6 @@ function render() {
      real geometry. Again on resize, because a row that fits at 1440 can be
      wildly mismatched at 900 once the columns reflow. */
   balanceRows();
-  if (Present.isOn()) Present.collect();
   /* framed, scrollIntoView would scroll the page around the frame as well */
   if (!Site.EMBED) host.scrollIntoView({ block: 'start' });
   window.scrollTo({ top: 0 });
@@ -540,22 +524,24 @@ function bar() {
   const moves = q.basisMoves(app.page);
 
   const who = s.data.session;
+  /* nothing on Settings answers to a company, a month or a window, so the bar does not offer them there */
+  const off = app.page === 'settings' ? 'hidden' : '';
   return `<button class="btn ghost sm menu-toggle" data-act="rail-toggle">${icon('menu', 18)}</button>
     ${who && who.kind === 'staff' ? `<button class="pill pill-back" data-act="console"
       title="Back to every client">${icon('arrow', 14)}<span class="pill-label">Elevate</span><b>Console</b></button>` : ''}
-    ${one ? `<span class="pill pill-still">
+    ${one ? `<span class="pill pill-still" ${off}>
       <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
       <span class="pill-label">Company</span><b>${esc(short(ent.name))}</b>
-    </span>` : `<button class="pill" data-act="menu" data-arg="entity" aria-expanded="${app.menu === 'entity'}">
+    </span>` : `<button class="pill" ${off} data-act="menu" data-arg="entity" aria-expanded="${app.menu === 'entity'}">
       <span class="pill-mark">${brandMark(s.data.brand, 18)}</span>
       <span class="pill-label">Company</span><b>${esc(short(ent.name))}</b>${caret()}
     </button>`}
-    <button class="pill" data-act="menu" data-arg="month" aria-expanded="${app.menu === 'month'}">
+    <button class="pill" ${off} data-act="menu" data-arg="month" aria-expanded="${app.menu === 'month'}">
       <span class="pill-label">As of</span><b>${esc(F.monthName(s.data.month, true))}</b>
       ${s.data.month > q.closed ? `<span class="tag warn" style="padding:1px 7px">tentative</span>` : ''}
       ${caret()}
     </button>
-    <div class="basis" role="group" aria-label="Basis">
+    <div class="basis" role="group" aria-label="Basis" ${off}>
       ${BASIS.map(b => {
     const dead = !moves && b.id !== 'month';
     return `<button data-act="basis" data-arg="${b.id}" aria-pressed="${s.data.basis === b.id}"
@@ -572,8 +558,6 @@ function bar() {
     <span class="bar-tools">
       <button class="btn ghost sm" data-act="theme-toggle" title="Light or dark">
         ${icon(s.data.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
-      <button class="btn ghost sm" data-act="present" title="Present this page, one panel at a time">
-        ${icon('grid', 17)}</button>
       <button class="btn ghost sm" data-act="print" title="Print this page">${icon('print', 17)}</button>
       <button class="btn ghost sm" data-act="go" data-arg="settings" title="Settings">${icon('gear', 17)}</button>
     </span>`;
@@ -1048,10 +1032,6 @@ async function onClick(ev) {
       app.s.data.theme = app.s.data.theme === 'dark' ? 'light' : 'dark';
       app.s.save().apply(); render(); break;
     case 'print': window.print(); break;
-    case 'present': startPresenting(); break;
-    case 'present-next': Present.next(); break;
-    case 'present-prev': Present.prev(); break;
-    case 'present-exit': Present.exit(); break;
     case 'level-add': {
       /* A new level starts between the two least senior, because a level
          someone adds is nearly always a narrower one, and it must not land
@@ -1379,18 +1359,6 @@ function api() {
       const el = document.getElementById('chooser');
       return !!el && !el.hidden;
     },
-    present: on => {
-      if (on === false) { Present.exit(); return false; }
-      return startPresenting(), Present.isOn();
-    },
-    presenting: () => Present.isOn(),
-    slide: n => {
-      if (n === undefined) return { at: Present.index(), of: Present.count() };
-      Present.go(n);
-      return { at: Present.index(), of: Present.count() };
-    },
-    slideNext: () => (Present.next(), Present.index()),
-    slidePrev: () => (Present.prev(), Present.index()),
     roles: () => app.s.data.roles.map(r => r.id),
     months: () => app.q.months,
     pick: (what, value) => {

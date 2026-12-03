@@ -60,7 +60,8 @@ const COLUMNS = {
       return `<span class="delta ${v >= 0 ? 'up' : 'down'}">${F.money(v, { sign: true })}</span>`;
     } },
     { name: 'Complete', n: true, get: r => bar(r.f.pct, 100, F.pct(r.f.pct, 0)) },
-    { name: 'Cost at completion', n: true, get: r => {
+    /* the figure is the projected finish LESS the estimate, so the head says so (it read "Cost at completion" over +$17) */
+    { name: 'Finish vs estimate', n: true, get: r => {
       const p = (r.f.pct || 0) / 100;
       const proj = p > 0.05 ? (r.f.cost || 0) / p : (r.f.estCost || 0);
       const v = proj - (r.f.estCost || 0);
@@ -1526,8 +1527,7 @@ export function grid(ctx) {
         foldLabel: `${rows.length - CAP} more ${esc(ind.unit.many)}`,
         foot: `${rows.length} ${esc(ind.unit.many)} over ${months.length} months to
           ${esc(F.monthName(months[months.length - 1], true))},
-          ${F.num(rows.length * months.length)} readings. Color says more or less, not better
-          or worse: these measures carry no target.`,
+          ${F.num(rows.length * months.length)} readings.`,
       });
     })() +
     (() => {
