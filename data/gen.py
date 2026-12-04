@@ -1755,7 +1755,11 @@ def build_docs(ind: dict, rnd: Rand, units: list[dict]) -> dict:
             "by": person(rnd),
             "size": round2(rnd.around(2.4, 0.8)),
         })
-    recent.sort(key=lambda r: r["when"], reverse=True)
+    # Just filed is the folders' own newest filings (2026-12-04). It was drawn apart, so a
+    # folder said "last filed Oct 26" beside one of its documents filed Oct 29, and the
+    # folders' newest filings were missing from the list. The draws above stay: the stream is unmoved.
+    newest = sorted((f for f in folders if f.get("docs")), key=lambda f: f["updated"], reverse=True)[:10]
+    recent = [{**f["docs"][0], "unit": f["unit"], "unitName": f["unitName"], "disc": f["disc"]} for f in newest]
 
     return {
         "count": total,

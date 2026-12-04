@@ -78,13 +78,13 @@ const COLUMNS = {
     { name: 'Cost per student', n: true, get: r => F.exact(r.f.costPer) },
   ],
   econdev: [
-    { name: 'Type', get: r => esc(r.type || '') },
+    { name: 'Type', wide: true, get: r => esc(r.type || '') },
     { name: 'Stage', get: r => esc(r.status || '') },
     { name: 'Investment', n: true, get: r => F.money(r.f.capex) },
     { name: 'Jobs', n: true, get: r => F.num(r.f.jobs) },
-    { name: 'Filled', n: true, get: r => r.f.hired ? bar(r.f.hired, r.f.jobs, F.pct(r.f.jobs ? r.f.hired / r.f.jobs * 100 : 0, 0)) : '<span class="muted">not yet</span>' },
-    { name: 'Sq ft', n: true, get: r => F.num(r.f.sqft) },
-    { name: 'Average wage', n: true, get: r => F.exact(r.f.wage) },
+    { name: 'Filled', n: true, wide: true, get: r => r.f.hired ? bar(r.f.hired, r.f.jobs, F.pct(r.f.jobs ? r.f.hired / r.f.jobs * 100 : 0, 0)) : '<span class="muted">not yet</span>' },
+    { name: 'Sq ft', n: true, wide: true, get: r => F.num(r.f.sqft) },
+    { name: 'Average wage', n: true, wide: true, get: r => F.exact(r.f.wage) },
   ],
   healthcare: [
     { name: 'Specialty', get: r => esc(r.specialty || '') },
@@ -550,7 +550,7 @@ export function units(ctx) {
       /* A school read by grade has no owner, no status worth a column and no
          grade column to repeat the row's own name (Matt: "im confused by the
          named under grades? what does that even mean"). */
-      note: ind.unitList ? 'Open any row for its arithmetic.'
+      note: ind.unitList ? ''
         : `Owner is the ${esc((ind.unit.owner || 'manager').toLowerCase())} responsible. Open any row for its arithmetic.`,
       body: U.table({
         cols: ind.unitList ? [{ name: ind.unit.key, w: '22%' }, ...cols.filter(c => c.name !== 'Grades')]

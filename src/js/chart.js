@@ -505,7 +505,7 @@ function bars(opts) {
       const gt = Math.min(y(overlay[i]), y(0)), gh = Math.max(1.5, Math.abs(y(overlay[i]) - y(0)));
       svg += `<rect x="${(bx - w * 0.09).toFixed(1)}" y="${gt.toFixed(1)}"
         width="${(w * 1.18).toFixed(1)}" height="${gh.toFixed(1)}"
-        fill="var(--ink-faint)" opacity=".34" rx="2"/>`;
+        style="fill:var(--ghost-fill, var(--ink-faint));opacity:var(--ghost-op, .34)" rx="2"/>`;
     }
     svg += `<rect x="${bx.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"
       fill="${v < 0 ? negColor : c}" rx="2"/>`;
@@ -533,7 +533,7 @@ function bars(opts) {
   if (overlay) {
     svg += `<div class="chart-legend"><span><i style="background:${c}"></i>${esc(name)}</span>
       <span><i style="${ghost
-        ? 'background:var(--ink-faint);opacity:.45'
+        ? 'background:var(--ghost-fill, var(--ink-faint));opacity:var(--ghost-op-key, .45)'
         : 'background:var(--ink);height:3px;border-radius:2px'}"></i>${esc(overlayName)}</span></div>`;
   }
   return svg;

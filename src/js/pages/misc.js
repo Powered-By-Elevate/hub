@@ -397,7 +397,7 @@ export function pipeline(ctx) {
   });
   const stuck = M.section({
     title: 'What has stopped moving', src: crm,
-    note: `${p.rows.filter(r => r.age > 120).length} of ${p.rows.length} ${noun.many} are past 120 days, the oldest first.`,
+    note: `${p.rows.filter(r => r.age > 120).length} of ${p.rows.length} ${noun.many} are past 120 days. The slowest are below, the oldest first.`,
     body: `<div class="cm-tasks">${ageRows.map(r => `<div class="cm-task is-static">
       ${U.statusTag(`${r.age} days`, r.age > 120 ? 'bad' : r.age > 60 ? 'warn' : '')}
       <span class="t"><b>${esc(r.name)}</b><span>${esc(r.stage)} · ${F.money(r.value)}</span></span>
