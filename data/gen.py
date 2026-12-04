@@ -332,7 +332,8 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
             place = PLACES[i * 3 % len(PLACES)]
             units.append({
                 "id": f"C{i + 1}", "name": f"{place} Academy", "short": place,
-                "entity": ents[0], "status": "Open", "owner": crew[i % len(crew)],
+                "entity": ents[1] if grades[i % len(grades)] == "9-12" and len(ents) > 1 else ents[0],
+                "status": "Open", "owner": crew[i % len(crew)],
                 "grades": grades[i % len(grades)],
             })
     elif kind == "econdev":
@@ -471,6 +472,9 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     if ind["id"] == "restaurants":   # a flagship carries more than an express counter
         for u in units:
             unit_weight[u["id"]] *= RESTAURANT_FORMATS[u["format"]]["weight"]
+    for u in units:   # the online shop is a channel, not the smallest store (it drew 3.5% of sales by chance)
+        if u.get("format") == "Ecommerce":
+            unit_weight[u["id"]] *= 3
     # a couple of units are deliberately in trouble: a demo needs something to find
     # A demo where nothing is ever seriously wrong does not sell, and a
     # dashboard nobody watches catch something is a dashboard nobody trusts.
@@ -484,6 +488,18 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         fill = {u["id"]: (0.66 if trouble.index(u["id"]) == 0 else 0.78) if u["id"] in trouble else 0.93 for u in units}
         unit_weight = {u["id"]: seats[u["grades"]] * fill[u["id"]] * (0.93 + 0.14 * (unit_weight[u["id"]] % 0.1) * 10)
                        for u in units}
+
+    # ⛔ A COMPANY'S BOOKS ARE ITS OWN UNITS' BOOKS (2026-12-04). The split between companies
+    # was a fixed 75/25 while revenue was shared between units by their own weights, so
+    # picking a company showed Finance one revenue and Operations another (Demo Rehab booked
+    # $7.5M with one clinic carrying $2.1M). Where every company has a unit, its weight is its
+    # units' weight and its revenue and cost each month are theirs to the cent. Nothing is
+    # drawn here, so the group's revenue is what it was. A profile with a company that has no
+    # unit (the prospects) keeps the fixed split, under one group "*".
+    by_units = all(any(u["entity"] == e["id"] for u in units) for e in ents)
+    if by_units:
+        weights = [sum(unit_weight[u["id"]] for u in units if u["entity"] == e["id"]) / sum(unit_weight.values())
+                   for e in ents]
 
     re_open = model["revM0"] * 12 * 0.21 + lift   # retained earnings opening
     cap = model["revM0"] * 12 * 0.08
@@ -523,8 +539,11 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
 
         # --- the P&L, per entity
         rev_parts = spread_to_total([rnd.around(w, 0.06) for w in weights], rev_total)
+        if by_units:   # the draw above is kept so the sequence holds, then the units decide
+            earned = unit_revenue(ind, mi, rev_total, units, unit_weight)
+            rev_parts = [round2(sum(earned.get(u["id"], 0.0) for u in units if u["entity"] == e["id"])) for e in ents]
         month_ni = 0.0
-        ledger = {"cor": 0.0, "labor": 0.0}   # what the units' own costs must tie to
+        ledger = {"cor": {}, "labor": {}}   # what the units' own costs must tie to, by company
         for ei, ent in enumerate(ents):
             rev = rev_parts[ei]
             lean = (mi - mid) / mid
@@ -544,8 +563,9 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
             ebitda = round2(gp - oh_total)
             ni = round2(ebitda - dep - interest + other)
             month_ni += ni
-            ledger["cor"] += cor
-            ledger["labor"] += oh_split[0]
+            key = ent["id"] if by_units else "*"
+            ledger["cor"][key] = ledger["cor"].get(key, 0.0) + cor
+            ledger["labor"][key] = ledger["labor"].get(key, 0.0) + oh_split[0]
 
             for line, amount in (
                 ("rev", rev), ("cor", cor), ("gp", gp),
@@ -668,7 +688,8 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
 
 # -------------------------------------------------------------- unit facts
 
-def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, ledger=None):
+def unit_revenue(ind, mi, rev_total, units, uw):
+    """The month's revenue shared between the units earning that month. Draws nothing."""
     kind = ind["id"]
     live = [u for u in units if u["status"] not in ("Complete",)] or units
     if kind == "construction":
@@ -679,17 +700,30 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
     pace = {u["id"]: 0.0 if kind in ("construction", "education")
             else (seed_of(u["id"] + "pace") % 31 - 15) / 100 * (mi - half) / half for u in live}
     parts = spread_to_total([uw[u["id"]] * (1 + pace[u["id"]]) for u in live], rev_total)
-    rev_by_unit = {u["id"]: parts[i] for i, u in enumerate(live)}
+    return {u["id"]: parts[i] for i, u in enumerate(live)}
+
+
+def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, ledger):
+    kind = ind["id"]
+    rev_by_unit = unit_revenue(ind, mi, rev_total, units, uw)
+
+    def per_company(weight, line):
+        """A ledger line spread over each company's own units by weight, to the cent."""
+        out_by = {}
+        for key, total in ledger[line].items():
+            ids = [u["id"] for u in units if key == "*" or u["entity"] == key]
+            out_by.update(zip(ids, spread_to_total([weight[i] for i in ids], total)))
+        return out_by
 
     # Every unit carries its share of the ledger's own cost of revenue, to the cent,
     # so the margin the units add up to IS the statement's margin and no page can
     # show a second one. A unit's rate is its own and holds month to month: within
     # 3.5 points of the house, or ten points under it for a unit in trouble.
     gm = ind["model"]["gm"]
-    cor_by = dict(zip([u["id"] for u in units], spread_to_total(
-        [rev_by_unit.get(u["id"], 0.0) * (1 - gm + (0.08 + seed_of(u["id"] + "cor") % 41 / 1000 if u["id"] in trouble
-                                                    else (seed_of(u["id"] + "cor") % 71 - 35) / 1000))
-         for u in units], ledger["cor"])))
+    cor_by = per_company(
+        {u["id"]: rev_by_unit.get(u["id"], 0.0) * (1 - gm + (0.08 + seed_of(u["id"] + "cor") % 41 / 1000 if u["id"] in trouble
+                                                             else (seed_of(u["id"] + "cor") % 71 - 35) / 1000))
+         for u in units}, "cor")
 
     # A restaurant's food and labor are its share of the ledger's own cost of
     # sales and labor lines, spread by each location's rate. So the group's
@@ -702,8 +736,8 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
                      for u in units}
         labor_rate = {u["id"]: rnd.around(0.34, 0.03) if u["id"] in trouble else rnd.around(0.30, 0.06) for u in units}
         ids = [u["id"] for u in units]
-        food_by = dict(zip(ids, spread_to_total([rev_by_unit[i] * food_rate[i] for i in ids], ledger["cor"])))
-        labor_by = dict(zip(ids, spread_to_total([rev_by_unit[i] * labor_rate[i] for i in ids], ledger["labor"])))
+        food_by = per_company({i: rev_by_unit[i] * food_rate[i] for i in ids}, "cor")
+        labor_by = per_company({i: rev_by_unit[i] * labor_rate[i] for i in ids}, "labor")
         cor_by = food_by   # a kitchen's cost of sales is its food, already tied to the same line
 
     for u in units:
@@ -1923,6 +1957,22 @@ def check(data: dict, ind: dict) -> None:
         if (len({n.split(" ")[0] for n in names}) < len(names) or any(n.startswith(tuple(PLACES)) for n in names)
                 or sum(r["value"] for r in pipe["rows"]) >= year):
             raise SystemExit(f"{ind['id']}: the pipeline repeats a customer, names a place of its own or outgrows revenue")
+
+    # A company's books are its units' books: where every company has a unit, each company's
+    # revenue and cost of revenue are what its own units carry, month by month.
+    ent_of = {u["id"]: u["entity"] for u in data["units"]}
+    if {e["id"] for e in data["entities"]} <= set(ent_of.values()):
+        gap: dict[tuple, float] = {}
+        for r in data["pl"]:
+            if r["l"] in ("rev", "cor"):
+                gap[(r["m"], r["e"], r["l"])] = gap.get((r["m"], r["e"], r["l"]), 0.0) + r["v"]
+        for r in data["unitFacts"]:
+            if r["k"] in ("rev", "cor"):
+                key = (r["m"], ent_of[r["u"]], r["k"])
+                gap[key] = gap.get(key, 0.0) - r["v"]
+        off = [k for k, v in gap.items() if abs(v) > 0.02]
+        if off:
+            raise SystemExit(f"{ind['id']}: {len(off)} company months where the ledger and the units disagree, first {off[0]}")
 
     # HR: a span of control a person could hold, and a licence only on a job that carries it.
     hr = data["people"]["hr"]

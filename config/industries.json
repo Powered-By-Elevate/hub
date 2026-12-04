@@ -1206,9 +1206,9 @@
           "kind": "Network office"
         },
         {
-          "id": "LSF",
-          "name": "Demo School Facilities",
-          "kind": "Facilities"
+          "id": "LSH",
+          "name": "Demo High School",
+          "kind": "High school"
         }
       ],
       "unit": {
