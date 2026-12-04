@@ -2009,6 +2009,25 @@ async function main() {
       JSON.stringify(byBasis));
     await page.evaluate("window.__hub.pick('basis', 'ytd')");
 
+    /* ⛔ A SWITCH THAT IS OFFERED MOVES THE PAGE (2026-12-04). Eleven pages, every HR page
+       among them, offered Month / YTD / TTM / FY and read the same under all of them. A
+       page that is a position greys the switch (query.js basisMoves), and this fails any
+       page that offers it and reads the same three ways. */
+    const still = [];
+    for (const p of (await page.evaluate('window.__hub.pages()')).map(x => x.id || x)) {
+      await page.evaluate(`window.__hub.go('${p}')`);
+      const offered = await page.evaluate(() => [...document.querySelectorAll('#bar .basis button')].filter(b => !b.disabled).length);
+      if (offered < 2) continue;
+      const reads = new Set();
+      for (const b of ['month', 'ttm', 'fy']) {
+        await page.evaluate(`window.__hub.pick('basis', '${b}')`);
+        reads.add(await page.evaluate(() => document.getElementById('page').innerText));
+      }
+      if (reads.size === 1) still.push(p);
+    }
+    await page.evaluate("window.__hub.pick('basis', 'ytd')");
+    ok(still.length === 0, `${ind}: a window switch that is offered moves the page`, still.join(', '));
+
     /* a company pick must narrow the figures, never widen them */
     const all = await page.evaluate("window.__hub.sum('rev')");
     const entIds = await page.evaluate('window.__hub.settings(), window.__hub.months().length');

@@ -390,7 +390,11 @@ function sourceLine(page) {
     return on.length ? `From ${esc(on.join(' · '))}, read only.` : '';
   }
   if (mod === 'docs') {
-    return `Hosted in ${esc(app.s.data.productName)}: documents are stored and filed here.`;
+    /* An index over a connected store copies nothing, and the page said both that and
+       "stored and filed here" (2026-12-04). Stored here only when nothing is connected. */
+    const on = app.s.connectedIn('docs').map(k => k.name);
+    return on.length ? `Indexed from ${esc(on.join(' \u00b7 '))}. The files stay where they are.`
+      : `Hosted in ${esc(app.s.data.productName)}: documents are stored and filed here.`;
   }
   const cats = SOURCE_CATS[mod];
   if (!cats) return '';
