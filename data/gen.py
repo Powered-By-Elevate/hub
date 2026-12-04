@@ -400,6 +400,14 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     # dashboard nobody watches catch something is a dashboard nobody trusts.
     # Three or four across a portfolio, spread out, never the first row.
     trouble = [units[i]["id"] for i in (2, 5, 9, 14) if i < len(units)]
+    if ind["id"] == "education" and not ind.get("unitList"):
+        # Funding follows the students. A campus's share was pure chance, so one network paid
+        # $5,518 a student at one campus and $29,986 at another (2026-12-04). It is the seats
+        # the campus fills, within 7% either way.
+        seats = {"K-5": 480, "6-8": 420, "9-12": 620, "K-8": 560}
+        fill = {u["id"]: (0.66 if trouble.index(u["id"]) == 0 else 0.78) if u["id"] in trouble else 0.93 for u in units}
+        unit_weight = {u["id"]: seats[u["grades"]] * fill[u["id"]] * (0.93 + 0.14 * (unit_weight[u["id"]] % 0.1) * 10)
+                       for u in units}
 
     re_open = model["revM0"] * 12 * 0.21 + lift   # retained earnings opening
     cap = model["revM0"] * 12 * 0.08
@@ -444,7 +452,7 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         for ei, ent in enumerate(ents):
             rev = rev_parts[ei]
             lean = (mi - mid) / mid
-            gm = rnd.around(model["gm"] * (1 + gm_tilt * lean), model.get("gmSpread", 0.14))   # a menu holds its food cost tighter than a job book
+            gm = rnd.around(model["gm"] * (1 + gm_tilt * lean), model.get("gmSpread", min(0.14, 0.02 / model["gm"])))   # two points either way, whatever the margin
             cor = round2(rev * (1 - gm))
             gp = round2(rev - cor)
             share = weights[ei] if ei else 1 - sum(weights[1:])
@@ -588,7 +596,10 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
         # A contract earns in the months it is on site and no others. It used to earn
         # in every month of the extract, so a job 7% complete had a year of revenue.
         live = [u for u in units if u["start"] < mi <= u["start"] + u["dur"]] or live
-    parts = spread_to_total([uw[u["id"]] for u in live], rev_total)
+    half = MONTHS_BACK // 2
+    pace = {u["id"]: 0.0 if kind in ("construction", "education")
+            else (seed_of(u["id"] + "pace") % 31 - 15) / 100 * (mi - half) / half for u in live}
+    parts = spread_to_total([uw[u["id"]] * (1 + pace[u["id"]]) for u in live], rev_total)
     rev_by_unit = {u["id"]: parts[i] for i, u in enumerate(live)}
 
     # Every unit carries its share of the ledger's own cost of revenue, to the cent,
@@ -597,7 +608,7 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
     # 3.5 points of the house, or ten points under it for a unit in trouble.
     gm = ind["model"]["gm"]
     cor_by = dict(zip([u["id"] for u in units], spread_to_total(
-        [rev_by_unit.get(u["id"], 0.0) * (1 - gm + (0.10 if u["id"] in trouble
+        [rev_by_unit.get(u["id"], 0.0) * (1 - gm + (0.08 + seed_of(u["id"] + "cor") % 41 / 1000 if u["id"] in trouble
                                                     else (seed_of(u["id"] + "cor") % 71 - 35) / 1000))
          for u in units], ledger["cor"])))
 
@@ -725,10 +736,10 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
                      "rev": rev}
         else:  # tech
             arr = round2(rev * 12)
-            facts = {"arr": arr, "newArr": round2(arr * rnd.around(0.027, 0.4)),
+            facts = {"arr": arr, "newArr": round2(arr * rnd.around(0.027, 0.12)),   # steady: software has no season to invent
                      "churn": round2(arr * (0.019 if bad else rnd.around(0.0075, 0.4))),
                      "seats": int(arr / rnd.around(1180, 0.1)),
-                     "cac": round2(rnd.around(5400, 0.2) * (1.6 if bad else 1.0)),
+                     "cac": round2(rnd.around(1350, 0.2) * (1.6 if bad else 1.0)),   # about eighteen months of margin
                      "gm": round2(rnd.around(ind["model"]["gm"] * 100, 0.04)),
                      "rev": rev}
         cor = cor_by.get(uid, 0.0)
@@ -837,7 +848,9 @@ def build_people(ind: dict, rnd: Rand, months: list[str],
     direct = round2(cost_of_revenue * direct_share)
     all_in = round2(direct + overhead_labor)
 
-    parts = spread_to_total([rnd.around(1, 0.5) for _ in depts], heads)
+    size = [0.45, 0.20, 0.15, 0.12, 0.08]   # the departments are listed front line first
+    parts = spread_to_total([(1 + (rnd.around(1, 0.5) - 1) * 0.3) * size[i % len(size)]
+                             for i, _ in enumerate(depts)], heads)
     ftes = [max(1, int(x)) for x in parts]
     # The departments add to the headcount, so the HR roster built from them is the same team.
     ftes[ftes.index(max(ftes))] += heads - sum(ftes)

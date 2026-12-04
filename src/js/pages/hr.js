@@ -362,7 +362,7 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
   const ot = M.section({
     title: 'Overtime by department', src: shortOf(sys), note: 'Hours past forty a week this pay period, hourly staff only.',
     body: otDept.length > 1 ? C.hbars({ rows: otDept, fmt: v => `${F.num(v, 1)} hrs` })
-      : `<p class="cm-hr-empty">${otDept.length ? `All of it in ${esc(otDept[0].name)}.` : 'No overtime this period.'}</p>`,
+      : `<p class="cm-hr-empty">${otDept.length ? `On the ${F.num(cards.length)} time cards in view, only ${esc(otDept[0].name)} ran overtime.` : 'No overtime this period.'}</p>`,
     aside: M.facts([
       { k: 'Overtime hours', v: `${F.num(otHrs, 1)} hrs`, hl: true, sub: `${F.pct(otHrs / Math.max(1, regHrs) * 100, 1)} of hours clocked` },
       { k: 'At time and a half', v: F.money(otCost) },
@@ -374,16 +374,19 @@ const payroll = page('Payroll & labor', ({ q, s, sys }) => {
     body: U.table({
       cols: [{ name: 'Who', w: '28%' }, { name: 'Reason' }, { name: 'Last run', n: true }, { name: 'This run', n: true }, { name: 'Change', n: true }],
       rows: pr.variances.map(v => ({ click: `person:${v.id}`,
-        cells: [`<b>${esc(v.n)}</b><div class="sub">${esc(v.d)}</div>`, esc(v.why), F.money(v.last), F.money(v.now),
-          F.state.money === 'none' ? F.HIDDEN_MARK : F.deltaTag((v.now - v.last) / Math.max(1, v.last) * 100, { dp: 0 })] })) }),
+        cells: [`<b>${esc(v.n)}</b><div class="sub">${esc(v.d)}</div>`, esc(v.why), v.k === 'New hire' ? '\u2014' : F.money(v.last), F.money(v.now),
+          F.state.money === 'none' ? F.HIDDEN_MARK : v.k === 'New hire' ? '\u2014'
+            : F.deltaTag((v.now - v.last) / Math.max(1, v.last) * 100, { dp: 0 })] })) }),
   });
 
   return M.page(head(sys, 'Payroll & labor',
     `The next run pays <b>${F.num(pr.people)}</b> people on <b>${dayY(pr.payday)}</b>, ${moved >= 0 ? 'up' : 'down'} <b>${F.money(Math.abs(moved))}</b> on the last run.`) +
     figs([
       { label: 'Payroll a year', value: F.money(pay.allIn), note: 'all in, taxes and benefits' },
-      { label: 'Direct labor a year', value: F.money(pay.direct), note: `charged to the ${esc(ind.unit.many)}` },
-      { label: 'Overhead payroll', value: F.money(pay.overhead), note: 'everyone not on the work' },
+      ...(pay.direct ? [
+        { label: 'Direct labor a year', value: F.money(pay.direct), note: `charged to the ${esc(ind.unit.many)}` },
+        { label: 'Overhead payroll', value: F.money(pay.overhead), note: `everyone not charged to a ${esc(ind.unit.one)}` },
+      ] : []),
       { label: 'Checks that moved', value: F.num(pr.variances.length), note: 'since the last run' },
     ]) + run + labor + ot + changes);
 });
