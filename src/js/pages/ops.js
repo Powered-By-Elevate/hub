@@ -1986,7 +1986,7 @@ function bizOverview(ctx) {
   const go = (arg) => U.btn('View details', { act: 'go', arg, sm: true, ico: 'arrow' });
   return pageHead({ eyebrow: 'Operations', title: pageName(s.industry, 'ops-home', 'Overview'),
     answer: `<b>${F.money(capex)}</b> of capital investment and <b>${F.num(jobs)}</b> committed jobs across
-      <b>${live.length}</b> announced and active projects, with <b>${F.num(att + ret)}</b> projects opened in twelve months.` }) +
+      <b>${live.length}</b> announced and active projects, with <b>${F.num(att + ret)}</b> companies worked in twelve months.` }) +
     `<div class="cm-ops-grid">` +
     panel({ col: 6, title: 'Development projects', src: SRC, right: go('ops-units'),
       body: edFig(F.money(capex), `invested, ${F.num(jobs)} jobs committed`)

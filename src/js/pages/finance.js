@@ -44,7 +44,7 @@ export function dash(ctx) {
   const pct = v => rev ? F.pct(v / rev * 100) : '';
   const month = esc(F.monthName(q.view.month, true));
 
-  const line = `${esc(basisWords(q))}, ${esc(scopeWords(q, s))}. ${bRev
+  const line = `${esc(basisWords(q))}, ${esc(scopeWords(q, s)).replace(/\.$/, '')}. ${bRev
     ? `${vsPlan >= 0 ? '<b class="cm-up">Ahead of plan</b>' : '<b class="cm-down">Behind plan</b>'} by ${F.money(Math.abs(vsPlan))}.`
     : 'No plan is loaded for these months.'}`;
   const stamp = `Books as of ${month}<br>${q.view.month > q.closed ? 'Not yet signed off' : 'Signed off'}`;

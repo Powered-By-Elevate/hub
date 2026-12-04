@@ -158,6 +158,34 @@ def person(rnd: "Rand") -> str:
     return f"{rnd.pick(FIRST)} {rnd.pick(LAST)}"
 
 
+def one_staff(data: dict) -> None:
+    """One office, one set of people (2026-12-04). The pipeline's owners and whoever filed a
+    document were drawn apart from the people who own the units, so a company of a dozen
+    showed Dana Reed on one page, Elliot Reed on the next and three Okafors filing its
+    documents. They are the unit owners now. Nothing is drawn, so no figure moves."""
+    crew = sorted({u["owner"] for u in data.get("units", []) if u.get("owner")})
+    if not crew:
+        return
+    pipe = data.get("pipeline") or {}
+    owners = pipe.get("owners") or []
+    key = lambda o: o["name"] if isinstance(o, dict) else o
+    if owners and len(crew) >= len(owners):
+        swap = {key(o): crew[i] for i, o in enumerate(owners)}
+        for o in owners:
+            if isinstance(o, dict):
+                o["name"] = swap[o["name"]]
+        if owners and not isinstance(owners[0], dict):
+            pipe["owners"] = [swap[o] for o in owners]
+        for r in (pipe.get("rows") or []) + (pipe.get("closed") or []):
+            if r.get("owner") in swap:
+                r["owner"] = swap[r["owner"]]
+    docs = data.get("docs") or {}
+    filed = [d for f in docs.get("folders") or [] for d in f.get("docs") or []] + (docs.get("recent") or [])
+    for d in filed:
+        if d.get("by"):
+            d["by"] = crew[sum(map(ord, d["by"])) % len(crew)]
+
+
 def people_pool(rnd: "Rand", n: int) -> list[str]:
     """n distinct names, so a scorecard never lists the same person twice."""
     out: list[str] = []
@@ -677,7 +705,10 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
             hire_pace = 0.55 if (bad and live) else 1.0
             hired = int(jobs * min(1.0, max(0.0, (pct - 0.55) / 0.45)) * hire_pace) if live else 0
             facts = {"capex": capex, "sqft": sqft, "jobs": jobs, "retained": retained, "hired": hired,
-                     "wage": round2(rnd.around(84000 if u["type"] == "Attraction" else 71000, 0.0001)),
+                     # Every attraction read $84,000 and every expansion $71,000, to the dollar or so
+                     # (2026-12-04). The draw stays, so the stream is unmoved: the spread is the unit's own.
+                     "wage": round(rnd.around(84000 if u["type"] == "Attraction" else 71000, 0.0001)
+                                   * (0.72 + (seed_of(uid + "wage") % 5300) / 10000) / 10) * 10,
                      "pct": round2(pct * 100),
                      "touches": int(rnd.around(3 if u["status"] == "Prospect" else 1.4, 0.6)),
                      "rev": rev}
@@ -1503,10 +1534,14 @@ def build_programs(ind: dict, months: list[str]) -> dict:
             if ev[i]:
                 big = int(m[5:]) in annual
                 shares = spread_to_total([(4.0 if big and j == 0 else 1.0) * rnd.around(1.0, 0.5) for j in range(ev[i])], at[i])
+                # The events of a month add up to the month (2026-12-04: the page head said
+                # 6,567 people over a table that summed to 6,533, lost to rounding down).
+                heads = [max(12, int(x)) for x in shares]
+                heads[heads.index(max(heads))] += at[i] - sum(heads)
                 for j in range(ev[i]):
                     nm = annual[int(m[5:])] if big and j == 0 else names[len(events) % len(names)]
                     events.append({"m": m, "day": rnd.int_between(3, 27), "name": nm,
-                                   "attendees": max(12, int(shares[j])), "businesses": max(3, int(shares[j] * rnd.around(0.32, 0.3)))})
+                                   "attendees": heads[j], "businesses": max(3, int(shares[j] * rnd.around(0.32, 0.3)))})
     # `programs.published`: a program's own published results ({title, source, note, says,
     # facts: [{v, k}], aside: [{k, v, sub}]}), shown as published and never generated
     return {"anchor": a, "monthly": monthly, "events": events, "published": cfg.get("published") or None,
@@ -1733,6 +1768,7 @@ def check(data: dict, ind: dict) -> None:
     # A file that reads as generated (2026-12-04): two units with one name, a crew that fits
     # the name list and still shares a surname, statement lines all growing at one rate, a
     # job number whose year is not the year the job goes on site.
+    one_staff(data)
     names = [u.get("short") or u["name"] for u in data["units"]]
     if len(set(names)) < len(names):
         raise SystemExit(f"{ind['id']}: two units share a name ({sorted(n for n in set(names) if names.count(n) > 1)})")
