@@ -16,6 +16,13 @@ export const SERIES_FALLBACK = {
   dark: ['#4A93D6', '#C08611', '#00A8BA', '#8A63D4', '#D9548C', '#B8642A'],
 };
 
+/* What a legal entity is called in an industry (config "entity": { one, many }). A school
+   network is two organizations, not two companies (2026-12-04). */
+export function entityWord(ind) {
+  const e = (ind && ind.entity) || {}, one = e.one || 'company';
+  return { one, many: e.many || 'companies', One: one[0].toUpperCase() + one.slice(1) };
+}
+
 export class Settings {
   constructor(cfg) {
     this.cfg = cfg;                 /* product, brands, industries, connectors, roles */
@@ -235,6 +242,8 @@ export class Settings {
   pageName(id) {
     return ((this.industry.pages || {})[id] || {}).name || this.cfg.product.pages[id].name;
   }
+
+  get entityWord() { return entityWord(this.industry); }
 
   get role() {
     return this.data.roles.find(r => r.id === this.data.role) || this.data.roles[0];

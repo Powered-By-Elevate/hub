@@ -1851,15 +1851,17 @@ def build_docs(ind: dict, rnd: Rand, units: list[dict]) -> dict:
             })
     # Company-level folders sit beside the units: the things that belong to the
     # business rather than to one piece of work.
+    # named the way the profile names a legal entity (config "entity"), a label only
+    whole = (ind.get("entity") or {}).get("one", "company").capitalize()
     for d in discs:
         n = rnd.int_between(40, 520)
         total += n
         updated = f"2026-{rnd.int_between(8, 10):02d}-{rnd.int_between(1, 28):02d}"
         folders.append({
-            "unit": None, "unitName": "Company", "disc": d, "n": n,
+            "unit": None, "unitName": whole, "disc": d, "n": n,
             "size": round2(n * rnd.around(1.8, 0.7)),
             "updated": updated,
-            "docs": sample_docs(rnd, "Company", d, updated, min(n, 6)),
+            "docs": sample_docs(rnd, whole, d, updated, min(n, 6)),
         })
 
     recent = []

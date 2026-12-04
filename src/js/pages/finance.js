@@ -200,12 +200,13 @@ function basisWords(q) {
 function scopeWords(q, s) {
   const role = s.role;
   if (role.scope === 'all' && (q.view.entity === '*' || !q.view.entity)) {
+    const w = s.entityWord;
     return q.entities.length === 1
-      ? 'the whole company' : q.entities.length === 2 ? 'both companies' : `all ${q.entities.length} companies`;
+      ? `the whole ${w.one}` : q.entities.length === 2 ? `both ${w.many}` : `all ${q.entities.length} ${w.many}`;
   }
   if (q.unitScoped) return `${q.units.length} of ${q.allUnits.length} ${s.industry.unit.many}`;
   const e = q.entities.find(x => x.id === q.scopeEntities[0]);
-  return e ? e.name : 'the company';
+  return e ? e.name : `the ${s.entityWord.one}`;
 }
 
 /* ----------------------------------------------------------- profit & loss */
@@ -545,7 +546,7 @@ export function statements(ctx) {
   return M.page(M.head({ eyebrow: 'Finance', title: 'Statements & packs',
     line: closed ? `Ready to send through <b>${esc(F.monthName(closed, true))}</b>. ${signed} of ${months.length} months are signed off${
       tentative ? `, and the ${tentative === 1 ? 'one' : tentative} after ${tentative === 1 ? 'is' : 'are'} tentative and stay${tentative === 1 ? 's' : ''} out of every pack` : ''}.` : 'No month is signed off yet.',
-    stamp: q.scopeEntities.length === 1 ? '' : `${q.scopeEntities.length} companies` }) + list);
+    stamp: q.scopeEntities.length === 1 ? '' : `${q.scopeEntities.length} ${s.entityWord.many}` }) + list);
 }
 
 /* ----------------------------------------------------------------- close */
@@ -576,7 +577,7 @@ export function close(ctx) {
   ];
   const companies = M.section({
     title: 'Who has signed', src: ledger, note: 'The ledger\u2019s close date, then the signature. A reopening voids the signature.',
-    body: U.table({ cols: [{ name: 'Company', w: '30%' }, { name: 'Closed in the ledger', n: true }, { name: 'Signed through', n: true }, { name: 'State' }, { name: '' }], rows }),
+    body: U.table({ cols: [{ name: s.entityWord.One, w: '30%' }, { name: 'Closed in the ledger', n: true }, { name: 'Signed through', n: true }, { name: 'State' }, { name: '' }], rows }),
   });
   const passed = checks.filter(c => c.ok).length;
   const checkSec = M.section({
@@ -585,8 +586,8 @@ export function close(ctx) {
       <span><b>${esc(c.name)}</b>${c.note ? `<small>${esc(c.note)}</small>` : ''}</span></div>`).join('')}</div>`,
   });
   return M.page(M.head({ eyebrow: 'Finance', title: 'Close & controls',
-    line: waiting ? `<b>${waiting}</b> ${waiting === 1 ? 'company is' : 'companies are'} closed in the ledger and waiting on a signature.`
-      : 'Every company is signed off through the close month.',
+    line: waiting ? `<b>${waiting}</b> ${waiting === 1 ? `${s.entityWord.one} is` : `${s.entityWord.many} are`} closed in the ledger and waiting on a signature.`
+      : `Every ${s.entityWord.one} is signed off through the close month.`,
     stamp: month > q.closed ? `${esc(F.monthName(month, true))} is tentative` : 'Signed off' }) + companies + checkSec);
 }
 

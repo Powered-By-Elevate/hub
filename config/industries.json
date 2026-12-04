@@ -1427,14 +1427,6 @@
           "what funders owe"
         ],
         [
-          "the company average",
-          "the network average"
-        ],
-        [
-          "carry the company",
-          "carry the network"
-        ],
-        [
           "Profit & loss",
           "Income & expenses"
         ],
@@ -1445,8 +1437,40 @@
         [
           "this business",
           "this network"
+        ],
+        [
+          "every company,",
+          "every organization,"
+        ],
+        [
+          "Demo company.",
+          "Demo network."
+        ],
+        [
+          "Company name",
+          "Network name"
+        ],
+        [
+          "company-wide",
+          "network-wide"
+        ],
+        [
+          "this company",
+          "this network"
+        ],
+        [
+          "the company",
+          "the network"
+        ],
+        [
+          "a company",
+          "a network"
         ]
-      ]
+      ],
+      "entity": {
+        "one": "organization",
+        "many": "organizations"
+      }
     },
     {
       "id": "healthcare",

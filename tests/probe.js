@@ -1127,6 +1127,9 @@ async function main() {
       return [...read('product.json').statement.pl.filter(l => l.kind === 'computed' && own[l.id]).map(l => l.name),
         ...(me.words || []).map(w => w[0])].map(n => n.toLowerCase());
     })();
+    /* an industry that names its entities (config `entity`) never says "company" in the top bar */
+    const namesEntities = !!((JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'industries.json'), 'utf8'))
+      .industries.find(i => i.id === ind) || {}).entity);
 
     for (const role of roles) {
       await page.evaluate(`window.__hub.pick('role', '${role}')`);
@@ -1192,11 +1195,14 @@ async function main() {
                product's name: a school read "Net surplus" in the table and "Net income" on
                the tile above it (2026-12-04). Totals only. "Revenue" stays a common word. */
             stale: old.filter(n => text.toLowerCase().includes(n)),
+            bar: (document.getElementById('bar') || {}).innerText || '',
           };
         }, oldTotals);
 
         ok(seen.stale.length === 0, `${ind}/${role}/${p}: a total or phrase the industry renamed is not shown the old way`,
           seen.stale.join(', '));
+        ok(!namesEntities || !/compan/i.test(seen.bar), `${ind}/${role}/${p}: the top bar uses the industry's word for an entity`,
+          seen.bar.replace(/\s+/g, ' ').slice(0, 60));
         ok(seen.page === p, `${ind}/${role}/${p}: routed`, seen.page);
         ok(!seen.broken, `${ind}/${role}/${p}: drew without throwing`);
         ok(seen.len > 180, `${ind}/${role}/${p}: has content`, `${seen.len} chars`);

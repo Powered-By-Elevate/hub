@@ -461,7 +461,7 @@ export function docs(ctx) {
   const by = ctx.docsBy === 'unit' ? 'unit' : 'type';
   const at = String(ctx.docsAt || '');
   const [first, second] = at ? at.split('/') : [null, null];
-  const unitName = id => id === '~' ? 'Company'
+  const unitName = id => id === '~' ? s.entityWord.One
     : ((q.units.find(u => u.id === id) || {}).short
       || (folders.find(f => f.unit === id) || {}).unitName || id);
 
