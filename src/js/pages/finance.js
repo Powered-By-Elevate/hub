@@ -342,6 +342,23 @@ export function margin(ctx) {
     ], labels: q.months.map(mN), fmt: v => F.pct(v, 0), height: 230, zeroBase: false }),
   });
 
+  /* An organization whose units are other companies' projects does not earn a margin on each one,
+     so ranking them would put invented margins against real names. `trendOnly` keeps the page to
+     the organization's own margin over time (OneSpartanburg, 2026-12-04). */
+  if (ind.pages && ind.pages['fin-margin'] && ind.pages['fin-margin'].trendOnly) {
+    const rv = q.sum('rev', w), gmNow = rv ? (rv - q.sum('cor', w)) / rv * 100 : 0, ebNow = rv ? q.sum('ebitda', w) / rv * 100 : 0;
+    const gms = gmSeries.filter(v => v !== null);
+    return M.page(M.head({ eyebrow: 'Finance', title,
+      line: `${esc(s.totals.gm)} is <b>${F.pct(gmNow)}</b> over the ${esc(F.monthsWord(w.length).toLowerCase())} in view, and <b>${F.pct(ebNow)}</b> is left after overhead.`,
+      stamp: `Books as of ${esc(F.monthName(q.view.month, true))}` }) +
+      `<div class="cm-strip">${U.strip([
+        { label: s.totals.gm, value: F.pct(gmNow), note: 'in view, before overhead' },
+        { label: `${s.totals.ebitda} margin`, value: F.pct(ebNow), note: 'in view, after overhead' },
+        { label: 'Highest month', value: F.pct(Math.max(...gms)), note: `${s.totals.gm.toLowerCase()}, ${F.monthsWord(q.months.length, true).toLowerCase()}` },
+        { label: 'Lowest month', value: F.pct(Math.min(...gms)), note: `${s.totals.gm.toLowerCase()}, ${F.monthsWord(q.months.length, true).toLowerCase()}` },
+      ])}</div>` + trend);
+  }
+
   return M.page(M.head({ eyebrow: 'Finance', title,
     line: `<b>${esc(best.u.name)}</b> carries the margin at <b>${F.pct(best.gm)}</b>, and <b>${esc(worst.u.name)}</b> drags it at <b>${F.pct(worst.gm)}</b>.`,
     stamp: `Books as of ${esc(F.monthName(q.view.month, true))}` }) + ranking + trend);

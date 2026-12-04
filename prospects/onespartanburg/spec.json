@@ -316,7 +316,10 @@
       "pipeline-home": {
         "name": "Prospect pipeline"
       },
-      "fin-margin": false
+      "fin-margin": {
+        "name": "Margins",
+        "trendOnly": true
+      }
     },
     "pageOrder": [
       "ops-home",
