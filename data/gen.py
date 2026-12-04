@@ -202,6 +202,22 @@ def one_staff(data: dict) -> None:
         for u in data.get("units", []):
             if u["name"].startswith("Project ") and u.get("status") == "Announced":
                 u["status"] = "Under agreement"
+    # The people who own the work are on the payroll. HR drew its own eleven, so the five
+    # project owners were nowhere in the roster.
+    people = data.get("people") or {}
+    roster = (people.get("hr") or {}).get("roster") or []
+    if roster and len(roster) >= len(crew):
+        have = {r["n"] for r in roster}
+        need = [c for c in crew if c not in have]
+        parts = lambda nm: set(nm.split(" "))
+        clash = [r for r in roster if r["n"] not in crew and any(parts(r["n"]) & parts(c) for c in need)]
+        rest = [r for r in roster if r["n"] not in crew and r not in clash]
+        swap = {r["n"]: c for r, c in zip(clash + rest, need)}
+        if swap:
+            text = json.dumps(people)
+            for old, new in swap.items():
+                text = text.replace(old, new)
+            data["people"] = json.loads(text)
     docs = data.get("docs") or {}
     filed = [d for f in docs.get("folders") or [] for d in f.get("docs") or []] + (docs.get("recent") or [])
     for d in filed:
@@ -1074,11 +1090,24 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
                "healthcare": [0, 1, 3], "econdev": []}[ind["id"]]
     used: set[str] = set()
 
+    lasts: set[str] = set(); firsts: set[str] = set()
+
     def name() -> str:
         for _ in range(60):
-            n = f"{rnd.pick(HR_FIRST)} {rnd.pick(HR_LAST)}"
+            first, last = rnd.pick(HR_FIRST), rnd.pick(HR_LAST)
+            # Three of the first five people in an office of eleven were named Duarte
+            # (2026-12-04). A surname or a first name comes round again only once the list
+            # has run out. The two draws stand, so nothing else in the file moves.
+            for pool, seen, part in ((HR_LAST, lasts, 1), (HR_FIRST, firsts, 0)):
+                w = last if part else first
+                if w in seen and len(seen) < len(pool):
+                    i = pool.index(w)
+                    w = next(pool[(i + k) % len(pool)] for k in range(1, len(pool)) if pool[(i + k) % len(pool)] not in seen)
+                if part: last = w
+                else: first = w
+            n = f"{first} {last}"
             if n not in used:
-                used.add(n)
+                used.add(n); lasts.add(last); firsts.add(first)
                 return n
         n = f"{rnd.pick(HR_FIRST)} {rnd.pick(HR_LAST)} {len(used)}"
         used.add(n)
@@ -1235,6 +1264,19 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
         move = {"Overtime": 0.22, "Bonus": 0.35, "Raise": 0.06, "Garnishment": -0.18, "Unpaid leave": -0.25, "New hire": -0.4}[k]
         variances.append({"id": r["id"], "n": r["n"], "d": r["d"], "k": k, "why": label.format(h=rnd.int_between(6, 18)),
                           "last": last, "now": round(last * (1 + move * rnd.around(1, 0.3)))})
+
+    # What the checks say has to agree with the rest of the page (2026-12-04): a check moved
+    # for "OT +11h" under a panel reading "No overtime this period", and four of eight
+    # changes were new garnishment orders. No draw is added.
+    has_ot = any(c.get("ot") for c in cards)
+    garnished = False
+    for v in variances:
+        if v["k"] == "Overtime" and not has_ot:
+            v["k"], v["why"] = "Bonus", "Quarterly incentive"
+        if v["k"] == "Garnishment":
+            if garnished:
+                v["k"], v["why"] = "Benefits", "Benefits election change"
+            garnished = True
 
     # One inbox for every approval (Workday), each with its route and its history so far.
     inbox = []
