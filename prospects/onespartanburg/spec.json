@@ -316,10 +316,7 @@
       "pipeline-home": {
         "name": "Prospect pipeline"
       },
-      "fin-margin": false,
-      "fin-pl": {
-        "name": "Income & expenses"
-      }
+      "fin-margin": false
     },
     "pageOrder": [
       "ops-home",
@@ -496,58 +493,6 @@
       [
         "How the business is doing",
         "How the organization is doing"
-      ],
-      [
-        "EBITDA margin",
-        "Operating margin"
-      ],
-      [
-        "Gross margin",
-        "Program margin"
-      ],
-      [
-        "Gross profit",
-        "After program costs"
-      ],
-      [
-        "gross profit",
-        "what is left after program costs"
-      ],
-      [
-        "Cost of revenue",
-        "Program costs"
-      ],
-      [
-        "cost of revenue",
-        "program costs"
-      ],
-      [
-        "Direct cost",
-        "Program costs"
-      ],
-      [
-        "direct cost",
-        "program costs"
-      ],
-      [
-        "EBITDA",
-        "Operating surplus"
-      ],
-      [
-        "Net income",
-        "Surplus"
-      ],
-      [
-        "net income",
-        "surplus"
-      ],
-      [
-        "Net margin",
-        "Surplus margin"
-      ],
-      [
-        "Profit & loss",
-        "Income & expenses"
       ],
       [
         "Customers take",
