@@ -1002,9 +1002,13 @@ def build_people(ind: dict, rnd: Rand, months: list[str],
         roles.append({
             "title": rnd.pick(titles[i % len(department)]),
             "dept": d["name"],
-            "days": rnd.int_between(6, 180),
+            "days": 6 + (rnd.int_between(6, 180) - 6) // 2,
             "cost": int(round(rnd.around(base_cost, 0.22) / 1000) * 1000),
         })
+    # A small office does not carry eleven open seats: 36 people had 11 (2026-12-04). The
+    # draws stand and the list is cut, one open role to about nine people at most.
+    roles = roles[:max(2, heads // 9)]
+    open_n = len(roles)
     roles.sort(key=lambda r: -r["days"])
     for d in department:
         d["open"] = sum(1 for r in roles if r["dept"] == d["name"])
@@ -1044,7 +1048,8 @@ HR_CERTS = {
     "tech": [("Security awareness", None), ("First aid & CPR", [4])],
     "restaurants": [("Food handler", [0, 1, 2]), ("Alcohol server", [1, 2]), ("Food protection manager", [3])],
     "healthcare": [("State license", [0], "Nurse"), ("BLS certification", [0]), ("DEA registration", [0], "Nurse"), ("Background check", None)],
-    "econdev": [("Certified Economic Developer (CEcD)", [0]), ("Certified Destination Management Executive", [1]), ("Background check", None), ("Notary", [4])],
+    "econdev": [("Certified Economic Developer (CEcD)", [0]), ("Certified Destination Management Executive", [1]), ("Certified Tourism Ambassador", [1, 3]),
+                ("Analytics certification", [2]), ("Event safety certificate", [3]), ("First aid & CPR", [3, 4]), ("Background check", [0, 4]), ("Notary", [4])],
 }
 
 
@@ -1311,6 +1316,81 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
              "themes": [["Pay and benefits", round(rnd.around(-0.3, 0.8), 2)], ["Managers", round(rnd.around(0.4, 0.6), 2)],
                         ["Workload", round(rnd.around(-0.2, 0.9), 2)], ["Growth", round(rnd.around(0.1, 1.5), 2)],
                         ["Tools and equipment", round(rnd.around(0.2, 1.2), 2)]]}
+
+    # ---- what the pages say has to hold together (2026-12-04, the OneSpartanburg eye read).
+    # No draw is added below, so nothing else in the file moves.
+    def weekday(d):
+        while d.weekday() > 4:
+            d += dt.timedelta(days=1)
+        return d
+
+    def work_span(f, n):
+        f = weekday(f); t = f
+        for _ in range(n - 1):
+            t = weekday(t + dt.timedelta(days=1))
+        return f, t
+    # Time off is taken on working days: a sick day sat on a Sunday and a four-day request
+    # began on a Saturday. And nobody books being ill three weeks ahead.
+    for p_ in pending:
+        f, t = work_span(dt.date.fromisoformat(p_["from"]), p_["days"])
+        p_["from"], p_["to"] = iso(f), iso(t)
+        if p_["k"] == "Sick":
+            p_["k"] = "Medical"
+    for o in out:
+        f0, t0 = dt.date.fromisoformat(o["from"]), dt.date.fromisoformat(o["to"])
+        f, t = work_span(f0, (t0 - f0).days + 1)
+        o["from"], o["to"] = iso(f), iso(t)
+        if o["k"] == "Sick" and f > today:
+            o["k"] = "Medical"
+    # Whoever the roster marks on leave is out, on every page that says who is out.
+    for r in roster:
+        if r["st"] == "On leave":
+            out[:] = [o for o in out if o["n"] != r["n"]]
+            back = weekday(today + dt.timedelta(days=21 + seed_of(r["id"] + "leave") % 30))
+            out.append({"n": r["n"], "d": r["d"], "k": "Leave of absence",
+                        "from": iso(weekday(today - dt.timedelta(days=9 + seed_of(r["id"]) % 20))), "to": iso(back)})
+    out.sort(key=lambda o: o["from"])
+    for e in expiring:
+        e["due"] = iso(weekday(dt.date.fromisoformat(e["due"])))
+    for c in courses:
+        c["due"] = iso(weekday(dt.date.fromisoformat(c["due"])))
+    # A check that moved says why in figures that fit: "9h unpaid leave" explained a 24% drop.
+    seen_last: set[int] = set(); benefit_n = 0
+    for v in variances:
+        while v["last"] in seen_last:
+            v["last"] += 37; v["now"] += 37
+        seen_last.add(v["last"])
+        if v["k"] == "Unpaid leave":
+            v["why"] = f"{max(4, round((v['last'] - v['now']) / max(1, v['last']) * 80))}h unpaid leave"
+        if v["k"] == "Benefits":
+            benefit_n += 1
+            if benefit_n > 1:
+                v["why"] = "Retirement contribution raised" if benefit_n == 2 else "Dependent added to medical"
+    # A first check belongs to someone who has just started, and three checks in one run
+    # did not all move for the same reason in the same words.
+    in_run = {v["id"] for v in variances}
+    starters = [r for r in recent if r["id"] not in in_run]
+    bonus_n = 0
+    for v in variances:
+        if v["k"] == "New hire" and not any(r["id"] == v["id"] for r in recent):
+            if starters:
+                r = starters.pop(0)
+                v["id"], v["n"], v["d"] = r["id"], r["n"], r["d"]
+            else:
+                v["k"], v["why"] = "Bonus", "Spot bonus"
+        if v["why"] == "Quarterly incentive":
+            bonus_n += 1
+            if bonus_n > 1:
+                v["why"] = "Referral bonus" if bonus_n == 2 else "Retention bonus"
+    if ind["id"] == "econdev":
+        # An office job is not seasonal, and a supervisor does not sit over managers.
+        for r in roster:
+            if r["ty"] == "Seasonal":
+                r["ty"] = "Part time"
+            if r["t"].endswith(" supervisor"):
+                r["t"] = "Senior " + r["t"][:-len(" supervisor")].lower() + " manager"
+            elif r["t"].endswith(" lead") and r["mgr"] is None:
+                r["t"] = r["t"][:-len(" lead")] + " director"
 
     return {
         "asOf": iso(today), "roster": roster,

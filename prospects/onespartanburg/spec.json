@@ -2,7 +2,7 @@
   "id": "onespartanburg",
   "displayName": "OneSpartanburg, Inc.",
   "industry": "econdev",
-  "notice": "Sample figures for a demonstration. Project names with their announced investment, jobs and square footage are from South Carolina Department of Commerce and OneSpartanburg, Inc. announcements, and the Power Up Spartanburg results are from the Vision Plan 2.0 Year 4 scorecard and 2025 By The Numbers. Everything else, including money invested to date, jobs filled, wages, code-named prospects, events and every financial figure, is generated.",
+  "notice": "A live preview built around OneSpartanburg. The projects, their announced investment, jobs and square footage are real, and so are the Power Up Spartanburg results. Everything else is sample data, standing in until your own systems are connected.",
   "overlay": {
     "entities": [
       {
