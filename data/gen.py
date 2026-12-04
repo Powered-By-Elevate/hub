@@ -197,6 +197,11 @@ def one_staff(data: dict) -> None:
             if place and i < len(codes):
                 kind = nm[len(place) + 1:]
                 r["name"] = f"Project {codes[i]} · {kind[0].lower() + kind[1:] if not kind[:3].isupper() else kind}"
+        # A project still under a code name has not been announced. It is under its
+        # performance agreement, which is why its hires are being counted.
+        for u in data.get("units", []):
+            if u["name"].startswith("Project ") and u.get("status") == "Announced":
+                u["status"] = "Under agreement"
     docs = data.get("docs") or {}
     filed = [d for f in docs.get("folders") or [] for d in f.get("docs") or []] + (docs.get("recent") or [])
     for d in filed:

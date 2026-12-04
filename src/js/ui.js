@@ -185,12 +185,12 @@ export function panel({ title, note, right = '', body, foot = '', col = 12, pad 
 
 export function table({ cols, rows, foot = '', maxHeight = null }) {
   const head = `<tr>${cols.map(c =>
-    `<th ${c.n ? 'class="n"' : ''} ${c.w ? `style="width:${c.w}"` : ''}>${esc(c.name)}</th>`).join('')}</tr>`;
+    `<th class="${c.n ? 'n' : ''}${c.wide ? ' wide-only' : ''}" ${c.w ? `style="width:${c.w}"` : ''}>${esc(c.name)}</th>`).join('')}</tr>`;
   const body = rows.map(r => {
     const attrs = r.click ? ` data-click="${esc(r.click)}" tabindex="0"` : '';
     const cls = r.cls ? ` class="${r.cls}"` : '';
     return `<tr${attrs}${cls}>${r.cells.map((cell, i) =>
-      `<td ${cols[i] && cols[i].n ? 'class="n"' : ''}>${cell}</td>`).join('')}</tr>`;
+      `<td class="${cols[i] && cols[i].n ? 'n' : ''}${cols[i] && cols[i].wide ? ' wide-only' : ''}">${cell}</td>`).join('')}</tr>`;
   }).join('');
   const t = `<table class="t"><thead>${head}</thead><tbody>${body}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ''}</table>`;
   return maxHeight ? `<div class="scroll" style="max-height:${maxHeight}">${t}</div>` : `<div class="scroll">${t}</div>`;

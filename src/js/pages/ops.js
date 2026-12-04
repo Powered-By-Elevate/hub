@@ -392,7 +392,7 @@ export function flags(q, rows, ind) {
          prospect that has gone quiet. Jobs filled come from the state's wage
          filing, so the gap is measured, not reported by the company. */
       const behind = (f.jobs || 0) - (f.hired || 0);
-      if ((r.status === 'Announced' || r.status === 'Complete') && (f.pct || 0) >= 95 && f.jobs && f.hired / f.jobs < 0.7) {
+      if ((r.status === 'Announced' || r.status === 'Under agreement' || r.status === 'Complete') && (f.pct || 0) >= 95 && f.jobs && f.hired / f.jobs < 0.7) {
         add('Behind on jobs', 'bad', `<b>${F.num(f.hired)}</b> of <b>${F.num(f.jobs)}</b> committed jobs filled,
           <b>${F.num(behind)}</b> short of the performance agreement`, behind * (f.wage || 0));
       } else if (r.status === 'Prospect' && (f.touches || 0) <= 1) {
