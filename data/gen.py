@@ -984,17 +984,27 @@ HR_LAST = LAST + ["Brennan", "Calloway", "Delgado", "Ellison", "Foster", "Garrit
                   "Iverson", "Jett", "Kowalski", "Lockhart", "Mercer", "Novak", "Ortega",
                   "Prentice", "Quarles", "Rourke", "Sato", "Tolliver", "Underwood"]
 
+# A licence belongs to a job: (name, the departments that carry it by position in the
+# industry's department list or None for everyone, and optionally a word the title must hold).
+# Each was dealt to anyone on the roster, so an estimator held fall protection and a bus
+# driver a teaching licence (2026-12-04).
 HR_CERTS = {
-    "construction": ["OSHA 30", "First aid & CPR", "Forklift operator", "Fall protection"],
-    "education": ["Teaching license", "Background check", "First aid & CPR", "Mandated reporter"],
-    "retail": ["Forklift operator", "First aid & CPR", "Food handler"],
-    "industrial": ["Forklift operator", "Lockout/tagout", "First aid & CPR", "Confined space"],
-    "logistics": ["CDL class A", "DOT medical card", "Hazmat endorsement", "First aid & CPR"],
-    "tech": ["Security awareness", "First aid & CPR"],
-    "restaurants": ["Food handler", "Alcohol server", "Food protection manager"],
-    "healthcare": ["State license", "BLS certification", "DEA registration", "Background check"],
-    "econdev": ["Certified Economic Developer (CEcD)", "Certified Destination Management Executive", "Background check", "Notary"],
+    "construction": [("OSHA 30", [0, 1, 4]), ("First aid & CPR", [0, 4]), ("Forklift operator", [0]), ("Fall protection", [0, 4])],
+    "education": [("Teaching license", [0]), ("Background check", None), ("First aid & CPR", [1, 2, 4]), ("Mandated reporter", [0, 1, 3])],
+    "retail": [("Forklift operator", [3]), ("First aid & CPR", [0, 3]), ("Food handler", [0])],
+    "industrial": [("Forklift operator", [0, 3]), ("Lockout/tagout", [0, 1]), ("First aid & CPR", [0, 1, 2, 3]), ("Confined space", [1])],
+    "logistics": [("CDL class A", [0]), ("DOT medical card", [0]), ("Hazmat endorsement", [0]), ("First aid & CPR", [2, 3])],
+    "tech": [("Security awareness", None), ("First aid & CPR", [4])],
+    "restaurants": [("Food handler", [0, 1, 2]), ("Alcohol server", [1, 2]), ("Food protection manager", [3])],
+    "healthcare": [("State license", [0], "Nurse"), ("BLS certification", [0]), ("DEA registration", [0], "Nurse"), ("Background check", None)],
+    "econdev": [("Certified Economic Developer (CEcD)", [0]), ("Certified Destination Management Executive", [1]), ("Background check", None), ("Notary", [4])],
 }
+
+
+def certs_of(ind_id: str, dept_index: int, title: str) -> list[str]:
+    """The licences a person in this department with this title carries."""
+    return [c for c, where, *word in HR_CERTS[ind_id]
+            if (where is None or dept_index in where) and (not word or word[0] in title)]
 HR_COURSES = {
     "construction": ["Harassment prevention", "Site safety orientation", "Heat illness prevention", "Cyber security basics"],
     "education": ["Harassment prevention", "Student privacy (FERPA)", "Bloodborne pathogens", "Cyber security basics"],
@@ -1044,27 +1054,36 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
         return n
 
     roster = []
+    bosses: set[str] = set()   # the ids of leads and supervisors: salaried, never on a time card
     for di, d in enumerate(depts):
         pool = titles.get(d["name"]) or [d["name"] + " specialist"]
-        lead = name()
+        # Nobody runs a hundred people alone. Past a dozen a department has supervisors, one
+        # to every twelve people, and the lead runs the supervisors. Everyone reported to the
+        # lead, so a kitchen lead had 177 direct reports (2026-12-04).
+        sup_n = 0 if d["fte"] - 1 <= 12 else -(-(d["fte"] - 1) // 13)
+        heads = [name() for _ in range(1 + sup_n)]   # the lead, then the supervisors
         for i in range(d["fte"]):
-            nm = lead if i == 0 else name()
-            years = rnd.next() ** 1.8 * 14 + (4 if i == 0 else 0)
+            boss = i <= sup_n
+            nm = heads[i] if boss else name()
+            years = rnd.next() ** 1.8 * 14 + (4 if i == 0 else 2 if boss else 0)
             start = today - dt.timedelta(days=int(years * 365) + 1)
-            kind = "Full time" if i == 0 or rnd.next() < 0.82 else ("Part time" if rnd.next() < 0.75 else "Seasonal")
+            kind = "Full time" if boss or rnd.next() < 0.82 else ("Part time" if rnd.next() < 0.75 else "Seasonal")
+            if boss:
+                bosses.add(f"E{1000 + len(roster)}")
             roster.append({
                 "id": f"E{1000 + len(roster)}", "n": nm, "d": d["name"],
-                "t": f"{d['name']} lead" if i == 0 else rnd.pick(pool),
+                "t": f"{d['name']} lead" if i == 0 else f"{d['name']} supervisor" if boss else rnd.pick(pool),
                 "ty": kind, "s": iso(start), "loc": rnd.pick(sites) if di in on_site else "Head office",
-                "mgr": None if i == 0 else lead,
+                "mgr": None if i == 0 else heads[0] if boss or not sup_n else heads[1 + (i - sup_n - 1) % sup_n],
                 "st": "On leave" if rnd.next() < 0.015 else "Active",
                 "pto": round(rnd.around(64, 0.7)) if kind == "Full time" else 0,
             })
 
-    def pick_people(k):
+    def pick_people(k, among=None):
+        among = among or roster
         out, seen = [], set()
-        while len(out) < k and len(seen) < len(roster):
-            r = rnd.pick(roster)
+        while len(out) < k and len(seen) < len(among):
+            r = rnd.pick(among)
             if r["id"] not in seen:
                 seen.add(r["id"]); out.append(r)
         return out
@@ -1117,10 +1136,11 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
         onboarding.append({"n": r["n"], "t": r["t"], "d": r["d"], "s": r["s"], "done": done})
 
     # Compliance: certifications due, paperwork gaps, required training.
-    certs = HR_CERTS[ind["id"]]
+    dept_at = {d["name"]: i for i, d in enumerate(depts)}
+    holds = lambda r: certs_of(ind["id"], dept_at[r["d"]], r["t"])
     expiring = []
-    for r in pick_people(rnd.int_between(7, 14)):
-        expiring.append({"n": r["n"], "d": r["d"], "c": rnd.pick(certs),
+    for r in pick_people(rnd.int_between(7, 14), [r for r in roster if holds(r)]):
+        expiring.append({"n": r["n"], "d": r["d"], "c": rnd.pick(holds(r)),
                          "due": iso(today + dt.timedelta(days=rnd.int_between(-20, 90)))})
     expiring.sort(key=lambda e: e["due"])
     hc = len(roster)
@@ -1147,13 +1167,21 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
     # that block approval (ADP) and a trailing 30-day attendance points balance (UKG).
     period_end = today + dt.timedelta(days=(4 - today.weekday()) % 7 or 7)
     period_start = period_end - dt.timedelta(days=13)
-    hourly_staff = [r for r in roster if r["ty"] != "Full time" or r["d"] == depts[0]["name"]][:40]
+    # Everyone paid by the hour has a card: part-time and seasonal staff anywhere, and the
+    # departments that work by the hour, less their leads and supervisors. It was the first
+    # forty people of the first department, so 418 people had 40 cards, and teachers and
+    # software engineers clocked in (2026-12-04).
+    hourly_d = {"construction": [0], "education": [2, 4], "retail": [0, 3], "industrial": [0, 1, 3],
+                "logistics": [0, 2], "tech": [3], "restaurants": [0, 1, 2], "healthcare": [1, 2],
+                "econdev": []}[ind["id"]]
+    hourly_staff = [r for r in roster if r["id"] not in bosses
+                    and (r["ty"] != "Full time" or dept_at[r["d"]] in hourly_d)]
     ex_kinds = [("Missed punch", 0), ("Late in", 2), ("Early out", 2), ("Long break", 1), ("Absent, no call", 10)]
     cards = []
     for r in hourly_staff:
         reg = round(rnd.around(72 if r["ty"] == "Full time" else 44, 0.12), 1)
         ot = round(max(0.0, rnd.around(4, 1.0)), 1) if r["ty"] == "Full time" and rnd.next() < 0.45 else 0.0
-        exc = [rnd.pick(ex_kinds)[0] for _ in range(rnd.int_between(0, 2) if rnd.next() < 0.35 else 0)]
+        exc = [rnd.pick(ex_kinds)[0] for _ in range(rnd.int_between(0, 2) if rnd.next() < 0.12 else 0)]
         pts = sum(dict(ex_kinds)[e] for e in exc) + rnd.int_between(0, 9)
         cards.append({"id": r["id"], "n": r["n"], "d": r["d"], "mgr": r["mgr"], "reg": reg, "ot": ot,
                       "exc": exc, "pts": pts, "approved": not exc and rnd.next() < 0.4})
@@ -1736,6 +1764,20 @@ def check(data: dict, ind: dict) -> None:
         if (len({n.split(" ")[0] for n in names}) < len(names) or any(n.startswith(tuple(PLACES)) for n in names)
                 or sum(r["value"] for r in pipe["rows"]) >= year):
             raise SystemExit(f"{ind['id']}: the pipeline repeats a customer, names a place of its own or outgrows revenue")
+
+    # HR: a span of control a person could hold, and a licence only on a job that carries it.
+    hr = data["people"]["hr"]
+    span: dict[str, int] = {}
+    for r in hr["roster"]:
+        if r["mgr"]:
+            span[r["mgr"]] = span.get(r["mgr"], 0) + 1
+    dept_at = {d["name"]: i for i, d in enumerate(data["people"]["departments"])}
+    title = {r["n"]: r["t"] for r in hr["roster"]}
+    wrong = [e for e in hr["compliance"]["expiring"]
+             if e["c"] not in certs_of(ind["id"], dept_at[e["d"]], title[e["n"]])]
+    if max(span.values()) > 20 or wrong:
+        raise SystemExit(f"{ind['id']}: a manager has {max(span.values())} direct reports, "
+                         f"or a licence sits on the wrong job ({wrong[:1]})")
 
     pl, bs = data["pl"], data["bs"]
     for month in data["meta"]["months"]:

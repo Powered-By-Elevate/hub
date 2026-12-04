@@ -113,7 +113,7 @@ function payOf(q, r) {
   const rnd = seeded(`${r.id}:pay`);
   const yrs = daysBetween(r.s, h.asOf) / 365;
   const base = Math.round(p.costPerHead * (!r.mgr ? 1.35 : 0.62 + rnd() * 0.4) * (1 + Math.min(10, yrs) * 0.015) / 500) * 500;
-  return { base, hourly: r.ty !== 'Full time', rate: Math.round(base / 2080 * 0.9 * 100) / 100, yrs };
+  return { base, hourly: h.attendance.cards.some(c => c.id === r.id), rate: Math.round(base / 2080 * 0.9 * 100) / 100, yrs };
 }
 const hourlyRate = q => q.data.people.costPerHead / 2080 * 0.9;
 
