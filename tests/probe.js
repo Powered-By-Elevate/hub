@@ -1196,8 +1196,13 @@ async function main() {
                the tile above it (2026-12-04). Totals only. "Revenue" stays a common word. */
             stale: old.filter(n => text.toLowerCase().includes(n)),
             bar: (document.getElementById('bar') || {}).innerText || '',
+            /* A list ordered "by what it costs" prices every line: manufacturing and freight
+               listed open problems under "At stake: None" (2026-12-04). */
+            unpriced: [...document.querySelectorAll('#page .tasks > .tk')].filter(r => !r.querySelector('.tk-val')).length,
           };
         }, oldTotals);
+
+        ok(seen.unpriced === 0, `${ind}/${role}/${p}: every line on the list says what it is worth`, String(seen.unpriced));
 
         ok(seen.stale.length === 0, `${ind}/${role}/${p}: a total or phrase the industry renamed is not shown the old way`,
           seen.stale.join(', '));
