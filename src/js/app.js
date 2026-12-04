@@ -1279,12 +1279,12 @@ function printPack(id) {
     ...Object.fromEntries((s.industry.packs || []).map(p => [p.id, p.name])),
   };
   const money = v => F.money(v);
-  const plRows = cfg.product.statement.pl.map(l => {
+  const plRows = s.statement.pl.map(l => {
     const v = q.sum(l.id, w);
     return `<tr><td>${esc(l.name)}</td><td class="n">${money(v)}</td>
       <td class="n">${(v / rev * 100).toFixed(1)}%</td></tr>`;
   }).join('');
-  const bsRows = cfg.product.statement.bs.map(l =>
+  const bsRows = s.statement.bs.map(l =>
     `<tr><td>${esc(l.name)}</td><td class="n">${money(q.bal(l.id))}</td></tr>`).join('');
 
   const sheet = document.createElement('div');
@@ -1325,7 +1325,7 @@ function printPack(id) {
 function exportPack(id) {
   const q = app.q, s = app.s, cfg = app.cfg;
   const w = q.window();
-  const lines = cfg.product.statement.pl;
+  const lines = s.statement.pl;
   const rows = [[`${s.data.company} — ${id} pack`],
     [`Basis`, s.data.basis.toUpperCase(), `${w[0]} to ${w[w.length - 1]}`],
     [`Signed off through`, q.closed], [],
@@ -1333,7 +1333,7 @@ function exportPack(id) {
   const rev = q.sum('rev', w) || 1;
   for (const l of lines) rows.push([l.name, q.sum(l.id, w), (q.sum(l.id, w) / rev * 100).toFixed(2)]);
   rows.push([], ['Balance sheet', `As of ${s.data.month}`]);
-  for (const l of cfg.product.statement.bs) rows.push([l.name, q.bal(l.id)]);
+  for (const l of s.statement.bs) rows.push([l.name, q.bal(l.id)]);
   download(`${F.slug(s.data.company)}-${id}-pack-${s.data.month}.csv`, csv(rows), 'text/csv');
 }
 

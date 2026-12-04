@@ -367,7 +367,15 @@
         "Chose another brand",
         "Timing",
         "No decision"
-      ]
+      ],
+      "lines": {
+        "rev": "Net sales",
+        "cor": "Cost of goods sold",
+        "facility": "Rent & occupancy",
+        "equip": "Shipping & fulfilment",
+        "sales": "Marketing",
+        "inv": "Merchandise inventory"
+      }
     },
     {
       "id": "restaurants",
@@ -559,7 +567,16 @@
         "Date not available",
         "Event cancelled",
         "No decision"
-      ]
+      ],
+      "lines": {
+        "rev": "Food & beverage sales",
+        "cor": "Food & beverage cost",
+        "labor": "Labor",
+        "facility": "Rent & occupancy",
+        "equip": "Supplies & repairs",
+        "sales": "Marketing & delivery fees",
+        "inv": "Food & beverage inventory"
+      }
     },
     {
       "id": "industrial",
@@ -757,7 +774,14 @@
         "Stayed with incumbent",
         "Program cancelled",
         "No decision"
-      ]
+      ],
+      "lines": {
+        "rev": "Net sales",
+        "cor": "Cost of goods sold",
+        "facility": "Plant & utilities",
+        "equip": "Maintenance & tooling",
+        "inv": "Inventory"
+      }
     },
     {
       "id": "logistics",
@@ -959,7 +983,14 @@
         "Capacity",
         "Lane dropped",
         "No decision"
-      ]
+      ],
+      "lines": {
+        "rev": "Freight revenue",
+        "cor": "Cost of transportation",
+        "facility": "Terminals & yards",
+        "inv": "Fuel, parts & supplies",
+        "fa": "Revenue equipment & property, net"
+      }
     },
     {
       "id": "tech",
@@ -1102,7 +1133,8 @@
         "dpo": 33,
         "capex": 0.008,
         "debt": 2000000,
-        "pipelineScale": 0.12
+        "pipelineScale": 0.12,
+        "deferredMonths": 3
       },
       "portfolio": {
         "barLabel": "Gross margin",
@@ -1152,7 +1184,13 @@
         "No budget",
         "Built it in-house",
         "No decision"
-      ]
+      ],
+      "lines": {
+        "facility": "Office & workplace",
+        "equip": "Software & cloud tools",
+        "inv": "Prepaid software & hosting",
+        "accr": "Deferred revenue & accruals"
+      }
     },
     {
       "id": "education",
@@ -1359,7 +1397,16 @@
             "Reimbursement requests filed"
           ]
         }
-      ]
+      ],
+      "lines": {
+        "rev": "Student funding & tuition",
+        "cor": "Instruction & student services",
+        "facility": "Buildings & grounds",
+        "equip": "Transportation & technology",
+        "sales": "Enrollment & outreach",
+        "ar": "Funding receivable",
+        "inv": "Supplies & textbooks"
+      }
     },
     {
       "id": "healthcare",
@@ -1551,7 +1598,16 @@
         "Network terms",
         "Budget",
         "No decision"
-      ]
+      ],
+      "lines": {
+        "rev": "Net patient revenue",
+        "cor": "Cost of care",
+        "facility": "Rent & occupancy",
+        "equip": "Medical equipment & IT",
+        "sales": "Marketing & outreach",
+        "ar": "Patient & payer receivables",
+        "inv": "Medical supplies"
+      }
     },
     {
       "id": "econdev",

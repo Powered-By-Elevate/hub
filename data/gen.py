@@ -403,6 +403,11 @@ class NeedLift(Exception):
 
 def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     model = ind["model"]
+    # A profile may name its own statement lines (config "lines"). A name on a line that
+    # does not exist would be dropped without a word, so it stops the build instead.
+    unknown = set(ind.get("lines", {})) - {l["id"] for l in product["statement"]["pl"] + product["statement"]["bs"]}
+    if unknown:
+        raise SystemExit(f"{ind['id']}: lines names {sorted(unknown)}, which the statement does not have")
     months = month_list()
     rnd = Rand(seed_of(ind["id"]))
     ents = ind["entities"]
@@ -538,7 +543,10 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         ar_total = round2(rev_total * model["dso"] / 30.4)
         inv_total = round2(rev_total * inv_rate)
         ap_total = round2(rev_total * (1 - model["gm"]) * model["dpo"] / 30.4)
-        accr_total = round2(sum(r["v"] for r in pl_rows if r["l"] == "labor" and r["m"] == month) * 0.42)
+        # Billed ahead of the service: a software company holds months of revenue it has been
+        # paid and not yet earned (model "deferredMonths"). Cash is the plug, so it rises with it.
+        accr_total = round2(sum(r["v"] for r in pl_rows if r["l"] == "labor" and r["m"] == month) * 0.42
+                            + rev_total * model.get("deferredMonths", 0))
         oca_total = round2(rev_total * 0.06)
         ooa_total = round2(rev_total * 0.09)
         ocl_total = round2(rev_total * 0.05)

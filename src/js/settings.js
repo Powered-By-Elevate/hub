@@ -212,6 +212,15 @@ export class Settings {
       || this.cfg.industries.industries[0];
   }
 
+  /* The statement in this industry's own words (config "lines": { line id: name }). The ids,
+     the order and the arithmetic are the product's. Only what a line is called changes, so a
+     software company no longer reads "Equipment & vehicles" (2026-12-04). */
+  get statement() {
+    const st = this.cfg.product.statement, own = this.industry.lines || {};
+    const named = l => (own[l.id] ? { ...l, name: own[l.id] } : l);
+    return { pl: st.pl.map(named), bs: st.bs.map(named) };
+  }
+
   get role() {
     return this.data.roles.find(r => r.id === this.data.role) || this.data.roles[0];
   }
