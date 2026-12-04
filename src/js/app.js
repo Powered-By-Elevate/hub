@@ -1263,7 +1263,8 @@ function exportUnits() {
 function exportQuarters() {
   const q = app.q;
   const months = q.months;
-  const rows = [['Quarter', 'Revenue', 'Gross profit', 'Gross margin %', 'EBITDA', 'Net income']];
+  const t = app.s.totals;
+  const rows = [['Quarter', t.rev, t.gp, `${t.gm} %`, t.ebitda, t.ni]];
   for (let i = months.length - 1; i >= 2 && rows.length <= 8; i -= 3) {
     const win = months.slice(i - 2, i + 1);
     const rev = q.sum('rev', win), gp = q.sum('gp', win);

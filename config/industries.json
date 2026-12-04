@@ -1405,7 +1405,10 @@
         "equip": "Transportation & technology",
         "sales": "Enrollment & outreach",
         "ar": "Funding receivable",
-        "inv": "Supplies & textbooks"
+        "inv": "Supplies & textbooks",
+        "gp": "Margin after instruction",
+        "ebitda": "Operating surplus",
+        "ni": "Net surplus"
       }
     },
     {
@@ -1606,7 +1609,8 @@
         "equip": "Medical equipment & IT",
         "sales": "Marketing & outreach",
         "ar": "Patient & payer receivables",
-        "inv": "Medical supplies"
+        "inv": "Medical supplies",
+        "gp": "Clinic margin"
       }
     },
     {

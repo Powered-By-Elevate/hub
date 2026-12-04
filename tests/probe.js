@@ -1118,6 +1118,13 @@ async function main() {
       await page.evaluate(`window.__hub.connector('${hrCfg.id}', true)`);
     }
 
+    /* the product's names for the totals this industry calls something else, lower case */
+    const oldTotals = (() => {
+      const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, 'config', f), 'utf8'));
+      const own = (read('industries.json').industries.find(i => i.id === ind) || {}).lines || {};
+      return read('product.json').statement.pl.filter(l => l.kind === 'computed' && own[l.id]).map(l => l.name.toLowerCase());
+    })();
+
     for (const role of roles) {
       await page.evaluate(`window.__hub.pick('role', '${role}')`);
       await page.waitForTimeout(90);
@@ -1129,7 +1136,7 @@ async function main() {
         await page.evaluate(`window.__hub.go('${p}')`);
         await page.waitForTimeout(110);
 
-        const seen = await page.evaluate(() => {
+        const seen = await page.evaluate((old) => {
           const host = document.getElementById('page');
           const text = host.innerText || '';
           return {
@@ -1178,9 +1185,15 @@ async function main() {
               }
               return out.slice(0, 3);
             })(),
+            /* A total the industry names in its own words must not also appear under the
+               product's name: a school read "Net surplus" in the table and "Net income" on
+               the tile above it (2026-12-04). Totals only. "Revenue" stays a common word. */
+            stale: old.filter(n => text.toLowerCase().includes(n)),
           };
-        });
+        }, oldTotals);
 
+        ok(seen.stale.length === 0, `${ind}/${role}/${p}: a total the industry renamed is not shown under its old name`,
+          seen.stale.join(', '));
         ok(seen.page === p, `${ind}/${role}/${p}: routed`, seen.page);
         ok(!seen.broken, `${ind}/${role}/${p}: drew without throwing`);
         ok(seen.len > 180, `${ind}/${role}/${p}: has content`, `${seen.len} chars`);
