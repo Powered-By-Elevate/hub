@@ -121,11 +121,15 @@ ECON_KINDS = {"Attraction": ["Corporate HQ", "Advanced manufacturing", "R&D cent
 PURSUITS = {"construction": JOB_KINDS,
             "econdev": ["Corporate HQ relocation", "Advanced manufacturing plant", "Medical office expansion",
                         "Class A office lease", "Mixed-use redevelopment", "Hotel development",
-                        "R&D center", "Dealership expansion"],
-            "restaurants": ["Catering contract", "Private events", "New site",
-                            "Corporate account", "Wedding season", "Stadium concession"],
-            "healthcare": ["Employer clinic contract", "Payer contract renewal", "New clinic site",
-                           "Hospital referral agreement", "Occupational health account", "Telehealth program"]}
+                        "R&D center", "Dealership expansion"]}
+
+# Who a company sells to. A profile that names its pursuit (config "pursuit") chases
+# customers, so its pipeline is named for them and never for the company's own places:
+# a retailer's pipeline read "Harlow Gift" beside a store called Harlow (2026-12-04).
+ORGS = ["Alder & Finch", "Bexley Group", "Corvin Holdings", "Dunmore & Co", "Eastlake Partners", "Fenwick Brothers",
+        "Galloway Group", "Hollins & Wray", "Ironbridge Co", "Jessamy Group", "Kingsmere", "Lockhart & Sons",
+        "Merrow Group", "Norcott Holdings", "Oakhurst & Co", "Pemberton Group", "Quillan Partners", "Redfern Group",
+        "Sable Ridge", "Thornbury & Co", "Underhill Group", "Varden Holdings", "Wexcombe", "Yarrow Partners"]
 
 # A restaurant's format sets its seats, its check and how much of the group's
 # sales it carries. Flagships seat more and sell dearer, an express counter
@@ -1237,13 +1241,18 @@ def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float) -
 
     rows = []
     i = 0
+    used = set()
     for si, n in enumerate(per_stage):
         values = spread_to_total([rnd.around(1, 0.3) for _ in range(n)], stage_total[si])
         for v in values:
             st = stages[si]
             value = round2(v)
+            who = rnd.pick(ORGS if ind.get("pursuit") else PLACES)
+            while ind.get("pursuit") and who in used:   # a customer is in the pipeline once (24 names, 17 rows)
+                who = ORGS[(ORGS.index(who) + 1) % len(ORGS)]
+            used.add(who)
             rows.append({
-                "name": f"{rnd.pick(PLACES)} {rnd.pick(ind.get('pursuits') or PURSUITS.get(ind['id'], CATEGORIES))}",
+                "name": f"{who} {rnd.pick(ind.get('pursuits') or PURSUITS.get(ind['id'], CATEGORIES))}",
                 "stage": st[0], "weight": st[1], "value": value,
                 "weighted": round2(value * st[1]),
                 "owner": owners[i % len(owners)],
@@ -1293,6 +1302,12 @@ def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float) -
     # to say whether the pipeline covers the plan. A target has to be derived
     # from where the company is now, not where it started.
     target = round2(annual_rev * 1.12 * scale * (2.4 if scale != 1.0 else 1.0))
+    if ind.get("pursuit"):
+        # New business is planned against new business. Stores, trucks and clinics earn their
+        # revenue without a pipeline, so measuring one against the whole year's revenue read
+        # $100M of open "pursuits" on a $36M retailer (2026-12-04).
+        # ponytail: the plan is last year's wins plus 40%; a profile can carry its own if one asks.
+        target = round2(sum(c["value"] for c in closed if c["won"]) * 1.4)
 
     return {"stages": [s[0] for s in stages], "rows": rows,
             "owners": scoreboard, "closed": closed, "target": target,
@@ -1678,6 +1693,14 @@ def check(data: dict, ind: dict) -> None:
     # edit that reads pipeline rows into a ledger line.
     if any(r.get("l") for r in pipe["rows"]):
         raise SystemExit(f"{ind['id']}: a pipeline row carries a statement line")
+    if ind.get("pursuit"):
+        # A company that chases customers: each is named once, never for one of its own
+        # places, and what is open is less than a year of the revenue it already earns.
+        names = [r["name"] for r in pipe["rows"]]
+        year = sum(r["v"] for r in data["pl"] if r["l"] == "rev" and r["m"] in data["meta"]["months"][-12:])
+        if (len({n.split(" ")[0] for n in names}) < len(names) or any(n.startswith(tuple(PLACES)) for n in names)
+                or sum(r["value"] for r in pipe["rows"]) >= year):
+            raise SystemExit(f"{ind['id']}: the pipeline repeats a customer, names a place of its own or outgrows revenue")
 
     pl, bs = data["pl"], data["bs"]
     for month in data["meta"]["months"]:
