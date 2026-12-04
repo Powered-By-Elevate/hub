@@ -165,6 +165,18 @@ def people_pool(rnd: "Rand", n: int) -> list[str]:
             out.append(nm)
     while len(out) < n:                      # exhausted the pool: number them
         out.append(f"{person(rnd)} ({len(out)})")
+    # A crew of six drew three people named Pike (2026-12-04). When the crew fits the list,
+    # nobody shares a surname or a first name. No extra draw: the stream feeds the ledger.
+    for part, pool in ((1, LAST), (0, FIRST)):
+        if n > len(pool):
+            continue
+        seen: set[str] = set()
+        for i, nm in enumerate(out):
+            w = nm.split(" ")
+            while w[part] in seen:
+                w[part] = pool[(pool.index(w[part]) + 1) % len(pool)]
+            seen.add(w[part])
+            out[i] = " ".join(w)
     return out
 
 
@@ -204,15 +216,25 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
                                     "restaurants": 4, "healthcare": 4, "econdev": 4}[kind]))
 
     if kind == "construction":
+        taken: set[str] = set()
         for i in range(n):
-            year = 24 + (i * 3) // n
-            num = f"{year}-{101 + i * 7 % 380:03d}"
-            name = f"{rnd.pick(PLACES)} {rnd.pick(JOB_KINDS)}"
+            seed = f"{24 + (i * 3) // n}-{101 + i * 7 % 380:03d}"
+            place, jk = rnd.pick(PLACES), rnd.pick(JOB_KINDS)
+            while f"{place} {jk}" in taken:           # two jobs were both "Stonebridge Logistics Park"
+                place = PLACES[(PLACES.index(place) + 1) % len(PLACES)]
+            name = f"{place} {jk}"
+            taken.add(name)
             # Start and duration are the job's, not the month's, so percent
             # complete can only rise and the status agrees with it. Rolling
             # status separately let a job read "In progress" at 100%.
-            start = (seed_of(num) % 34) - 6          # months, relative to the window
-            dur = 14 + seed_of(num + "dur") % 20     # 14 to 33 months on site
+            start = (seed_of(seed) % 34) - 6         # months, relative to the window
+            dur = 14 + seed_of(seed + "dur") % 20    # 14 to 33 months on site
+            # A job number's year was its position in the list, so 24-101 could go on site
+            # in 2026. It is the year of the first month the job earns (index start + 1).
+            y0, m0 = LAST_MONTH
+            first = y0 * 12 + m0 - 1 - (MONTHS_BACK - 1) + start + 1
+            num = f"{first // 12 % 100}-{101 + i * 7 % 380:03d}"
+            rnd.int_between(1, 11)                   # the old "started" draw, kept so the stream holds
             pct_now = min(1.0, max(0.01, (MONTHS_BACK - 1 - start) / dur))
             units.append({
                 "id": num, "name": f"{num} {name}", "short": name,
@@ -220,7 +242,7 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
                 "status": ("Complete" if pct_now >= 1.0
                            else "Starting" if pct_now < 0.12 else "In progress"),
                 "owner": crew[i % len(crew)],
-                "started": f"20{year}-{rnd.int_between(1, 11):02d}",
+                "started": f"{first // 12}-{first % 12 + 1:02d}",
                 "start": start, "dur": dur,
             })
     elif kind == "education" and ind.get("unitList"):
@@ -282,7 +304,7 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
             })
     elif kind == "retail":
         for i in range(n):
-            place = PLACES[i * 2 % len(PLACES)]
+            place = PLACES[(i * 2 + i // 9) % len(PLACES)]   # the tenth store on takes the odd places
             units.append({
                 "id": f"S{i + 1:02d}", "name": f"{place} Store", "short": place,
                 "entity": ents[1] if i == n - 1 else ents[0],
@@ -388,6 +410,21 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
                 "logistics": 0.04, "education": 0.02, "tech": 0.01,
                 "restaurants": 0.07, "healthcare": 0.03, "econdev": 0.0}[ind["id"]]   # about a week of food on the shelf
 
+    # ⛔ EVERY LINE UP 24.6% (2026-12-04). Overhead and depreciation were a fixed share of the
+    # month's revenue, so the statement read as one number printed nine times. Now half of
+    # overhead follows revenue and half follows a slower trend with no season in it (rent and
+    # salaries do not halve in a slow month), each kind of overhead drifts its own way,
+    # depreciation is a rate on the fixed assets, and gross margin leans a little across the
+    # window. All of it is seeded by name: no draw is added, so revenue is as it was.
+    # ponytail: 50/50 and a 0.6 pace are one setting for every industry, a per-industry
+    # "fixedShare" in the model if one of them needs its own.
+    mid = MONTHS_BACK // 2
+    slow_g = model["growth"] * 0.6
+    oh_tilt = [(seed_of(ind["id"] + k) % 25 - 12) / 100 for k in ("labor", "facility", "equip", "sales", "admin")]
+    gs = seed_of(ind["id"] + "gm")
+    gm_tilt = (1 if gs % 2 else -1) * (0.02 + gs // 2 % 3 * 0.01)
+    dep_rate = model["capex"] * 0.62 * model["revM0"] / fa0   # opens where the old rule opened
+
     ni_cum_prior = 0.0
     fa = fa0
     debt = debt0
@@ -406,15 +443,18 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         ledger = {"cor": 0.0, "labor": 0.0}   # what the units' own costs must tie to
         for ei, ent in enumerate(ents):
             rev = rev_parts[ei]
-            gm = rnd.around(model["gm"], model.get("gmSpread", 0.14))   # a menu holds its food cost tighter than a job book
+            lean = (mi - mid) / mid
+            gm = rnd.around(model["gm"] * (1 + gm_tilt * lean), model.get("gmSpread", 0.14))   # a menu holds its food cost tighter than a job book
             cor = round2(rev * (1 - gm))
             gp = round2(rev - cor)
-            oh_total = round2(rev_total * model["ohPct"] * (weights[ei] if ei else 1 - sum(weights[1:])))
-            oh_split = spread_to_total([
+            share = weights[ei] if ei else 1 - sum(weights[1:])
+            steady = model["revM0"] * (1 + model["growth"]) ** mid * (1 + slow_g) ** (mi - mid)
+            oh_total = round2((rev_total + steady) / 2 * model["ohPct"] * share)
+            oh_split = spread_to_total([w * (1 + d * lean) for w, d in zip((
                 rnd.around(0.52, 0.1), rnd.around(0.13, 0.2), rnd.around(0.12, 0.3),
                 rnd.around(0.1, 0.3), rnd.around(0.13, 0.2),
-            ], oh_total)
-            dep = round2(rev * model["capex"] * 0.62)
+            ), oh_tilt)], oh_total)
+            dep = round2(fa * dep_rate * share)
             interest = round2(debt * weights[ei] * 0.0695 / 12)
             other = round2(rnd.around(rev * 0.004, 0.9))
             ebitda = round2(gp - oh_total)
@@ -1653,6 +1693,29 @@ def check(data: dict, ind: dict) -> None:
                     - sum(r["v"] for r in pl if r["m"] == month and r["l"] == formula[1]))
             if abs(got - want) > 1.0:
                 raise SystemExit(f"{ind['id']} {month}: {line} is {got:,.2f}, should be {want:,.2f}")
+
+    # A file that reads as generated (2026-12-04): two units with one name, a crew that fits
+    # the name list and still shares a surname, statement lines all growing at one rate, a
+    # job number whose year is not the year the job goes on site.
+    names = [u.get("short") or u["name"] for u in data["units"]]
+    if len(set(names)) < len(names):
+        raise SystemExit(f"{ind['id']}: two units share a name ({sorted(n for n in set(names) if names.count(n) > 1)})")
+    crew = sorted({u["owner"] for u in data["units"] if u.get("owner")})
+    if len(crew) <= len(LAST) and len({o.split(" ")[-1] for o in crew}) < len(crew):
+        raise SystemExit(f"{ind['id']}: two of the crew share a surname ({crew})")
+    months = data["meta"]["months"]
+    this = [m for m in months if m[:4] == months[-1][:4]]
+    last = [f"{int(m[:4]) - 1}{m[4:]}" for m in this]
+    if set(last) <= set(months):
+        grew = {l: sum(r["v"] for r in pl if r["l"] == l and r["m"] in this)
+                / sum(r["v"] for r in pl if r["l"] == l and r["m"] in last) for l in ("rev", "oh", "dep")}
+        if min(abs(grew["oh"] - grew["rev"]), abs(grew["dep"] - grew["rev"])) < 0.001:
+            raise SystemExit(f"{ind['id']}: overhead or depreciation grows at revenue's own rate ({grew})")
+    if ind["id"] == "construction":
+        for u in data["units"]:
+            first = months[u["start"] + 1] if u["start"] + 1 >= 0 else u["started"]
+            if u["id"][:2] != u["started"][2:4] or u["started"] != first:
+                raise SystemExit(f"{u['id']}: the job number's year is not its start ({u['started']}, on site {first})")
 
     # A contract is one set of figures: its value never moves, what it has earned only
     # rises, never past its value, and rises by exactly the revenue it booked.
