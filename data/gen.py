@@ -158,6 +158,13 @@ def person(rnd: "Rand") -> str:
     return f"{rnd.pick(FIRST)} {rnd.pick(LAST)}"
 
 
+CODE_NAMES = ["Aurora", "Birch", "Compass", "Delta", "Ember", "Forge", "Granite", "Heron", "Ivy", "Jasper",
+              "Kite", "Linden", "Mariner", "Nova", "Orchard", "Pioneer", "Quarry", "Ridge", "Sparrow", "Timber",
+              "Upland", "Vista", "Willow", "Yarrow", "Zephyr", "Anchor", "Bramble", "Cobalt", "Drift", "Echo",
+              "Fathom", "Garnet", "Hollow", "Indigo", "Juno", "Kestrel", "Laurel", "Maple", "Nimbus", "Onyx",
+              "Pine", "Quill", "Raven", "Slate", "Tundra"]
+
+
 def one_staff(data: dict) -> None:
     """One office, one set of people (2026-12-04). The pipeline's owners and whoever filed a
     document were drawn apart from the people who own the units, so a company of a dozen
@@ -179,6 +186,17 @@ def one_staff(data: dict) -> None:
         for r in (pipe.get("rows") or []) + (pipe.get("closed") or []):
             if r.get("owner") in swap:
                 r["owner"] = swap[r["owner"]]
+    # An economic developer's pipeline is code names. "Stonebridge Dealership expansion" four
+    # times over read as generated, and nothing tied it to the projects page's Project Falcon.
+    if data.get("meta", {}).get("industry") == "econdev":
+        used = {u["name"] for u in data.get("units", [])}
+        codes = [c for c in CODE_NAMES if f"Project {c}" not in used]
+        for i, r in enumerate((pipe.get("rows") or []) + (pipe.get("closed") or [])):
+            nm = r.get("name") or ""
+            place = next((p for p in sorted(PLACES, key=len, reverse=True) if nm.startswith(p + " ")), None)
+            if place and i < len(codes):
+                kind = nm[len(place) + 1:]
+                r["name"] = f"Project {codes[i]} · {kind[0].lower() + kind[1:] if not kind[:3].isupper() else kind}"
     docs = data.get("docs") or {}
     filed = [d for f in docs.get("folders") or [] for d in f.get("docs") or []] + (docs.get("recent") or [])
     for d in filed:

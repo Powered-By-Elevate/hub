@@ -49,7 +49,7 @@ export function dash(ctx) {
   const figs = M.figures([
     { label: 'Revenue', value: F.money(rev), spark: q.series('rev', last12), go: 'fin-pl',
       sub: Number.isFinite(growth) ? `<b>${growth >= 0 ? '+' : ''}${F.pct(growth)}</b> on the same months last year` : '' },
-    { label: 'Gross profit', value: F.money(gp), go: 'fin-margin',
+    { label: 'Gross profit', value: F.money(gp), go: s.pages().some(p => p.id === 'fin-margin') ? 'fin-margin' : 'fin-pl',
       spark: last12.map(m => q.sum('rev', [m]) - q.sum('cor', [m])), sub: `<b>${pct(gp)}</b> of revenue kept after direct cost` },
     { label: 'Net income', value: F.money(ni), spark: q.series('ni', last12), go: 'fin-pl', sub: `<b>${pct(ni)}</b> of revenue, after everything` },
     { label: 'Cash today', value: F.money(cash), spark: last12.map(m => q.bal('cash', m)), go: 'fin-cash', sub: `<b>${F.num(cd.value, 0)} days</b> of running cost` },

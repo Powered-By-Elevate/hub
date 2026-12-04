@@ -1,542 +1,628 @@
 {
- "id": "onespartanburg",
- "displayName": "OneSpartanburg, Inc.",
- "industry": "econdev",
- "notice": "Sample figures for a demonstration. Project names with their announced investment, jobs and square footage are from South Carolina Department of Commerce and OneSpartanburg, Inc. announcements, and the Power Up Spartanburg results are from the Vision Plan 2.0 Year 4 scorecard and 2025 By The Numbers. Everything else, including money invested to date, jobs filled, wages, code-named prospects, events and every financial figure, is generated.",
- "overlay": {
-  "entities": [
-   {
-    "id": "OSI",
-    "name": "OneSpartanburg, Inc.",
-    "kind": "Economic development"
-   }
-  ],
-  "unitList": [
-   {
-    "name": "NorthMark Strategies",
-    "type": "Attraction",
-    "kind": "High-performance computing",
-    "status": "Announced",
-    "capex": 2800000000,
-    "jobs": 27,
-    "note": "Announced April 2025: a high-performance computing center at 4000 South Pine Street in Spartanburg, generating its own power on site.",
-    "start": 9,
-    "dur": 30,
-    "published": true,
-    "id": "P01"
-   },
-   {
-    "name": "Woodward, Inc.",
-    "type": "Attraction",
-    "kind": "Aerospace manufacturing",
-    "status": "Announced",
-    "capex": 200000000,
-    "jobs": 275,
-    "note": "Announced September 2025: nearly $200 million and about 275 jobs, a new site for aerospace energy conversion and control, online in 2027.",
-    "start": 14,
-    "dur": 26,
-    "published": true,
-    "sqft": 300000,
-    "id": "P02"
-   },
-   {
-    "name": "Project Falcon",
-    "type": "Attraction",
-    "kind": "Corporate HQ",
-    "status": "Prospect",
-    "start": 27,
-    "dur": 18,
-    "id": "P03"
-   },
-   {
-    "name": "AFL",
-    "type": "Expansion",
-    "kind": "Fiber optic cable",
-    "status": "Announced",
-    "capex": 155000000,
-    "jobs": 150,
-    "note": "Announced December 2024: more than 150 jobs over the next few years as the company grows its Spartanburg County manufacturing.",
-    "start": 5,
-    "dur": 30,
-    "published": true,
-    "id": "P04"
-   },
-   {
-    "name": "Keurig Dr Pepper",
-    "type": "Expansion",
-    "kind": "Beverage",
-    "status": "Announced",
-    "capex": 141000000,
-    "jobs": 84,
-    "note": "Announced September 2024: new production at 3220 Moore Duncan Highway in Moore.",
-    "start": 2,
-    "dur": 28,
-    "published": true,
-    "id": "P05"
-   },
-   {
-    "name": "Project Meridian",
-    "type": "Expansion",
-    "kind": "Headquarters expansion",
-    "status": "Announced",
-    "start": 10,
-    "dur": 19,
-    "id": "P06"
-   },
-   {
-    "name": "ZF Chassis Systems Duncan",
-    "type": "Expansion",
-    "kind": "Automotive",
-    "status": "Announced",
-    "capex": 55400000,
-    "jobs": 30,
-    "note": "Announced September 2025: a larger facility for axle assemblies, online in September 2027.",
-    "start": 14,
-    "dur": 26,
-    "published": true,
-    "sqft": 477360,
-    "id": "P07"
-   },
-   {
-    "name": "Milo's Tea Company",
-    "type": "Expansion",
-    "kind": "Beverage",
-    "status": "Announced",
-    "capex": 53000000,
-    "jobs": 80,
-    "note": "Announced November 2024: an expansion of the Spartanburg County plant.",
-    "start": 4,
-    "dur": 24,
-    "published": true,
-    "id": "P08"
-   },
-   {
-    "name": "Tindall Corporation",
-    "type": "Expansion",
-    "kind": "Precast concrete",
-    "status": "Announced",
-    "capex": 49900000,
-    "jobs": 30,
-    "note": "Announced in 2025: more production capacity to meet growing demand.",
-    "start": 12,
-    "dur": 22,
-    "published": true,
-    "id": "P09"
-   },
-   {
-    "name": "Project Summit",
-    "type": "Attraction",
-    "kind": "R&D center",
-    "status": "Prospect",
-    "start": 26,
-    "dur": 16,
-    "id": "P10"
-   },
-   {
-    "name": "AIRSYS Cooling Technologies",
-    "type": "Attraction",
-    "kind": "Global headquarters",
-    "status": "Announced",
-    "capex": 40000000,
-    "jobs": 215,
-    "note": "Announced May 2025: the company's global headquarters and a manufacturing expansion on Highway 101 in Woodruff.",
-    "start": 10,
-    "dur": 24,
-    "published": true,
-    "sqft": 264000,
-    "id": "P11"
-   },
-   {
-    "name": "Advanced Ceramic Coatings",
-    "type": "Expansion",
-    "kind": "Aerospace coatings",
-    "status": "Announced",
-    "capex": 27800000,
-    "jobs": 72,
-    "note": "Announced in 2025: a larger facility to support aerospace demand over the next five years.",
-    "start": 13,
-    "dur": 24,
-    "published": true,
-    "id": "P12"
-   },
-   {
-    "name": "FabLogix",
-    "type": "Expansion",
-    "kind": "Pipe fabrication",
-    "status": "Announced",
-    "capex": 9800000,
-    "jobs": 150,
-    "note": "Announced July 2025: a new facility at 201 Commerce Court in Duncan for process pipe and modular fabrication.",
-    "start": 12,
-    "dur": 20,
-    "published": true,
-    "sqft": 150000,
-    "id": "P13"
-   },
-   {
-    "name": "Omron Automation",
-    "type": "Attraction",
-    "kind": "Industrial automation",
-    "status": "Complete",
-    "capex": 9200000,
-    "jobs": 162,
-    "note": "Announced February 2024: the company's first South Carolina operation, at 311 Genoble Road in Greer, online April 2024.",
-    "start": -6,
-    "dur": 12,
-    "published": true,
-    "sqft": 60000,
-    "id": "P14"
-   },
-   {
-    "name": "Project Lantern",
-    "type": "Attraction",
-    "kind": "Regional office",
-    "status": "Prospect",
-    "start": 28,
-    "dur": 14,
-    "id": "P15"
-   },
-   {
-    "name": "Auria Solutions",
-    "type": "Expansion",
-    "kind": "Automotive",
-    "status": "Announced",
-    "capex": 8900000,
-    "jobs": 67,
-    "note": "Announced in 2025: more production for BMW and Honda automotive products.",
-    "start": 13,
-    "dur": 20,
-    "published": true,
-    "id": "P16"
-   },
-   {
-    "name": "Xoted Biotechnology Labs",
-    "type": "Attraction",
-    "kind": "Biotech research",
-    "status": "Announced",
-    "capex": 4200000,
-    "jobs": 34,
-    "note": "Announced May 2025: a research and development center.",
-    "start": 10,
-    "dur": 20,
-    "published": true,
-    "id": "P17"
-   },
-   {
-    "name": "Project Cedar",
-    "type": "Expansion",
-    "kind": "Office expansion",
-    "status": "Active",
-    "start": 23,
-    "dur": 15,
-    "id": "P18"
-   },
-   {
-    "name": "Project Harbor",
-    "type": "Expansion",
-    "kind": "Plant expansion",
-    "status": "Active",
-    "start": 22,
-    "dur": 16,
-    "id": "P19"
-   },
-   {
-    "name": "Project Atlas",
-    "type": "Attraction",
-    "kind": "Corporate HQ",
-    "status": "Prospect",
-    "start": 27,
-    "dur": 20,
-    "id": "P20"
-   },
-   {
-    "name": "Project Keystone",
-    "type": "Attraction",
-    "kind": "Advanced manufacturing",
-    "status": "Active",
-    "start": 21,
-    "dur": 18,
-    "id": "P21"
-   },
-   {
-    "name": "Project Copper",
-    "type": "Expansion",
-    "kind": "Medical expansion",
-    "status": "Prospect",
-    "start": 27,
-    "dur": 18,
-    "id": "P22"
-   },
-   {
-    "name": "Project Juniper",
-    "type": "Redevelopment",
-    "kind": "Mixed-use redevelopment",
-    "status": "Active",
-    "start": 24,
-    "dur": 14,
-    "id": "P23"
-   },
-   {
-    "name": "Project Beacon",
-    "type": "Attraction",
-    "kind": "Regional office",
-    "status": "Prospect",
-    "start": 28,
-    "dur": 16,
-    "id": "P24"
-   }
-  ],
-  "model": {
-   "units": 24,
-   "crew": 5,
-   "heads": 11,
-   "revM0": 480000
-  },
-  "focus": "bizdev",
-  "pages": {
-   "ops-home": {
-    "name": "Overview"
-   },
-   "ops-units": {
-    "name": "Development projects"
-   },
-   "ops-events": {
-    "name": "Events & programs"
-   },
-   "ops-detail": {
-    "name": "Project"
-   },
-   "ops-second": false,
-   "ops-hotels": false,
-   "ops-marketing": false,
-   "ops-watch": false,
-   "ops-grid": false,
-   "ops-season": false,
-   "ops-people": false,
-   "pipeline-home": {
-    "name": "Prospect pipeline"
-   }
-  },
-  "pageOrder": [
-   "ops-home",
-   "ops-units",
-   "ops-events"
-  ],
-  "headline": {
-   "metric": "capex",
-   "label": "Capital investment in the portfolio",
-   "says": "{v} of capital investment in the portfolio"
-  },
-  "kpis": [
-   "capex",
-   "jobs",
-   "activeProjects",
-   "cashDays"
-  ],
-  "programs": {
-   "anchor": {
-    "year": "2025",
-    "events": 64,
-    "attendees": 6200,
-    "businesses": 900,
-    "attraction": 66,
-    "attractionDone": 11,
-    "retention": 54,
-    "retentionDone": 9
-   },
-   "events": [
-    {
-     "name": "Power Up Spartanburg anniversary",
-     "month": 4
-    },
-    {
-     "name": "Annual Celebration",
-     "month": 9
-    },
-    "Power Up University class",
-    "Caffeinated Conversations",
-    "Power Up mentoring session",
-    "Ribbon cutting",
-    "Power Up Dialogues",
-    "Professional Pours",
-    "Power Up Experts session",
-    "Procurement Connection"
-   ],
-   "published": {
-    "title": "Power Up Spartanburg, since launch",
-    "source": "Vision Plan 2.0 Year 4 scorecard",
-    "note": "Spartanburg County's small business development initiative, launched in April 2023. These are OneSpartanburg, Inc.'s published results, not sample figures.",
-    "says": "Since its 2023 launch, Power Up Spartanburg has engaged more than 2,835 current and potential small business owners.",
-    "facts": [
-     {
-      "v": "2,835+",
-      "k": "current and potential small business owners engaged"
-     },
-     {
-      "v": "264",
-      "k": "jobs created"
-     },
-     {
-      "v": "56",
-      "k": "new businesses started"
-     },
-     {
-      "v": "$14.4M",
-      "k": "in new contracts secured"
-     },
-     {
-      "v": "$4.14M",
-      "k": "in small business loans accessed"
-     },
-     {
-      "v": "$191,000",
-      "k": "average revenue growth, self-reported"
-     }
+  "id": "onespartanburg",
+  "displayName": "OneSpartanburg, Inc.",
+  "industry": "econdev",
+  "notice": "Sample figures for a demonstration. Project names with their announced investment, jobs and square footage are from South Carolina Department of Commerce and OneSpartanburg, Inc. announcements, and the Power Up Spartanburg results are from the Vision Plan 2.0 Year 4 scorecard and 2025 By The Numbers. Everything else, including money invested to date, jobs filled, wages, code-named prospects, events and every financial figure, is generated.",
+  "overlay": {
+    "entities": [
+      {
+        "id": "OSI",
+        "name": "OneSpartanburg, Inc.",
+        "kind": "Economic development"
+      }
     ],
-    "aside": [
-     {
-      "k": "Contracts secured in 2025",
-      "v": "22",
-      "sub": "worth $4.3 million"
-     },
-     {
-      "k": "Jobs created in 2025",
-      "v": "73",
-      "sub": "self-reporting participants"
-     },
-     {
-      "k": "Average revenue growth in 2025",
-      "v": "$437k",
-      "sub": "self-reporting participants"
-     }
+    "unitList": [
+      {
+        "name": "NorthMark Strategies",
+        "type": "Attraction",
+        "kind": "High-performance computing",
+        "status": "Announced",
+        "capex": 2800000000,
+        "jobs": 27,
+        "note": "Announced April 2025: a high-performance computing center at 4000 South Pine Street in Spartanburg, generating its own power on site.",
+        "start": 9,
+        "dur": 30,
+        "published": true,
+        "id": "P01"
+      },
+      {
+        "name": "Woodward, Inc.",
+        "type": "Attraction",
+        "kind": "Aerospace manufacturing",
+        "status": "Announced",
+        "capex": 200000000,
+        "jobs": 275,
+        "note": "Announced September 2025: nearly $200 million and about 275 jobs, a new site for aerospace energy conversion and control, online in 2027.",
+        "start": 14,
+        "dur": 26,
+        "published": true,
+        "sqft": 300000,
+        "id": "P02"
+      },
+      {
+        "name": "Project Falcon",
+        "type": "Attraction",
+        "kind": "Corporate HQ",
+        "status": "Prospect",
+        "start": 27,
+        "dur": 18,
+        "id": "P03"
+      },
+      {
+        "name": "AFL",
+        "type": "Expansion",
+        "kind": "Fiber optic cable",
+        "status": "Announced",
+        "capex": 155000000,
+        "jobs": 150,
+        "note": "Announced December 2024: more than 150 jobs over the next few years as the company grows its Spartanburg County manufacturing.",
+        "start": 5,
+        "dur": 30,
+        "published": true,
+        "id": "P04"
+      },
+      {
+        "name": "Keurig Dr Pepper",
+        "type": "Expansion",
+        "kind": "Beverage",
+        "status": "Announced",
+        "capex": 141000000,
+        "jobs": 84,
+        "note": "Announced September 2024: new production at 3220 Moore Duncan Highway in Moore.",
+        "start": 2,
+        "dur": 28,
+        "published": true,
+        "id": "P05"
+      },
+      {
+        "name": "Project Meridian",
+        "type": "Expansion",
+        "kind": "Headquarters expansion",
+        "status": "Announced",
+        "start": 10,
+        "dur": 19,
+        "id": "P06"
+      },
+      {
+        "name": "ZF Chassis Systems Duncan",
+        "type": "Expansion",
+        "kind": "Automotive",
+        "status": "Announced",
+        "capex": 55400000,
+        "jobs": 30,
+        "note": "Announced September 2025: a larger facility for axle assemblies, online in September 2027.",
+        "start": 14,
+        "dur": 26,
+        "published": true,
+        "sqft": 477360,
+        "id": "P07"
+      },
+      {
+        "name": "Milo's Tea Company",
+        "type": "Expansion",
+        "kind": "Beverage",
+        "status": "Announced",
+        "capex": 53000000,
+        "jobs": 80,
+        "note": "Announced November 2024: an expansion of the Spartanburg County plant.",
+        "start": 4,
+        "dur": 24,
+        "published": true,
+        "id": "P08"
+      },
+      {
+        "name": "Tindall Corporation",
+        "type": "Expansion",
+        "kind": "Precast concrete",
+        "status": "Announced",
+        "capex": 49900000,
+        "jobs": 30,
+        "note": "Announced in 2025: more production capacity to meet growing demand.",
+        "start": 12,
+        "dur": 22,
+        "published": true,
+        "id": "P09"
+      },
+      {
+        "name": "Project Summit",
+        "type": "Attraction",
+        "kind": "R&D center",
+        "status": "Prospect",
+        "start": 26,
+        "dur": 16,
+        "id": "P10"
+      },
+      {
+        "name": "AIRSYS Cooling Technologies",
+        "type": "Attraction",
+        "kind": "Global headquarters",
+        "status": "Announced",
+        "capex": 40000000,
+        "jobs": 215,
+        "note": "Announced May 2025: the company's global headquarters and a manufacturing expansion on Highway 101 in Woodruff.",
+        "start": 10,
+        "dur": 24,
+        "published": true,
+        "sqft": 264000,
+        "id": "P11"
+      },
+      {
+        "name": "Advanced Ceramic Coatings",
+        "type": "Expansion",
+        "kind": "Aerospace coatings",
+        "status": "Announced",
+        "capex": 27800000,
+        "jobs": 72,
+        "note": "Announced in 2025: a larger facility to support aerospace demand over the next five years.",
+        "start": 13,
+        "dur": 24,
+        "published": true,
+        "id": "P12"
+      },
+      {
+        "name": "FabLogix",
+        "type": "Expansion",
+        "kind": "Pipe fabrication",
+        "status": "Announced",
+        "capex": 9800000,
+        "jobs": 150,
+        "note": "Announced July 2025: a new facility at 201 Commerce Court in Duncan for process pipe and modular fabrication.",
+        "start": 12,
+        "dur": 20,
+        "published": true,
+        "sqft": 150000,
+        "id": "P13"
+      },
+      {
+        "name": "Omron Automation",
+        "type": "Attraction",
+        "kind": "Industrial automation",
+        "status": "Complete",
+        "capex": 9200000,
+        "jobs": 162,
+        "note": "Announced February 2024: the company's first South Carolina operation, at 311 Genoble Road in Greer, online April 2024.",
+        "start": -6,
+        "dur": 12,
+        "published": true,
+        "sqft": 60000,
+        "id": "P14"
+      },
+      {
+        "name": "Project Lantern",
+        "type": "Attraction",
+        "kind": "Regional office",
+        "status": "Prospect",
+        "start": 28,
+        "dur": 14,
+        "id": "P15"
+      },
+      {
+        "name": "Auria Solutions",
+        "type": "Expansion",
+        "kind": "Automotive",
+        "status": "Announced",
+        "capex": 8900000,
+        "jobs": 67,
+        "note": "Announced in 2025: more production for BMW and Honda automotive products.",
+        "start": 13,
+        "dur": 20,
+        "published": true,
+        "id": "P16"
+      },
+      {
+        "name": "Xoted Biotechnology Labs",
+        "type": "Attraction",
+        "kind": "Biotech research",
+        "status": "Announced",
+        "capex": 4200000,
+        "jobs": 34,
+        "note": "Announced May 2025: a research and development center.",
+        "start": 10,
+        "dur": 20,
+        "published": true,
+        "id": "P17"
+      },
+      {
+        "name": "Project Cedar",
+        "type": "Expansion",
+        "kind": "Office expansion",
+        "status": "Active",
+        "start": 23,
+        "dur": 15,
+        "id": "P18"
+      },
+      {
+        "name": "Project Harbor",
+        "type": "Expansion",
+        "kind": "Plant expansion",
+        "status": "Active",
+        "start": 22,
+        "dur": 16,
+        "id": "P19"
+      },
+      {
+        "name": "Project Atlas",
+        "type": "Attraction",
+        "kind": "Corporate HQ",
+        "status": "Prospect",
+        "start": 27,
+        "dur": 20,
+        "id": "P20"
+      },
+      {
+        "name": "Project Keystone",
+        "type": "Attraction",
+        "kind": "Advanced manufacturing",
+        "status": "Active",
+        "start": 21,
+        "dur": 18,
+        "id": "P21"
+      },
+      {
+        "name": "Project Copper",
+        "type": "Expansion",
+        "kind": "Medical expansion",
+        "status": "Prospect",
+        "start": 27,
+        "dur": 18,
+        "id": "P22"
+      },
+      {
+        "name": "Project Juniper",
+        "type": "Redevelopment",
+        "kind": "Mixed-use redevelopment",
+        "status": "Active",
+        "start": 24,
+        "dur": 14,
+        "id": "P23"
+      },
+      {
+        "name": "Project Beacon",
+        "type": "Attraction",
+        "kind": "Regional office",
+        "status": "Prospect",
+        "start": 28,
+        "dur": 16,
+        "id": "P24"
+      }
+    ],
+    "model": {
+      "units": 24,
+      "crew": 5,
+      "heads": 11,
+      "revM0": 480000
+    },
+    "focus": "bizdev",
+    "pages": {
+      "ops-home": {
+        "name": "Overview"
+      },
+      "ops-units": {
+        "name": "Development projects"
+      },
+      "ops-events": {
+        "name": "Events & programs"
+      },
+      "ops-detail": {
+        "name": "Project"
+      },
+      "ops-second": false,
+      "ops-hotels": false,
+      "ops-marketing": false,
+      "ops-watch": false,
+      "ops-grid": false,
+      "ops-season": false,
+      "ops-people": false,
+      "pipeline-home": {
+        "name": "Prospect pipeline"
+      },
+      "fin-margin": false,
+      "fin-pl": {
+        "name": "Income & expenses"
+      }
+    },
+    "pageOrder": [
+      "ops-home",
+      "ops-units",
+      "ops-events"
+    ],
+    "headline": {
+      "metric": "capex",
+      "label": "Capital investment in the portfolio",
+      "says": "{v} of capital investment in the portfolio"
+    },
+    "kpis": [
+      "capex",
+      "jobs",
+      "activeProjects",
+      "cashDays"
+    ],
+    "programs": {
+      "anchor": {
+        "year": "2025",
+        "events": 64,
+        "attendees": 6200,
+        "businesses": 900,
+        "attraction": 66,
+        "attractionDone": 11,
+        "retention": 54,
+        "retentionDone": 9
+      },
+      "events": [
+        {
+          "name": "Power Up Spartanburg anniversary",
+          "month": 4
+        },
+        {
+          "name": "Annual Celebration",
+          "month": 9
+        },
+        "Power Up University class",
+        "Caffeinated Conversations",
+        "Power Up mentoring session",
+        "Ribbon cutting",
+        "Power Up Dialogues",
+        "Professional Pours",
+        "Power Up Experts session",
+        "Procurement Connection"
+      ],
+      "published": {
+        "title": "Power Up Spartanburg, since launch",
+        "source": "Vision Plan 2.0 Year 4 scorecard",
+        "note": "Spartanburg County's small business development initiative, launched in April 2023. These are OneSpartanburg, Inc.'s published results, not sample figures.",
+        "says": "Since its 2023 launch, Power Up Spartanburg has engaged more than 2,835 current and potential small business owners.",
+        "facts": [
+          {
+            "v": "2,835+",
+            "k": "current and potential small business owners engaged"
+          },
+          {
+            "v": "264",
+            "k": "jobs created"
+          },
+          {
+            "v": "56",
+            "k": "new businesses started"
+          },
+          {
+            "v": "$14.4M",
+            "k": "in new contracts secured"
+          },
+          {
+            "v": "$4.14M",
+            "k": "in small business loans accessed"
+          },
+          {
+            "v": "$191,000",
+            "k": "average revenue growth, self-reported"
+          }
+        ],
+        "aside": [
+          {
+            "k": "Contracts secured in 2025",
+            "v": "22",
+            "sub": "worth $4.3 million"
+          },
+          {
+            "k": "Jobs created in 2025",
+            "v": "73",
+            "sub": "self-reporting participants"
+          },
+          {
+            "k": "Average revenue growth in 2025",
+            "v": "$437k",
+            "sub": "self-reporting participants"
+          }
+        ]
+      }
+    },
+    "packs": [
+      {
+        "id": "monthly",
+        "name": "Board report",
+        "icon": "doc",
+        "what": "What the board reviews each month.",
+        "holds": [
+          "Projects announced, jobs and capital investment",
+          "Power Up Spartanburg intakes, contracts and loans",
+          "Events and businesses supported",
+          "Budget against actual"
+        ]
+      },
+      {
+        "id": "lender",
+        "name": "County funding report",
+        "icon": "shield",
+        "what": "The report to Spartanburg County Council, which funds Power Up Spartanburg.",
+        "holds": [
+          "Businesses engaged and where each stands",
+          "Jobs created, contracts secured and loans accessed",
+          "Spending against the program budget",
+          "Signed-off months only"
+        ]
+      },
+      {
+        "id": "owner",
+        "name": "Vision Plan scorecard",
+        "icon": "people",
+        "what": "The year against the Vision Plan's goals.",
+        "holds": [
+          "Capital investment and jobs, project by project",
+          "Small business results for the year",
+          "Events, attendance and businesses supported",
+          "The year against the year before"
+        ]
+      },
+      {
+        "id": "board",
+        "name": "Investor report",
+        "icon": "wallet",
+        "what": "What each investor's support made possible.",
+        "holds": [
+          "Events sponsored and their attendance",
+          "Audience and reach for each investor",
+          "Investment received against the plan",
+          "Signed-off months only"
+        ]
+      }
+    ],
+    "pipelineSource": "executivepulse",
+    "connected": {
+      "finance": "quickbooks",
+      "systems": [],
+      "projects": [],
+      "tasks": [
+        "ms-planner"
+      ],
+      "docs": [
+        "sharepoint"
+      ],
+      "comms": [
+        "ms-teams",
+        "outlook"
+      ],
+      "crm": [
+        "executivepulse",
+        "hubspot",
+        "google-analytics"
+      ],
+      "people": [
+        "gusto"
+      ],
+      "inventory": []
+    },
+    "tagline": "Every job, every dollar invested and every small business served traces back to a project or a program",
+    "words": [
+      [
+        "How the business is doing",
+        "How the organization is doing"
+      ],
+      [
+        "EBITDA margin",
+        "Operating margin"
+      ],
+      [
+        "Gross margin",
+        "Program margin"
+      ],
+      [
+        "Gross profit",
+        "After program costs"
+      ],
+      [
+        "gross profit",
+        "what is left after program costs"
+      ],
+      [
+        "Cost of revenue",
+        "Program costs"
+      ],
+      [
+        "cost of revenue",
+        "program costs"
+      ],
+      [
+        "Direct cost",
+        "Program costs"
+      ],
+      [
+        "direct cost",
+        "program costs"
+      ],
+      [
+        "EBITDA",
+        "Operating surplus"
+      ],
+      [
+        "Net income",
+        "Surplus"
+      ],
+      [
+        "net income",
+        "surplus"
+      ],
+      [
+        "Net margin",
+        "Surplus margin"
+      ],
+      [
+        "Profit & loss",
+        "Income & expenses"
+      ],
+      [
+        "Customers take",
+        "Investors and members take"
+      ],
+      [
+        "Equipment & vehicles",
+        "Technology & equipment"
+      ],
+      [
+        "Sales & marketing",
+        "Marketing & events"
+      ],
+      [
+        "Every pursuit",
+        "Every prospect"
+      ],
+      [
+        "pursuits",
+        "prospects"
+      ],
+      [
+        "pursuit",
+        "prospect"
+      ]
     ]
-   }
   },
-  "packs": [
-   {
-    "id": "monthly",
-    "name": "Board report",
-    "icon": "doc",
-    "what": "What the board reviews each month.",
-    "holds": [
-     "Projects announced, jobs and capital investment",
-     "Power Up Spartanburg intakes, contracts and loans",
-     "Events and businesses supported",
-     "Budget against actual"
-    ]
-   },
-   {
-    "id": "lender",
-    "name": "County funding report",
-    "icon": "shield",
-    "what": "The report to Spartanburg County Council, which funds Power Up Spartanburg.",
-    "holds": [
-     "Businesses engaged and where each stands",
-     "Jobs created, contracts secured and loans accessed",
-     "Spending against the program budget",
-     "Signed-off months only"
-    ]
-   },
-   {
-    "id": "owner",
-    "name": "Vision Plan scorecard",
-    "icon": "people",
-    "what": "The year against the Vision Plan's goals.",
-    "holds": [
-     "Capital investment and jobs, project by project",
-     "Small business results for the year",
-     "Events, attendance and businesses supported",
-     "The year against the year before"
-    ]
-   },
-   {
-    "id": "board",
-    "name": "Investor report",
-    "icon": "wallet",
-    "what": "What each investor's support made possible.",
-    "holds": [
-     "Events sponsored and their attendance",
-     "Audience and reach for each investor",
-     "Investment received against the plan",
-     "Signed-off months only"
-    ]
-   }
+  "brand": {
+    "name": "OneSpartanburg, Inc.",
+    "mono": "OS",
+    "logo": "mark.png",
+    "palette": {
+      "accent": "#0094C8",
+      "accentDeep": "#03658A",
+      "accentLift": "#33ABD6",
+      "tint": "#E6F4FA",
+      "navy": "#003649"
+    },
+    "type": {
+      "display": "\"Montserrat\", \"Helvetica Neue\", Arial, sans-serif",
+      "body": "\"Montserrat\", \"Helvetica Neue\", Arial, sans-serif",
+      "google": "Montserrat:wght@400;500;600;700"
+    },
+    "shape": "square",
+    "logoWide": "logo-wide.png",
+    "logoWideOn": "accent",
+    "hero": "hero.jpg",
+    "look": "bright",
+    "series": {
+      "light": [
+        "#0094C8",
+        "#003649",
+        "#9DB01C",
+        "#F15E3E",
+        "#704C9F",
+        "#00B4AA"
+      ],
+      "dark": [
+        "#3DB8E6",
+        "#8FC3D6",
+        "#C0D330",
+        "#F58A70",
+        "#A98BD0",
+        "#3FD3CB"
+      ]
+    },
+    "watermark": "watermark.png"
+  },
+  "modulesOff": [
+    "people"
   ],
-  "pipelineSource": "executivepulse",
-  "connected": {
-   "finance": "quickbooks",
-   "systems": [],
-   "projects": [],
-   "tasks": [
-    "ms-planner"
-   ],
-   "docs": [
-    "sharepoint"
-   ],
-   "comms": [
-    "ms-teams",
-    "outlook"
-   ],
-   "crm": [
-    "executivepulse",
-    "hubspot",
-    "google-analytics"
-   ],
-   "people": [
-    "gusto"
-   ],
-   "inventory": []
-  },
-  "tagline": "Every job, every dollar invested and every small business served traces back to a project or a program"
- },
- "brand": {
-  "name": "OneSpartanburg, Inc.",
-  "mono": "OS",
-  "logo": "mark.png",
-  "palette": {
-   "accent": "#0094C8",
-   "accentDeep": "#03658A",
-   "accentLift": "#33ABD6",
-   "tint": "#E6F4FA",
-   "navy": "#003649"
-  },
-  "type": {
-   "display": "\"Montserrat\", \"Helvetica Neue\", Arial, sans-serif",
-   "body": "\"Montserrat\", \"Helvetica Neue\", Arial, sans-serif",
-   "google": "Montserrat:wght@400;500;600;700"
-  },
-  "shape": "square",
-  "logoWide": "logo-wide.png",
-  "logoWideOn": "accent",
-  "hero": "hero.jpg",
-  "look": "bright",
-  "series": {
-   "light": [
-    "#0094C8",
-    "#003649",
-    "#9DB01C",
-    "#F15E3E",
-    "#704C9F",
-    "#00B4AA"
-   ],
-   "dark": [
-    "#3DB8E6",
-    "#8FC3D6",
-    "#C0D330",
-    "#F58A70",
-    "#A98BD0",
-    "#3FD3CB"
-   ]
-  },
-  "watermark": "watermark.png"
- },
- "modulesOff": [
-  "people"
- ],
- "viewer": {
-  "name": "Destiny Dominguez",
-  "title": "Director of Small Business Development",
-  "role": "ops",
-  "lands": "home"
- }
+  "viewer": {
+    "name": "Destiny Dominguez",
+    "title": "Director of Small Business Development",
+    "role": "ops",
+    "lands": "home"
+  }
 }

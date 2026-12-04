@@ -346,7 +346,7 @@ function render() {
       <b>That page could not be drawn.</b><br>${esc(err.message)}</div></section>`;
     console.error(err);
   }
-  html = withSource(pageTabs(html));
+  html = inWords(withSource(pageTabs(html)));
   host.innerHTML = (s.data.showDemoNote && app.q.data.meta.notice ? demoNote() : '') + html;
   C.wire(host);
   U.wireStrip(host, (slot, id) => { placeKpi(slot, id); render(); });
@@ -435,6 +435,19 @@ function notConnected({ what, cat }) {
       body: `<div class="empty"><b>Not connected.</b><br>${c ? esc(c.blurb) : ''}
         Once a source sends ${esc(what)}, the next build draws it here.</div>`,
     }) + `</div>`;
+}
+
+/* A client's own words for its books (industry `words`: [[from, to], ...], longest first).
+   A nonprofit has no gross profit or EBITDA and is not "the business", and the pages say
+   those words in forty places. Only text between tags is touched, never a tag or attribute. */
+function inWords(html) {
+  const words = app.s.industry.words;
+  if (!words || !words.length) return html;
+  return html.replace(/>([^<]+)</g, (m, text) => {
+    let t = text;
+    for (const [from, to] of words) { const f = esc(from); if (t.includes(f)) t = t.split(f).join(esc(to)); }
+    return '>' + t + '<';
+  });
 }
 
 function demoNote() {
