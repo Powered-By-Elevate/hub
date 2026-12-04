@@ -230,6 +230,12 @@ export class Settings {
       niLc: n.ni.toLowerCase(), rev: n.rev, cor: n.cor };
   }
 
+  /* What a page is called here, whether or not this level is offered it (the printed pack
+     names the statement for everyone). */
+  pageName(id) {
+    return ((this.industry.pages || {})[id] || {}).name || this.cfg.product.pages[id].name;
+  }
+
   get role() {
     return this.data.roles.find(r => r.id === this.data.role) || this.data.roles[0];
   }

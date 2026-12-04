@@ -1118,11 +1118,14 @@ async function main() {
       await page.evaluate(`window.__hub.connector('${hrCfg.id}', true)`);
     }
 
-    /* the product's names for the totals this industry calls something else, lower case */
+    /* the product's names for the totals this industry calls something else, and the phrases
+       it swaps for its own (`words`), lower case: neither may be left on a page */
     const oldTotals = (() => {
       const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, 'config', f), 'utf8'));
-      const own = (read('industries.json').industries.find(i => i.id === ind) || {}).lines || {};
-      return read('product.json').statement.pl.filter(l => l.kind === 'computed' && own[l.id]).map(l => l.name.toLowerCase());
+      const me = read('industries.json').industries.find(i => i.id === ind) || {};
+      const own = me.lines || {};
+      return [...read('product.json').statement.pl.filter(l => l.kind === 'computed' && own[l.id]).map(l => l.name),
+        ...(me.words || []).map(w => w[0])].map(n => n.toLowerCase());
     })();
 
     for (const role of roles) {
@@ -1192,7 +1195,7 @@ async function main() {
           };
         }, oldTotals);
 
-        ok(seen.stale.length === 0, `${ind}/${role}/${p}: a total the industry renamed is not shown under its old name`,
+        ok(seen.stale.length === 0, `${ind}/${role}/${p}: a total or phrase the industry renamed is not shown the old way`,
           seen.stale.join(', '));
         ok(seen.page === p, `${ind}/${role}/${p}: routed`, seen.page);
         ok(!seen.broken, `${ind}/${role}/${p}: drew without throwing`);

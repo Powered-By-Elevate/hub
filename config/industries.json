@@ -1237,6 +1237,9 @@
         },
         "ops-people": {
           "name": "Principals"
+        },
+        "fin-pl": {
+          "name": "Income & expenses"
         }
       },
       "headline": {
@@ -1409,7 +1412,41 @@
         "gp": "Margin after instruction",
         "ebitda": "Operating surplus",
         "ni": "Net surplus"
-      }
+      },
+      "words": [
+        [
+          "How the business is doing",
+          "How the network is doing"
+        ],
+        [
+          "A business this seasonal",
+          "A network this seasonal"
+        ],
+        [
+          "what customers owe",
+          "what funders owe"
+        ],
+        [
+          "the company average",
+          "the network average"
+        ],
+        [
+          "carry the company",
+          "carry the network"
+        ],
+        [
+          "Profit & loss",
+          "Income & expenses"
+        ],
+        [
+          "Customers take",
+          "Funders take"
+        ],
+        [
+          "this business",
+          "this network"
+        ]
+      ]
     },
     {
       "id": "healthcare",

@@ -1316,7 +1316,7 @@ function printPack(id) {
       ${q.view.month > q.closed
       ? 'This pack includes a month that is not yet signed off, and says so on every figure.'
       : 'Every figure in this pack comes from signed-off months.'}</p>
-    <h2>Profit &amp; loss</h2>
+    <h2>${esc(s.pageName('fin-pl'))}</h2>
     <table><thead><tr><th>Line</th><th class="n">Amount</th><th class="n">Of revenue</th></tr></thead>
       <tbody>${plRows}</tbody></table>
     <h2>Balance sheet <small>as of ${esc(F.monthName(q.view.month, true))}</small></h2>
@@ -1343,7 +1343,7 @@ function exportPack(id) {
   const rows = [[`${s.data.company} — ${id} pack`],
     [`Basis`, s.data.basis.toUpperCase(), `${w[0]} to ${w[w.length - 1]}`],
     [`Signed off through`, q.closed], [],
-    ['Profit & loss', 'Amount', 'Of revenue']];
+    [s.pageName('fin-pl'), 'Amount', 'Of revenue']];
   const rev = q.sum('rev', w) || 1;
   for (const l of lines) rows.push([l.name, q.sum(l.id, w), (q.sum(l.id, w) / rev * 100).toFixed(2)]);
   rows.push([], ['Balance sheet', `As of ${s.data.month}`]);
