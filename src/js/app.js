@@ -65,6 +65,7 @@ async function boot() {
      identity instead of resetting to where i was". The tab is kept for this browser tab. */
   try { app.subtab = sessionStorage.getItem('hub.subtab') || app.subtab; } catch (err) { /* blocked store */ }
   liveConnections();
+  whoAmI();
   /* `#/demo/<industry>` opens that industry's demo on its Start here page, so
      a website can link straight to one company (elevatemanagedservices.com's
      industry chips do). It counts as a choice, so the front door stays shut. */
@@ -485,7 +486,8 @@ function rail(pages) {
         `<button class="sub-tab" data-act="go" data-arg="${esc(p.id)}" aria-current="${p.id === app.page || (pages.find(x => x.id === app.page) || {}).tabOf === p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}`).join('')}
     </div>
     <div class="rail-foot">
-      ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>` : ''}
+      ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>${who.email && who.email !== who.name
+    ? `<span class="rail-mail">${esc(who.email)}</span><br>` : ''}` : ''}
       <b>${esc(s.role.name)}</b><br>
       ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}
       ${s.tenant && s.tenant.level
@@ -854,6 +856,24 @@ function connectRoutes() {
   const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => ok(v)));
   return { status: ok(c.status) ? c.status : '', flows: pick(c.flows), off: pick(c.off) };
 }
+/* Matt, 2026-12-07: "there is no personal greeting or anything saying i am who i say i am". A
+   Hub served behind the portal asks the portal who signed in, greets them by name and shows the
+   address they signed in with beside Sign out. The portal's answer is the only source: nothing
+   typed in Settings can make the Hub call you someone else. */
+function whoAmI() {
+  const me = app.s && app.s.tenant && app.s.tenant.me;
+  if (typeof me !== 'string' || !/^\/[a-z0-9/_-]+$/.test(me)) return;
+  fetch(me, { cache: 'no-store', credentials: 'same-origin' })
+    .then(x => (x.ok ? x.json() : null))
+    .then(d => {
+      if (!d || !d.email) return;
+      app.s.data.session = { kind: 'person', name: d.name || d.email, email: d.email,
+        title: app.s.role.name, named: !!d.name };
+      render();
+    })
+    .catch(() => { /* the Hub still opens, unnamed */ });
+}
+
 function liveConnections() {
   const r = connectRoutes();
   const q = new URLSearchParams(location.search);

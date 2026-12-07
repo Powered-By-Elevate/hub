@@ -2512,3 +2512,5 @@ body.embedded { --fit: 1; }
 /* a vendor's own mark sits on a white tile in its own colour */
 .conn-logo.has-mark { background: #fff; border: 1px solid var(--rule); }
 .conn-logo.has-mark svg { width: 62%; height: 62%; display: block; }
+
+.rail-mail { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; vertical-align: bottom; }
