@@ -1199,8 +1199,15 @@ async function main() {
             /* A list ordered "by what it costs" prices every line: manufacturing and freight
                listed open problems under "At stake: None" (2026-12-04). */
             unpriced: [...document.querySelectorAll('#page .tasks > .tk')].filter(r => !r.querySelector('.tk-val')).length,
+            /* A page named for cohorts draws them: the software demo's Retention & cohorts
+               page had none (2026-12-07). A square's label reads "Oct 25 · $410K · +1: 98%", and
+               chart.js moves it from <title> to data-r when the page is wired. */
+            cohortPage: /cohort/i.test((document.querySelector('#page h1') || {}).innerText || '') && window.__hub.unitCount() > 0,
+            cohortSquares: [...document.querySelectorAll('#page svg rect[data-r]')].filter(n => /\+\d+: \d+%$/.test(n.getAttribute('data-r'))).length,
           };
         }, oldTotals);
+
+        ok(!seen.cohortPage || seen.cohortSquares >= 12, `${ind}/${role}/${p}: a page named for cohorts draws a cohort grid`, String(seen.cohortSquares));
 
         ok(seen.unpriced === 0, `${ind}/${role}/${p}: every line on the list says what it is worth`, String(seen.unpriced));
 

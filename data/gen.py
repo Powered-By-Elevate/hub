@@ -679,11 +679,45 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     }
     if ind["id"] == "education":
         data["marketing"] = build_marketing(ind, months, units, pl_rows, unit_facts)
+    if ind["id"] == "tech":
+        data["cohorts"] = build_cohorts(units, unit_facts, months)
     if ind["id"] == "econdev":
         data["tourism"] = build_tourism(ind, months, pl_rows)
         data["programs"] = build_programs(ind, months)
     check(data, ind)
     return data
+
+
+# ------------------------------------------------------------------ cohorts
+
+NEW_LOGOS = 0.65   # the rest of new ARR is expansion: query.js `nrr` takes 35%, a stated sample assumption
+
+
+def build_cohorts(units, unit_facts, months):
+    """The ARR each month's new customers signed, and what is left of it every month after.
+
+    The page was named Retention & cohorts and drew no cohort (2026-12-07). Nothing is drawn
+    from the shared stream. A cohort loses the product's own churn rate, twice it in its first
+    month and the plain rate from month nine (new customers leave fastest), scaled by how good
+    a month's signings were (0.55 to 1.55, so the rows differ), and together the
+    cohorts never lose more than 90% of the churn the product books: the rest is older customers.
+    """
+    f = {(r["m"], r["u"], r["k"]): r["v"] for r in unit_facts}
+    out = []
+    for u in units:
+        live = []
+        for mi, m in enumerate(months):
+            churn, arr = f.get((m, u["id"], "churn"), 0.0), f.get((m, u["id"], "arr"), 0.0)
+            rate = churn / arr if arr else 0.0
+            want = [c["kept"][-1] * rate * (1 + max(0, 9 - (mi - c["i"])) / 9)
+                    * c["q"] * (0.85 + seed_of(f"{u['id']}{c['m']}{m}") % 31 / 100) for c in live]
+            scale = min(1.0, churn * 0.9 / sum(want)) if sum(want) else 1.0
+            for c, w in zip(live, want):
+                c["kept"].append(round2(c["kept"][-1] - w * scale))
+            live.append({"i": mi, "u": u["id"], "m": m, "kept": [round2(f.get((m, u["id"], "newArr"), 0.0) * NEW_LOGOS)],
+                         "q": 0.55 + seed_of(f"{u['id']}{m}cohort") % 101 / 100})   # some months sign better customers than others
+        out += [{"u": c["u"], "m": c["m"], "kept": c["kept"]} for c in live]
+    return out
 
 
 # -------------------------------------------------------------- unit facts
@@ -1973,6 +2007,24 @@ def check(data: dict, ind: dict) -> None:
         off = [k for k, v in gap.items() if abs(v) > 0.02]
         if off:
             raise SystemExit(f"{ind['id']}: {len(off)} company months where the ledger and the units disagree, first {off[0]}")
+
+    # Cohorts: one starts at the new-customer share of the month's new ARR, only ever shrinks,
+    # and together they lose no more in a month than the churn the product books.
+    if "cohorts" in data:
+        fact = {(r["m"], r["u"], r["k"]): r["v"] for r in data["unitFacts"]}
+        mi = {m: i for i, m in enumerate(data["meta"]["months"])}
+        lost: dict[tuple, float] = {}
+        for c in data["cohorts"]:
+            if abs(c["kept"][0] - fact[(c["m"], c["u"], "newArr")] * NEW_LOGOS) > 0.01 or len(c["kept"]) != len(mi) - mi[c["m"]]:
+                raise SystemExit(f"{ind['id']}: the {c['m']} cohort of {c['u']} does not start at its month's new customers")
+            for a in range(1, len(c["kept"])):
+                if c["kept"][a] > c["kept"][a - 1] or c["kept"][a] < 0:
+                    raise SystemExit(f"{ind['id']}: the {c['m']} cohort of {c['u']} grows or goes below nothing")
+                key = (data["meta"]["months"][mi[c["m"]] + a], c["u"])
+                lost[key] = lost.get(key, 0.0) + c["kept"][a - 1] - c["kept"][a]
+        over = [k for k, v in lost.items() if v > fact[(k[0], k[1], "churn")] + 0.05]
+        if over:
+            raise SystemExit(f"{ind['id']}: cohorts lose more than the product churned in {len(over)} months, first {over[0]}")
 
     # HR: a span of control a person could hold, and a licence only on a job that carries it.
     hr = data["people"]["hr"]
