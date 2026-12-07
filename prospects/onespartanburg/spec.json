@@ -319,6 +319,9 @@
       "fin-margin": {
         "name": "Margins",
         "trendOnly": true
+      },
+      "hr-payroll": {
+        "byDepartment": true
       }
     },
     "pageOrder": [
