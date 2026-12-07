@@ -454,7 +454,7 @@ const attendance = page('Time & attendance', ({ q, s, sys }) => {
       <span class="o">${actIn(sys, 'Approve')}</span><span class="go">${icon('arrow', 14)}</span></div>`;
   const excRow = c => `<div class="cm-task" data-click="person:${esc(c.id)}" tabindex="0">
       ${U.statusTag('Held', 'bad')}
-      <span class="t"><b>${esc(c.n)}</b><span>${esc(c.exc.join(', '))}</span></span>
+      <span class="t"><b>${esc(c.n)}</b><span>${esc([...new Set(c.exc)].map(k => { const n = c.exc.filter(x => x === k).length; return n > 1 ? `${k} (${n})` : k; }).join(' · '))}</span></span>
       <span class="o">${F.num(c.reg + c.ot, 1)} hrs</span><span class="go">${icon('arrow', 14)}</span></div>`;
   const waiting = M.section({
     title: 'Waiting on someone', src: shortOf(sys),

@@ -1214,6 +1214,10 @@ HR_ONBOARD = ["Offer signed", "I-9 and E-Verify", "Tax forms", "Direct deposit",
 # What a department's head and its supervisors are called in the trade (2026-12-07). Every
 # department had "<name> lead" over "<name> supervisor": "Restaurant management supervisor",
 # "Drivers lead". A department missing here, a prospect build and the economic developer keep that.
+# Roles paid by the hour wherever their department sits (2026-12-07).
+HOURLY_TITLES = {"Medical assistant", "Quality inspector", "Dispatcher", "Billing clerk", "Compliance clerk",
+                 "Payroll clerk", "Support agent", "Paraprofessional"}
+
 HEADS = {
     "construction": {"Field": ("General superintendent", "Senior superintendent"),
                      "Project management": ("Director of project management", "Senior project manager"),
@@ -1438,6 +1442,20 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
         pts = sum(dict(ex_kinds)[e] for e in exc) + rnd.int_between(0, 9)
         cards.append({"id": r["id"], "n": r["n"], "d": r["d"], "mgr": r["mgr"], "reg": reg, "ot": ot,
                       "exc": exc, "pts": pts, "approved": not exc and rnd.next() < 0.4})
+    # A role paid by the hour clocks in wherever its department sits: 37 full-time medical assistants,
+    # and the clinics' dispatchers, clerks, inspectors and aides elsewhere, had no card (2026-12-07).
+    # ponytail: its own stream, so every draw after this reads as it did.
+    if not ind.get("prospect"):
+        crnd, have = Rand(seed_of(ind["id"] + "-hourly-titles")), {c["id"] for c in cards}
+        for r in roster:
+            if r["t"] in HOURLY_TITLES and r["id"] not in have and r["id"] not in bosses:
+                reg = round(crnd.around(72 if r["ty"] == "Full time" else 44, 0.12), 1)
+                ot = round(max(0.0, crnd.around(4, 1.0)), 1) if r["ty"] == "Full time" and crnd.next() < 0.45 else 0.0
+                exc = [crnd.pick(ex_kinds)[0] for _ in range(crnd.int_between(0, 2) if crnd.next() < 0.12 else 0)]
+                pts = sum(dict(ex_kinds)[e] for e in exc) + crnd.int_between(0, 9)
+                cards.append({"id": r["id"], "n": r["n"], "d": r["d"], "mgr": r["mgr"], "reg": reg, "ot": ot,
+                              "exc": exc, "pts": pts, "approved": not exc and crnd.next() < 0.4})
+        cards.sort(key=lambda c: int(c["id"][1:]))
 
     # Payroll preview: the next run, what the provider will debit, and the people whose pay moved.
     per_run = people["payroll"]["allIn"] / 26
@@ -1495,7 +1513,7 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
                       "age": rnd.int_between(0, 5), "steps": [["Proposed", r["mgr"] or "Leadership", rnd.int_between(1, 5)], ["HR review", "HR", None]]})
     for c in [c for c in cards if c["exc"]][:4]:
         inbox.append({"id": f"tc-{c['id']}", "kind": "Timecard", "who": c["n"], "pid": c["id"],
-                      "what": f"{len(c['exc'])} exception{'s' if len(c['exc']) > 1 else ''} to clear: {', '.join(c['exc'])}",
+                      "what": f"{len(c['exc'])} exception{'s' if len(c['exc']) > 1 else ''} to clear: {' · '.join(k if c['exc'].count(k) < 2 else f'{k} ({c["exc"].count(k)})' for k in dict.fromkeys(c['exc']))}",
                       "route": f"Manager ({c['mgr'] or 'Leadership'})", "age": rnd.int_between(0, 2),
                       "steps": [["Period closed", "System", 0], ["Clear exceptions", c["mgr"] or "Leadership", None], ["Approve card", c["mgr"] or "Leadership", None]]})
     inbox.sort(key=lambda i: -i["age"])
@@ -2160,6 +2178,9 @@ def check(data: dict, ind: dict) -> None:
         titles = {r["t"] for r in hr["roster"]}
         if any(h not in titles for h, _ in HEADS[ind["id"]].values())                 or any("senior senior" in i["what"].lower() for i in hr["inbox"]):
             raise SystemExit(f"{ind['id']}: a department lacks its head's title, or a senior is made senior again")
+        carded = {c["id"] for c in hr["attendance"]["cards"]}
+        if any(r["t"] in HOURLY_TITLES and r["id"] not in carded for r in hr["roster"]):
+            raise SystemExit(f"{ind['id']}: someone paid by the hour has no time card")
 
     # A company's books are its units' books: where every company has a unit, each company's
     # revenue and cost of revenue are what its own units carry, month by month.
