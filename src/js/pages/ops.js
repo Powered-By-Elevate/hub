@@ -553,6 +553,7 @@ export function units(ctx) {
             .map(x => ({ name: x.r.short || x.r.name, value: x.pos })),
         },
         fmt: v => F.money(v),
+        gap: (d, long) => long ? `Net, ${F.money(d)} ${overTotal >= underTotal ? 'billed ahead of the work' : 'not yet billed'}.` : `net ${F.money(d)}`,
       }),
     });
 

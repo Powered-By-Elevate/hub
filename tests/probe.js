@@ -2140,6 +2140,17 @@ async function main() {
         'document.documentElement.scrollWidth - document.documentElement.clientWidth');
       ok(over <= 1, `${ind}/${p}: no sideways scroll at 390`, String(over));
     }
+    /* Chart text on a phone (2026-12-07): the balance chart read 4px and the month grids 7px at 390,
+       because each was drawn wider than a phone panel and shrunk to fit. */
+    for (const p of ['fin-balance', 'ops-grid']) {
+      await page.evaluate(`window.__hub.go('${p}')`);
+      await page.waitForTimeout(300);
+      const small = await page.evaluate(() => Math.min(99, ...[...document.querySelectorAll('#page svg.chart')]
+        .filter(s => s.getAttribute('preserveAspectRatio') !== 'none' && s.viewBox.baseVal.width && s.getBoundingClientRect().width > 4)
+        .flatMap(s => [...s.querySelectorAll('text')].filter(t => t.textContent.trim())
+          .map(t => parseFloat(getComputedStyle(t).fontSize) * s.getBoundingClientRect().width / s.viewBox.baseVal.width))));
+      ok(small >= 9, `${ind}/${p}: chart text reads at 390`, `${small.toFixed(1)}px`);
+    }
     await page.setViewportSize({ width: 1440, height: 950 });
 
     if (shots) {
