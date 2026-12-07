@@ -2528,3 +2528,20 @@ body.embedded { --fit: 1; }
 .place-app .conn-logo { width: 20px; height: 20px; flex: none; border-radius: 5px; background: #fff; display: grid; place-items: center; overflow: hidden; font-size: 9px; }
 .place-app .conn-logo img, .place-app .conn-logo svg { width: 14px; height: 14px; object-fit: contain; }
 .place-app .place-what { margin-left: auto; font-size: 11px; color: rgba(255, 255, 255, .45); white-space: nowrap; }
+
+/* the request sheet: software Elevate connects with the client */
+.req-how { border: 0; margin: 16px 0 4px; padding: 0; display: grid; gap: 8px; }
+.req-how legend { font-weight: 600; font-size: 13.5px; margin-bottom: 8px; padding: 0; }
+.req-how label { display: flex; gap: 11px; align-items: flex-start; padding: 11px 13px; border: 1px solid var(--rule); border-radius: 10px; cursor: pointer; }
+.req-how label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--tint) 45%, var(--paper)); }
+.req-how input { margin-top: 3px; accent-color: var(--accent); }
+.req-how span { display: grid; gap: 2px; font-size: 14px; }
+.req-how small, .req-field small { color: var(--ink-faint); font-size: 12.5px; font-weight: 400; }
+.req-field { display: grid; gap: 6px; margin-top: 14px; font-size: 13.5px; font-weight: 600; }
+.req-field input, .req-field textarea { font: inherit; font-weight: 400; font-size: 16px; padding: 9px 11px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink); resize: vertical; }
+.req-field input:focus, .req-field textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.req-sheet:has(input[value="email"]:checked) #req-phone-row { display: none; }
+.req-err { margin: 12px 0 0; padding: 9px 12px; border-radius: 9px; background: var(--warn-tint); color: var(--warn); font-size: 13.5px; }
+.req-done { display: flex; gap: 14px; align-items: flex-start; padding: 8px 0 4px; color: var(--ink); }
+.req-done svg { color: var(--good, var(--accent)); flex: none; margin-top: 2px; }
+.req-done p { margin: 0; font-size: 14.5px; line-height: 1.5; }

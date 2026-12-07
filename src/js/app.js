@@ -17,7 +17,7 @@ import { financePages } from './pages/finance.js';
 import { opsPages } from './pages/ops.js';
 import { miscPages } from './pages/misc.js';
 import { hrPages, HR_PAGES, payOf } from './pages/hr.js';
-import { settings as settingsPage, connectSheet, FONT_PAIRS } from './cms.js';
+import { settings as settingsPage, connectSheet, FONT_PAIRS, requestRoute } from './cms.js';
 import * as Chooser from './chooser.js';
 import * as World from './world.js';
 import * as Gate from './gate.js';
@@ -1196,6 +1196,24 @@ async function onClick(ev) {
       break;
     }
     case 'connect-go': app.s.setConnector(arg, true); closeSheet(); render(); break;
+    case 'conn-request': {
+      const c = app.s.connector(arg), to = requestRoute(app.s);
+      const btn = ev.target.closest('button'), err = document.getElementById('req-err');
+      if (!c || !to || !btn || btn.disabled) break;
+      const how = (document.querySelector('input[name="req-how"]:checked') || {}).value || 'email';
+      btn.disabled = true; btn.textContent = 'Sending';
+      fetch(to, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: c.id, name: c.name, how,
+          phone: (document.getElementById('req-phone') || {}).value || '', note: (document.getElementById('req-note') || {}).value || '' }) })
+        .then(r => r.json().catch(() => ({})).then(d => ({ ok: r.ok && d.ok, why: d.why })))
+        .then(d => {
+          if (!d.ok) throw new Error(d.why || 'The request could not be sent. Email hello@elevatemanagedservices.com instead.');
+          document.getElementById('req-body').innerHTML = `<div class="req-done">${icon('check', 22)}<p><b>Request sent.</b><br>Elevate will ${how === 'call' ? 'call you' : 'email you the steps'} to set up ${esc(c.name)}, usually within one business day.</p></div>`;
+          document.getElementById('req-foot').innerHTML = U.btn('Done', { act: 'sheet-close', kind: 'primary' });
+        })
+        .catch(e => { if (err) { err.hidden = false; err.textContent = e.message; } btn.disabled = false; btn.textContent = 'Send request'; });
+      break;
+    }
     case 'disconnect': if (Site.locked(app.s)) break; app.s.setConnector(arg, false); render(); break;
     case 'sheet-close': closeSheet(); break;
     case 'module':

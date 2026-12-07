@@ -295,7 +295,9 @@ function connCard(c, s) {
         : '<span class="conn-on" title="Connected"><i class="dot"></i></span>' + U.btn('Disconnect', { act: 'disconnect', arg: c.id, sm: true }))
     : locked(s) ? ''
       : flow ? `<a class="btn sm primary" href="${esc(flow)}">Connect</a>`
-        : U.btn('Connect', { act: 'connect', arg: c.id, sm: true });
+        /* in a client's own Hub, software the portal cannot connect by itself is a request to Elevate */
+        : s.tenant && requestRoute(s) ? U.btn('Request', { act: 'connect', arg: c.id, sm: true })
+          : U.btn('Connect', { act: 'connect', arg: c.id, sm: true });
   return `<article class="conn" data-on="${on}" title="${esc(tip)}">
     ${connTile(c)}
     <div class="conn-name">${esc(c.name)}</div>
@@ -304,8 +306,46 @@ function connCard(c, s) {
   </article>`;
 }
 
+export function requestRoute(s) {
+  const r = s.tenant && s.tenant.request;
+  return typeof r === 'string' && /^\/[a-z0-9/_-]+$/.test(r) ? r : '';
+}
+
+/* Matt, 2026-12-07: the ones that need a key get "request from Elevate", which emails Elevate, and
+   Elevate walks the client through it by a call or by email. Nothing here asks for the key itself. */
+export function requestSheet(c, s) {
+  const keyed = !/oauth/i.test(String(c.auth || ''));
+  const why = keyed
+    ? `${esc(c.name)} connects with a key from your ${esc(c.name)} account, not a sign-in. Elevate walks you through making one, so you never have to work out what to copy or where it goes.`
+    : `${esc(c.name)} is not a one-click connection yet. Elevate sets it up with you and switches it on.`;
+  return `<div class="sheet req-sheet">
+    <div class="sheet-head">
+      ${connTile(c)}
+      <div style="flex:1"><h3 style="font-size:17px">Request ${esc(c.name)} from Elevate</h3>
+        <div class="muted small">Elevate gets back to you, usually within one business day</div></div>
+      <button class="btn ghost sm" data-act="sheet-close" aria-label="Close">${icon('close', 15)}</button>
+    </div>
+    <div class="sheet-body" id="req-body">
+      <p style="margin-top:0">${why}</p>
+      <fieldset class="req-how"><legend>How would you like the help?</legend>
+        <label><input type="radio" name="req-how" value="call" checked> <span><b>A short call</b><small>About fifteen minutes, done together on screen</small></span></label>
+        <label><input type="radio" name="req-how" value="email"> <span><b>Step by step by email</b><small>Written steps you follow in your own time</small></span></label>
+      </fieldset>
+      <label class="req-field" id="req-phone-row"><span>Best number to call <small>(optional)</small></span><input id="req-phone" type="tel" inputmode="tel" maxlength="40" autocomplete="tel"></label>
+      <label class="req-field"><span>Anything Elevate should know <small>(optional)</small></span><textarea id="req-note" rows="3" maxlength="1000" placeholder="For example, who manages ${esc(c.name)} at your company"></textarea></label>
+      <p class="req-err" id="req-err" hidden></p>
+      <p class="muted small" style="margin:10px 0 0">Read only, like every connection here. Never send a password or key by email: Elevate will show you where it goes.</p>
+    </div>
+    <div class="sheet-foot" id="req-foot">
+      <button class="btn ghost" data-act="sheet-close">Cancel</button>
+      ${U.btn('Send request', { act: 'conn-request', arg: c.id, kind: 'primary', ico: 'arrow' })}
+    </div>
+  </div>`;
+}
+
 /* The sheet a Connect button opens. Real auth route, real scopes, real steps. */
 export function connectSheet(c, s) {
+  if (s.tenant && requestRoute(s)) return requestSheet(c, s);
   const steps = stepsFor(c);
   return `<div class="sheet">
     <div class="sheet-head">
