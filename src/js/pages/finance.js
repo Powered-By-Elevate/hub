@@ -739,7 +739,167 @@ function unitMini(ctx) {
   });
 }
 
+/* ------------------------------------------------------------------ card spend */
+
+/* Matt, 2026-12-07: "go, build the card spend view". What the company cards were used for, read
+   from the card program the client connected (Ramp first). Every figure is a sum of the
+   transactions the source sent: nothing here is in the ledger's own numbers, so it never has to
+   tie to the P&L and never claims to. */
+export function spend(ctx) { return spendView(ctx, ctx.q.data.spend || {}, null); }
+
+/* Matt, 2026-12-07: "a personal view of your own card ... from the executive and financial side,
+   you'll be able to see all cards in a view and your own card in another view". The portal sends
+   only the signed-in person's own charges (tenant `mycard`), so someone who is not allowed the
+   company view never receives anyone else's. A demo has no sign-in and shows one sample holder. */
+export function myCard(ctx) {
+  const all = ctx.q.data.spend || {};
+  const route = ctx.s.tenant && ctx.s.tenant.mycard;
+  if (route) {
+    if (!ctx.mine) return M.page(M.head({ eyebrow: 'Finance', title: 'My card', line: 'Reading your card.' }));
+    if (ctx.mine.none) return M.page(M.head({ eyebrow: 'Finance', title: 'My card',
+      line: esc(ctx.mine.why || 'No card is issued to the address you signed in with.') }));
+    return spendView(ctx, ctx.mine, { name: ctx.mine.who || 'You', note: ctx.mine.note || '' });
+  }
+  const first = (all.tx || [])[0];
+  if (!first) return M.page(M.head({ eyebrow: 'Finance', title: 'My card', line: 'No card program is connected.' }));
+  const who = first.who;
+  return spendView(ctx, { ...all, tx: all.tx.filter(t => t.who === who), cardList: (all.cardList || []).filter(c => c.who === who) },
+    { name: who, note: `A sample cardholder. Signed in, each person sees only their own card.` });
+}
+
+function spendView(ctx, sp, mine) {
+  const { q } = ctx;
+  const title = mine ? 'My card' : 'Card spend';
+  const src = String(sp.source || 'Card program');
+  const tx = (sp.tx || []).filter(t => t && typeof t.d === 'string' && Number.isFinite(t.amt));
+  if (!tx.length) {
+    return M.page(M.head({ eyebrow: 'Finance', title, line: mine ? `${esc(mine.name)} has no card charges yet.` : `${esc(src)} is connected and has sent no card transactions yet.` }));
+  }
+  /* the chart is the twelve months to the month on view; every total follows the period switch */
+  const win = q.window();
+  const end = q.months.indexOf(q.view.month);
+  const months = q.months.slice(Math.max(0, end - 11), end + 1);
+  const cur = months[months.length - 1], prev = months[months.length - 2];
+  const inWin = tx.filter(t => win.includes(t.d.slice(0, 7)));
+  const period = win.length > 1 ? `${F.monthName(win[0], true)} to ${F.monthName(win[win.length - 1], true)}` : F.monthName(win[0], true);
+  if (!inWin.length) {
+    return M.page(M.head({ eyebrow: 'Finance', title, line: `No card charges in ${esc(period)}.`,
+      stamp: sp.through ? `Charges through ${esc(sp.through)}` : '' }));
+  }
+  const tot = rows => rows.reduce((a, t) => a + t.amt, 0);
+  const by = (rows, key) => {
+    const m = new Map();
+    for (const t of rows) { const k = String(t[key] || 'Not set'); m.set(k, (m.get(k) || 0) + t.amt); }
+    return [...m].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+  };
+  const top = (rows, n) => (rows.length > n
+    ? rows.slice(0, n - 1).concat([{ name: `${rows.length - n + 1} others`, value: tot(rows.slice(n - 1).map(r => ({ amt: r.value }))) }])
+    : rows);
+  const perMonth = months.map(m => tot(tx.filter(t => t.d.slice(0, 7) === m)));
+  const all = tot(inWin), curT = perMonth[perMonth.length - 1], prevT = prev ? perMonth[perMonth.length - 2] : 0;
+  const biggest = inWin.reduce((a, t) => (t.amt > a.amt ? t : a), inWin[0]);
+  const people = by(inWin, 'who'), depts = by(inWin, 'dept'), cats = by(inWin, 'cat'), shops = by(inWin, 'merchant');
+  const noReceipt = inWin.filter(t => t.receipt === false);
+  const span = `${F.monthName(months[0], true)} to ${F.monthName(cur, true)}`;
+  const share = (v) => (all ? `${F.num(v / all * 100, 0)}% of the total` : '');
+
+  const byMonth = M.section({
+    title: mine ? 'What your card spent, month by month' : 'What the cards spent, month by month', src, note: `${esc(span)}.`,
+    body: C.bars({ values: perMonth, labels: months.map(mN), fmt: v => F.money(v), height: 220, name: 'Card spend', negativeOk: false }),
+    aside: M.facts([
+      { k: F.monthName(cur, true), v: F.money(curT), hl: true, sub: `${F.num(tx.filter(t => t.d.slice(0, 7) === cur).length)} charges` },
+      prev ? { k: F.monthName(prev, true), v: F.money(prevT) } : null,
+      { k: 'A typical month', v: F.money(tot(tx.filter(t => months.includes(t.d.slice(0, 7)))) / months.length), sub: `over ${F.monthsWord(months.length)}` },
+      { k: 'Largest charge', v: F.money(biggest.amt), sub: `${esc(biggest.merchant || '')}, ${esc(biggest.who || '')}` },
+    ]),
+  });
+  const who = M.section({
+    title: 'Who spent it', src, note: `By the person the card belongs to, ${esc(period)}.`,
+    body: C.hbars({ rows: top(people, 8), fmt: v => F.money(v), stacked: true }),
+    aside: M.facts([
+      { k: 'People with charges', v: F.num(people.length), hl: true },
+      { k: esc(people[0].name), v: F.money(people[0].value), sub: share(people[0].value) },
+      sp.cards ? { k: 'Cards in use', v: F.num(sp.cards.active), sub: `of ${F.num(sp.cards.total)} issued` } : null,
+    ]),
+  });
+  const where = M.section({
+    title: 'What it was spent on', src, note: 'By the category the card network gives each charge.',
+    body: C.hbars({ rows: top(cats, 8), fmt: v => F.money(v), stacked: true }),
+    aside: M.facts(shops.slice(0, 4).map((r, i) => ({ k: esc(r.name), v: F.money(r.value), hl: !i, sub: i ? '' : 'the largest merchant' }))),
+  });
+  const dept = depts.length > 1 ? M.section({
+    title: 'By department', src,
+    body: C.hbars({ rows: top(depts, 8), fmt: v => F.money(v), stacked: true }),
+    aside: M.facts([
+      { k: esc(depts[0].name), v: F.money(depts[0].value), hl: true, sub: share(depts[0].value) },
+      { k: 'Missing a receipt', v: F.num(noReceipt.length), sub: noReceipt.length ? `${F.money(tot(noReceipt))} of charges` : 'every charge has one' },
+    ]),
+  }) : '';
+  /* Travel is read off the charges themselves: an airline, a hotel, a ride. Nobody files a trip. */
+  const kindOf = t => {
+    const x = `${t.cat || ''} ${t.merchant || ''}`.toLowerCase();
+    if (/airline|air lines|airways|delta|southwest|jetblue/.test(x)) return 'Flights';
+    if (/hotel|lodging|marriott|hilton|hyatt|airbnb|motel|\binn\b/.test(x)) return 'Hotels';
+    if (/taxi|rideshare|uber|lyft|car rental|hertz|avis|enterprise rent|parking|amtrak|rail/.test(x)) return 'Ground';
+    return '';
+  };
+  const trips = inWin.map(t => ({ ...t, kind: kindOf(t) })).filter(t => t.kind).sort((a, b) => (a.d < b.d ? 1 : -1));
+  const kinds = by(trips, 'kind'), travellers = by(trips, 'who');
+  const travel = trips.length ? M.section({
+    title: 'Travel', src, note: `Flights, hotels and ground transport on the cards, ${esc(period)}.`,
+    body: U.table({
+      cols: [{ name: 'Date', w: '104px' }, { name: 'Kind', w: '86px' }, { name: 'Merchant' }, { name: 'Traveller' },
+        { name: 'Where charged', wide: true }, { name: 'Amount', n: true }],
+      rows: trips.slice(0, 30).map(t => ({ cells: [esc(t.d), esc(t.kind), esc(t.merchant || ''), esc(t.who || ''), esc(t.place || ''), F.money(t.amt, { dp: 2, compact: false })] })),
+      maxHeight: '340px',
+    }),
+    aside: M.facts([
+      { k: 'Travel on the cards', v: F.money(tot(trips)), hl: true, sub: share(tot(trips)) },
+      ...kinds.map(r => ({ k: esc(r.name), v: F.money(r.value) })),
+      { k: 'People who travelled', v: F.num(travellers.length), sub: travellers.length ? `most: ${esc(travellers[0].name)}` : '' },
+    ]),
+  }) : '';
+  /* every card, with what it did in the period: an issued card nobody uses is a finding too */
+  const used = new Map();
+  for (const t of inWin) { const k = String(t.card || ''); if (k) used.set(k, { n: (used.get(k) || { n: 0 }).n + 1, v: (used.get(k) || { v: 0 }).v + t.amt }); }
+  const deck = (sp.cardList || []).map(c => ({ ...c, ...(used.get(String(c.last4 || '')) || { n: 0, v: 0 }) })).sort((a, b) => b.v - a.v);
+  const idle = deck.filter(c => !c.n).length;
+  const cardsSec = deck.length ? M.section({
+    title: mine ? 'Your cards' : 'The cards', src, note: `Each card and what it did, ${esc(period)}.`,
+    body: U.table({
+      cols: [{ name: 'Card' }, { name: 'Holder' }, { name: 'Kind', wide: true }, { name: 'Limit', n: true, wide: true }, { name: 'Charges', n: true }, { name: 'Spent', n: true }],
+      rows: deck.slice(0, 15).map(c => ({ cells: [`${esc(c.name || 'Card')} <span class="cm-dim">${esc(c.last4 ? '·· ' + c.last4 : '')}</span>`, esc(c.who || ''),
+        c.physical ? 'Physical' : 'Virtual', Number.isFinite(c.limit) ? F.money(c.limit) : 'None set', F.num(c.n), F.money(c.v)] })),
+      maxHeight: '380px',
+    }),
+    aside: M.facts([
+      { k: 'Cards issued', v: F.num(deck.length), hl: true },
+      { k: 'Used in the period', v: F.num(deck.length - idle) },
+      { k: 'Not used', v: F.num(idle), sub: idle ? 'worth a look: close or keep' : '' },
+      { k: 'With no limit set', v: F.num(deck.filter(c => !Number.isFinite(c.limit)).length) },
+    ]),
+  }) : '';
+  const recent = inWin.slice().sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 40);
+  const list = M.section({
+    title: 'The latest charges', src, note: `The ${F.num(recent.length)} most recent.`,
+    body: U.table({
+      cols: [{ name: 'Date', w: '104px' }, { name: 'Merchant' }, { name: 'Person' }, { name: 'Department', wide: true },
+        { name: 'Category', wide: true }, { name: 'Amount', n: true }],
+      rows: recent.map(t => ({ cells: [esc(t.d), esc(t.merchant || ''), esc(t.who || ''), esc(t.dept || ''), esc(t.cat || ''), F.money(t.amt, { dp: 2, compact: false })] })),
+      maxHeight: '420px',
+    }),
+  });
+  const caveat = (mine ? mine.note : sp.note) || '';
+  return M.page(M.head({ eyebrow: 'Finance', title,
+    line: (mine ? `${esc(mine.name)}: <b>${F.money(all)}</b> on your card in ${esc(period)}, across <b>${F.num(inWin.length)}</b> charges.`
+      : `<b>${F.money(all)}</b> on the cards in ${esc(period)}, across <b>${F.num(inWin.length)}</b> charges.`)
+      + (caveat ? ` <span class="cm-caveat">${esc(caveat)}</span>` : ''),
+    stamp: sp.through ? `Charges through ${esc(sp.through)}` : '' })
+    + byMonth + (mine ? '' : who) + where + travel + (mine ? '' : dept) + cardsSec + list);
+}
+
 export const financePages = {
   'fin-dash': dash, 'fin-pl': pl, 'fin-margin': margin, 'fin-budget': budget,
   'fin-cash': cash, 'fin-balance': balance, 'fin-statements': statements, 'fin-close': close,
+  'fin-spend': spend, 'fin-mycard': myCard,
 };

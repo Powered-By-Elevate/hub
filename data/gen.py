@@ -687,6 +687,7 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         "pipeline": build_pipeline(ind, rnd, months, trailing12, new_arr(unit_facts, months[-12:])),
         "docs": build_docs(ind, rnd, units),
     }
+    data["spend"] = build_spend(ind, data["people"], months)
     if ind.get("pipelineDeals"):
         # A trade's own number of deals (2026-12-07). Drawn again from a stream of its own, so the
         # shared one has made exactly the draws it made before and nothing after it moves.
@@ -2060,6 +2061,39 @@ def sample_docs(rnd: Rand, place: str, disc: str, updated: str, k: int) -> list[
         })
     out.sort(key=lambda r: r["when"], reverse=True)
     return out
+
+
+SPEND_SHOPS = [("Amazon Business", "Office supplies"), ("Delta Air Lines", "Travel"), ("Marriott", "Travel"),
+               ("Uber", "Travel"), ("Home Depot", "Materials & supplies"), ("Shell", "Fuel"), ("Microsoft", "Software"),
+               ("Adobe", "Software"), ("Zoom", "Software"), ("FedEx", "Shipping"), ("UPS", "Shipping"),
+               ("Staples", "Office supplies"), ("Panera Bread", "Meals"), ("Chick-fil-A", "Meals"),
+               ("Verizon", "Phone & internet"), ("LinkedIn", "Recruiting"), ("Google Ads", "Advertising")]
+SPEND_PLACES = ["Atlanta, GA", "Charlotte, NC", "Nashville, TN", "Dallas, TX", "Chicago, IL", "Denver, CO", "Online"]
+SPEND_SIZE = {"Travel": 620, "Software": 340, "Materials & supplies": 480, "Advertising": 900, "Recruiting": 450,
+              "Office supplies": 140, "Fuel": 70, "Shipping": 60, "Meals": 45, "Phone & internet": 210}
+
+
+def build_spend(ind: dict, people: dict, months: list[str]) -> dict:
+    """A sample card program (the Card spend page). A stream of its own, so the ledger's draws
+    are exactly what they were. It is not in the ledger and is never tied to it."""
+    rnd = Rand(seed_of(ind["id"] + "-spend"))
+    depts = [d["name"] for d in people.get("departments", [])][:6] or ["Operations"]
+    holders = [(nm, depts[i % len(depts)], f"{4000 + rnd.int_between(0, 5999)}") for i, nm in enumerate(people_pool(rnd, 9))]
+    tx = []
+    for m in months[-12:]:
+        for _ in range(rnd.int_between(14, 22)):
+            shop, cat = rnd.pick(SPEND_SHOPS)
+            who, dept, card = rnd.pick(holders)
+            tx.append({"d": f"{m}-{rnd.int_between(1, 28):02d}", "amt": round(rnd.around(SPEND_SIZE[cat], 0.7), 2),
+                       "merchant": shop, "cat": cat, "who": who, "dept": dept, "card": card,
+                       "place": rnd.pick(SPEND_PLACES), "receipt": rnd.next() > 0.08})
+    tx.sort(key=lambda r: r["d"])
+    deck = [{"name": "Physical Card" if i % 3 else "Travel card", "who": nm, "last4": card, "physical": bool(i % 3),
+             "limit": [2500, 5000, None, 10000][i % 4]} for i, (nm, _, card) in enumerate(holders)]
+    deck += [{"name": "Virtual card", "who": holders[i][0], "last4": f"{1000 + rnd.int_between(0, 2999)}", "physical": False,
+              "limit": 1000} for i in range(3)]
+    return {"source": "Ramp", "through": tx[-1]["d"], "cards": {"active": len(holders), "total": len(deck)},
+            "cardList": deck, "tx": tx}
 
 
 def build_docs(ind: dict, rnd: Rand, units: list[dict]) -> dict:

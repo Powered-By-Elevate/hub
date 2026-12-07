@@ -70,6 +70,20 @@
       "rank": 85,
       "icon": "scale"
     },
+    "fin-spend": {
+      "tabOf": "fin-cash",
+      "module": "finance",
+      "name": "Card spend",
+      "rank": 45,
+      "icon": "wallet"
+    },
+    "fin-mycard": {
+      "tabOf": "fin-cash",
+      "module": "finance",
+      "name": "My card",
+      "rank": 20,
+      "icon": "wallet"
+    },
     "fin-statements": {
       "module": "finance",
       "name": "Statements & packs",

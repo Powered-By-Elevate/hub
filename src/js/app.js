@@ -66,6 +66,7 @@ async function boot() {
   try { app.subtab = sessionStorage.getItem('hub.subtab') || app.subtab; } catch (err) { /* blocked store */ }
   liveConnections();
   whoAmI();
+  myCard();
   /* `#/demo/<industry>` opens that industry's demo on its Start here page, so
      a website can link straight to one company (elevatemanagedservices.com's
      industry chips do). It counts as a choice, so the front door stays shut. */
@@ -340,7 +341,7 @@ function render() {
 
   const ctx = { q, s, cfg: app.cfg, arg: app.arg, subtab: app.subtab, go,
     strip: stripIds(), docsAt: app.docsAt, docsBy: app.docsBy, tasks: taskState(),
-    detailFrom: app.detailFrom };
+    detailFrom: app.detailFrom, mine: app.mine };
   const host = document.getElementById('page');
   let html = '';
   try {
@@ -372,6 +373,7 @@ function render() {
    documents stay empty until a source supplies them. */
 const NEEDS = {
   'fin-budget': ['budget', 'a budget', 'finance'],
+  'fin-spend': ['spend', 'card transactions', 'finance'],
   ...Object.fromEntries(HR_PAGES.map(id => [id, ['people', 'employee records', 'people']])),
   'pipeline-home': ['pipeline', 'the pipeline', 'crm'],
   'docs-home': ['docs', 'documents', 'docs'],
@@ -390,6 +392,11 @@ const SOURCE_CATS = { start: ['finance', 'systems'], finance: ['finance'], ops: 
 
 function sourceLine(page) {
   const mod = (app.cfg.product.pages[page] || {}).module;
+  /* card spend is read from the card program, never the ledger the rest of Finance reads */
+  if (page === 'fin-spend' || page === 'fin-mycard') {
+    const from = app.q.data.spend && app.q.data.spend.source;
+    return from ? `Read from ${esc(String(from))}. Nothing on this page is typed in.` : '';
+  }
   if (mod === 'people') {
     const on = app.s.connectedIn('people').map(k => k.name);
     return on.length ? `From ${esc(on.join(' · '))}, read only.` : '';
@@ -861,6 +868,16 @@ function connectRoutes() {
    Hub served behind the portal asks the portal who signed in, greets them by name and shows the
    address they signed in with beside Sign out. The portal's answer is the only source: nothing
    typed in Settings can make the Hub call you someone else. */
+/* the signed-in person's own card, sent by the portal for that person alone */
+function myCard() {
+  const at = app.s && app.s.tenant && app.s.tenant.mycard;
+  if (typeof at !== 'string' || !/^\/[a-z0-9/_-]+$/.test(at)) return;
+  fetch(at, { cache: 'no-store', credentials: 'same-origin' })
+    .then(x => (x.ok ? x.json() : { none: true, why: 'Your card could not be read just now.' }))
+    .then(d => { app.mine = d && typeof d === 'object' ? d : { none: true }; if (app.page === 'fin-mycard') render(); })
+    .catch(() => { app.mine = { none: true, why: 'Your card could not be read just now.' }; if (app.page === 'fin-mycard') render(); });
+}
+
 function whoAmI() {
   const me = app.s && app.s.tenant && app.s.tenant.me;
   if (typeof me !== 'string' || !/^\/[a-z0-9/_-]+$/.test(me)) return;
