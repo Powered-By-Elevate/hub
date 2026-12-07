@@ -143,6 +143,20 @@ export class Settings {
   on(fn) { this.listeners.push(fn); return this; }
   emit() { for (const fn of this.listeners) fn(this.data); }
 
+  /* what the next load paints with before it has read anything (boot.js, the portal's door) */
+  keepPaint(root, p, tab) {
+    try {
+      /* the page's real ground, which a look's stylesheet may set: read it with the boot hold
+         lifted for this one reading (no frame is painted in between) */
+      const held = root.hasAttribute('data-boot');
+      if (held) root.removeAttribute('data-boot');
+      const bg = getComputedStyle(document.body).backgroundColor;
+      if (held) root.setAttribute('data-boot', '');
+      localStorage.setItem('hub.paint', JSON.stringify({ bg, ring: p.accent, title: document.title,
+        icon: tab && tab.href.length < 60000 ? tab.href : '' }));
+    } catch (err) { /* blocked store: the next load paints the house grey */ }
+  }
+
   /* --------------------------------------------------------------- apply */
 
   /* `brand` is only ever passed by the Elevate console, which wears the house
@@ -211,11 +225,12 @@ export class Settings {
           x.fillStyle = '#fff'; x.beginPath(); x.roundRect(0, 0, 64, 64, 13); x.fill();
           const k = Math.min(52 / im.width, 52 / im.height);
           x.drawImage(im, (64 - im.width * k) / 2, (64 - im.height * k) / 2, im.width * k, im.height * k);
-          try { tab.href = c.toDataURL('image/png'); } catch (e) { /* a logo from another host: keep the monogram */ }
+          try { tab.href = c.toDataURL('image/png'); this.keepPaint(root, p, tab); } catch (e) { /* a logo from another host: keep the monogram */ }
         };
         im.src = logo;
       }
     }
+    this.keepPaint(root, p, tab);
     this.fonts(brand.type.google);
     return this;
   }

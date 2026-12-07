@@ -20,10 +20,10 @@
        load shows a plain ring after a beat, never the wrong skin. The shell is let go
        early only if the script itself fails, so an error is never a blank page. -->
   <style>
-    html[data-boot] body { background: #f5f7f9; }
+    html[data-boot] body { background: var(--boot-bg, #f5f7f9); }
     html[data-boot] #shell, html[data-boot] #deco { visibility: hidden; }
     html[data-boot] body::before { content: ""; position: fixed; left: 50%; top: 42%; width: 26px; height: 26px; margin: -13px;
-      border-radius: 50%; border: 2.5px solid #d5dbe1; border-top-color: #8a96a3; opacity: 0;
+      border-radius: 50%; border: 2.5px solid #d5dbe1; border-top-color: var(--boot-ring, #8a96a3); opacity: 0;
       animation: boot-spin .8s linear infinite, boot-in .3s ease .5s forwards; }
     @keyframes boot-spin { to { transform: rotate(360deg); } }
     @keyframes boot-in { to { opacity: 1; } }
