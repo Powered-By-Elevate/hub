@@ -2508,3 +2508,7 @@ body.embedded { --fit: 1; }
 
 .conn-flash { margin: 10px 0 0; padding: 9px 12px; border-radius: 9px; background: var(--warn-tint); color: var(--warn); font-size: 13.5px; }
 .conn a.btn { text-decoration: none; }
+
+/* a vendor's own mark sits on a white tile in its own colour */
+.conn-logo.has-mark { background: #fff; border: 1px solid var(--rule); }
+.conn-logo.has-mark svg { width: 62%; height: 62%; display: block; }
