@@ -768,74 +768,181 @@ export function myCard(ctx) {
 }
 
 function spendView(ctx, sp, mine) {
+  /* Matt, 2026-12-07: "the ramp pages need a redesign. you need to really dive deep into what is
+     the best way to display that data". The first cut was five bar charts in a row, and one large
+     charge flattened every one of them. Card data answers four questions, in this order: how much
+     and is it moving, what needs someone to act, where it goes and who spends it, and what comes
+     back every month. Each gets the form that fits it: a sentence and four figures, a list of
+     things to do, one ranked chart beside a short list, and tables for people and repeats. A
+     person's own view opens on what is waiting on them. */
   const { q } = ctx;
   const title = mine ? 'My card' : 'Card spend';
   const src = String(sp.source || 'Card program');
+  const eyebrow = `Connected software · ${src}`;
   const tx = (sp.tx || []).filter(t => t && typeof t.d === 'string' && Number.isFinite(t.amt));
   if (!tx.length) {
-    return M.page(M.head({ eyebrow: `Connected software · ${String(sp.source || 'Cards')}`, title, line: mine ? `${esc(mine.name)} has no card charges yet.` : `${esc(src)} is connected and has sent no card transactions yet.` }));
+    return M.page(M.head({ eyebrow, title, line: mine ? `${esc(mine.name)} has no card charges yet.` : `${esc(src)} is connected and has sent no card transactions yet.` }));
   }
-  /* the chart is the twelve months to the month on view; every total follows the period switch */
-  const win = q.window();
-  const end = q.months.indexOf(q.view.month);
-  const months = q.months.slice(Math.max(0, end - 11), end + 1);
-  const cur = months[months.length - 1], prev = months[months.length - 2];
-  const inWin = tx.filter(t => win.includes(t.d.slice(0, 7)));
-  const period = win.length > 1 ? `${F.monthName(win[0], true)} to ${F.monthName(win[win.length - 1], true)}` : F.monthName(win[0], true);
-  if (!inWin.length) {
-    return M.page(M.head({ eyebrow: `Connected software · ${String(sp.source || 'Cards')}`, title, line: `No card charges in ${esc(period)}.`,
-      stamp: sp.through ? `Charges through ${esc(sp.through)}` : '' }));
-  }
+  const exact = v => F.money(v, { dp: 2, compact: false });
   const tot = rows => rows.reduce((a, t) => a + t.amt, 0);
+  const mOf = t => t.d.slice(0, 7);
+  const median = xs => { const s = xs.slice().sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0; };
   const by = (rows, key) => {
     const m = new Map();
-    for (const t of rows) { const k = String(t[key] || 'Not set'); m.set(k, (m.get(k) || 0) + t.amt); }
-    return [...m].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+    for (const t of rows) { const k = String(t[key] || 'Not set'); const o = m.get(k) || { name: k, value: 0, n: 0 }; o.value += t.amt; o.n += 1; m.set(k, o); }
+    return [...m.values()].sort((a, b) => b.value - a.value);
   };
   const top = (rows, n) => (rows.length > n
-    ? rows.slice(0, n - 1).concat([{ name: `${rows.length - n + 1} others`, value: tot(rows.slice(n - 1).map(r => ({ amt: r.value }))) }])
-    : rows);
-  const perMonth = months.map(m => tot(tx.filter(t => t.d.slice(0, 7) === m)));
-  const all = tot(inWin), curT = perMonth[perMonth.length - 1], prevT = prev ? perMonth[perMonth.length - 2] : 0;
-  const biggest = inWin.reduce((a, t) => (t.amt > a.amt ? t : a), inWin[0]);
-  const people = by(inWin, 'who'), depts = by(inWin, 'dept'), cats = by(inWin, 'cat'), shops = by(inWin, 'merchant');
-  const noReceipt = inWin.filter(t => t.receipt === false);
-  const span = `${F.monthName(months[0], true)} to ${F.monthName(cur, true)}`;
-  const share = (v) => (all ? `${F.num(v / all * 100, 0)}% of the total` : '');
+    ? rows.slice(0, n - 1).concat([{ name: `${rows.length - n + 1} others`, value: rows.slice(n - 1).reduce((a, r) => a + r.value, 0) }]) : rows);
 
+  /* the chart and the repeats read the twelve months to the month on view; every total follows the switch */
+  const win = q.window(), prior = q.priorWindow();
+  const end = q.months.indexOf(q.view.month);
+  const months = q.months.slice(Math.max(0, end - 11), end + 1);
+  const year = tx.filter(t => months.includes(mOf(t)));
+  const inWin = tx.filter(t => win.includes(mOf(t)));
+  const period = win.length > 1 ? `${F.monthName(win[0], true)} to ${F.monthName(win[win.length - 1], true)}` : F.monthName(win[0], true);
+  const stamp = sp.through ? `Charges through ${esc(sp.through)}` : '';
+  const caveat = (mine ? mine.note : sp.note) || '';
+  if (!inWin.length) {
+    return M.page(M.head({ eyebrow, title, line: `No card charges in ${esc(period)}.` + (caveat ? ` <span class="cm-caveat">${esc(caveat)}</span>` : ''), stamp }));
+  }
+  const all = tot(inWin), before = tot(tx.filter(t => prior.includes(mOf(t))));
+  const typical = median(inWin.map(t => t.amt));
+  const biggest = inWin.reduce((a, t) => (t.amt > a.amt ? t : a), inWin[0]);
+  const perMonth = months.map(m => tot(year.filter(t => mOf(t) === m)));
+  const people = by(inWin, 'who'), depts = by(inWin, 'dept'), cats = by(inWin, 'cat'), shops = by(inWin, 'merchant');
+  const noReceipt = inWin.filter(t => t.receipt === false).sort((a, b) => b.amt - a.amt);
+  const share = v => (all ? v / all * 100 : 0);
+
+  /* ---- the sentence and the four figures ---- */
+  const move = before > 0 ? (all - before) / before * 100 : null;
+  const lone = share(biggest.amt) >= 40 && inWin.length > 1;
+  const line = (mine ? `${esc(mine.name)}: <b>${F.money(all)}</b> on your card in ${esc(period)}, across <b>${F.num(inWin.length)}</b> ${inWin.length === 1 ? 'charge' : 'charges'}`
+    : `<b>${F.money(all)}</b> on the cards in ${esc(period)}, across <b>${F.num(inWin.length)}</b> ${inWin.length === 1 ? 'charge' : 'charges'}`)
+    + (!Number.isFinite(move) ? '.' : move > 100 ? `, <b>${F.num(all / before, 1)} times</b> the period before.`
+      : `, ${move >= 0 ? 'up' : 'down'} <b>${F.num(Math.abs(move), 0)}%</b> on the period before.`)
+    + (lone ? ` One charge, <b>${esc(biggest.merchant || 'unnamed')}</b> at ${F.money(biggest.amt)}, is ${F.num(share(biggest.amt), 0)}% of it.` : '')
+    + (caveat ? ` <span class="cm-caveat">${esc(caveat)}</span>` : '');
+  const figs = M.figures([
+    { label: mine ? 'On your card' : 'On the cards', value: F.money(all), sub: esc(period), spark: perMonth },
+    { label: 'Charges', value: F.num(inWin.length), sub: `a typical one is <b>${exact(typical)}</b>` },
+    mine ? { label: 'Largest charge', value: F.money(biggest.amt), sub: `${esc(biggest.merchant || '')}, ${esc(biggest.d)}` }
+      : { label: 'People spending', value: F.num(people.length), sub: people[0] ? `${esc(people[0].name)} is <b>${F.num(share(people[0].value), 0)}%</b> of it` : '' },
+    { label: mine ? 'Waiting on you' : 'Missing a receipt', value: F.num(noReceipt.length),
+      sub: noReceipt.length ? `<b>${F.money(tot(noReceipt))}</b> of charges` : 'every charge has one' },
+  ]);
+
+  /* ---- what needs someone ---- */
+  const big = inWin.filter(t => t.amt >= Math.max(typical * 5, 500)).sort((a, b) => b.amt - a.amt).slice(0, 3);
+  const dupes = [];
+  const sorted = inWin.slice().sort((a, b) => (a.d < b.d ? -1 : 1));
+  for (let i = 1; i < sorted.length; i++) {
+    const a = sorted[i - 1], b = sorted[i];
+    if (a.merchant && a.merchant === b.merchant && a.who === b.who && Math.abs(a.amt - b.amt) < 0.005
+      && (Date.parse(b.d) - Date.parse(a.d)) <= 2 * 864e5) dupes.push(b);
+  }
+  const usedCards = new Map();
+  for (const t of year) { const k = String(t.card || ''); if (k) { const o = usedCards.get(k) || { n: 0, v: 0 }; o.n += 1; o.v += t.amt; usedCards.set(k, o); } }
+  const deck = (sp.cardList || []).map(c => ({ ...c, ...(usedCards.get(String(c.last4 || '')) || { n: 0, v: 0 }) })).sort((a, b) => b.v - a.v);
+  const idle = deck.filter(c => !c.n), open = deck.filter(c => !Number.isFinite(c.limit));
+  const task = (tag, kind, name, why) => `<div class="cm-task is-still">${U.statusTag(tag, kind)}<span class="t"><b>${name}</b><span>${why}</span></span></div>`;
+  const tasks = []
+    .concat(big.map(t => task('Large', 'warn', `${esc(t.merchant || 'Unnamed merchant')}, ${F.money(t.amt)}`,
+      `${esc(t.who || '')} on ${esc(t.d)}. ${typical ? `${F.num(t.amt / typical, 0)} times a typical charge.` : ''}`)))
+    .concat(dupes.slice(0, 3).map(t => task('Possible repeat', 'warn', `${esc(t.merchant)}, ${exact(t.amt)} twice`,
+      `${esc(t.who || '')}, the same amount at the same merchant within two days, the second on ${esc(t.d)}.`)))
+    .concat(noReceipt.length ? [task('Receipts', 'warn', `${F.num(noReceipt.length)} ${noReceipt.length === 1 ? 'charge has' : 'charges have'} no receipt`,
+      `${F.money(tot(noReceipt))} in ${esc(period)}. The largest: ${noReceipt.slice(0, 3).map(t => `${esc(t.merchant || '')} ${F.money(t.amt)}`).join(', ')}.`)] : [])
+    .concat(!mine && idle.length >= 3 ? [task('Cards', '', `${F.num(idle.length)} of ${F.num(deck.length)} cards had no charge in twelve months`,
+      'An issued card nobody uses is still a card that can be charged. Close them or keep them on purpose.')] : [])
+    .concat(!mine && open.length ? [task('Limits', '', `${F.num(open.length)} ${open.length === 1 ? 'card has' : 'cards have'} no limit set`,
+      'A limit is the cheapest control a card has.')] : []);
+  const look = M.section({
+    title: mine ? 'Waiting on you' : 'Worth a look', src,
+    note: tasks.length ? `${F.countWord(tasks.length, true)} ${tasks.length === 1 ? 'thing' : 'things'}, read off the charges themselves.` : '',
+    body: tasks.length ? `<div class="cm-tasks">${tasks.join('')}</div>`
+      : `<p class="cm-quiet">${mine ? 'Nothing is waiting on you. Every charge has its receipt.' : 'Nothing stands out. Every charge has a receipt and no charge is out of pattern.'}</p>`,
+    fold: noReceipt.length > 3 ? U.table({
+      cols: [{ name: 'Date', w: '104px' }, { name: 'Merchant' }, { name: 'Person', wide: true }, { name: 'Amount', n: true }],
+      rows: noReceipt.slice(0, 60).map(t => ({ cells: [esc(t.d), esc(t.merchant || ''), esc(t.who || ''), exact(t.amt)] })), maxHeight: '320px' }) : '',
+    foldLabel: 'Every charge with no receipt',
+  });
+
+  /* ---- the months, split by what it was spent on ---- */
+  /* One charge far out of pattern makes every other month a flat line. It is named, taken out
+     of the picture and left in every total, so the chart shows the pattern and the words carry the size. */
+  const yearTypical = median(year.map(t => t.amt));
+  const usual = median(months.map(m => tot(year.filter(t => mOf(t) === m))).filter(v => v > 0));
+  const apart = year.filter(t => t.amt >= Math.max(yearTypical * 5, 500) && usual > 0 && t.amt > usual * 3).sort((a, b) => b.amt - a.amt);
+  const shown = year.filter(t => !apart.includes(t));
+  const catKeys = by(shown, 'cat').slice(0, 4).map(c => c.name);
+  const stackRows = months.map(m => {
+    const r = {}; let rest = 0;
+    for (const t of shown) if (mOf(t) === m) { const i = catKeys.indexOf(String(t.cat || 'Not set')); if (i < 0) rest += t.amt; else r['c' + i] = (r['c' + i] || 0) + t.amt; }
+    r.rest = rest; return r;
+  });
+  const names = Object.fromEntries(catKeys.map((n, i) => ['c' + i, n]).concat([['rest', 'Everything else']]));
+  const quiet = median(perMonth.filter(v => v > 0));
+  const peakI = perMonth.indexOf(Math.max(...perMonth));
+  const spike = quiet > 0 && perMonth[peakI] > quiet * 4;
   const byMonth = M.section({
-    title: mine ? 'What your card spent, month by month' : 'What the cards spent, month by month', src, note: `${esc(span)}.`,
-    body: C.bars({ values: perMonth, labels: months.map(mN), fmt: v => F.money(v), height: 220, name: 'Card spend', negativeOk: false }),
+    title: mine ? 'Your card, month by month' : 'Month by month', src,
+    note: `${esc(F.monthName(months[0], true))} to ${esc(F.monthName(months[months.length - 1], true))}, coloured by what it was spent on.`
+      + (apart.length ? ` Left out of the picture so the months can be read, and counted in every figure: ${apart.slice(0, 3).map(t => `<b>${esc(t.merchant || 'a charge')} ${F.money(t.amt)}</b> in ${esc(F.monthName(mOf(t), true))}`).join(', ')}.`
+        : spike ? ` ${esc(F.monthName(months[peakI], true))} stands far above the rest: ${F.money(perMonth[peakI])} against a usual ${F.money(quiet)}.` : ''),
+    body: C.stack({ rows: stackRows, keys: catKeys.map((_, i) => 'c' + i).concat(['rest']), names, labels: months.map(mN), fmt: v => F.money(v), height: 230 }),
     aside: M.facts([
-      { k: F.monthName(cur, true), v: F.money(curT), hl: true, sub: `${F.num(tx.filter(t => t.d.slice(0, 7) === cur).length)} charges` },
-      prev ? { k: F.monthName(prev, true), v: F.money(prevT) } : null,
-      { k: 'A typical month', v: F.money(tot(tx.filter(t => months.includes(t.d.slice(0, 7)))) / months.length), sub: `over ${F.monthsWord(months.length)}` },
-      { k: 'Largest charge', v: F.money(biggest.amt), sub: `${esc(biggest.merchant || '')}, ${esc(biggest.who || '')}` },
+      { k: F.monthName(months[months.length - 1], true), v: F.money(perMonth[perMonth.length - 1]), hl: true },
+      months.length > 1 ? { k: F.monthName(months[months.length - 2], true), v: F.money(perMonth[perMonth.length - 2]) } : null,
+      { k: 'A usual month', v: F.money(quiet), sub: 'the middle month, so one large charge does not move it' },
+      { k: 'The heaviest month', v: F.money(perMonth[peakI]), sub: esc(F.monthName(months[peakI], true)) },
     ]),
   });
-  const who = M.section({
-    title: 'Who spent it', src, note: `By the person the card belongs to, ${esc(period)}.`,
-    body: C.hbars({ rows: top(people, 8), fmt: v => F.money(v), stacked: true }),
-    aside: M.facts([
-      { k: 'People with charges', v: F.num(people.length), hl: true },
-      { k: esc(people[0].name), v: F.money(people[0].value), sub: share(people[0].value) },
-      sp.cards ? { k: 'Cards in use', v: F.num(sp.cards.active), sub: `of ${F.num(sp.cards.total)} issued` } : null,
-    ]),
-  });
+
+  /* ---- where it goes: categories ranked, merchants beside them ---- */
   const where = M.section({
-    title: 'What it was spent on', src, note: 'By the category the card network gives each charge.',
-    body: C.hbars({ rows: top(cats, 8), fmt: v => F.money(v), stacked: true }),
-    aside: M.facts(shops.slice(0, 4).map((r, i) => ({ k: esc(r.name), v: F.money(r.value), hl: !i, sub: i ? '' : 'the largest merchant' }))),
+    title: 'Where it goes', src, note: `By the category the card network gives each charge, ${esc(period)}. The merchants are beside it.`,
+    body: C.hbars({ rows: top(cats, 7), fmt: v => F.money(v), stacked: true }),
+    aside: `<div class="cm-sidehead">Merchants</div>` + M.list(shops.slice(0, 7).map(r => [`${esc(r.name)} <span class="cm-dim">${F.num(r.n)}</span>`, F.money(r.value)])),
   });
-  const dept = depts.length > 1 ? M.section({
-    title: 'By department', src,
-    body: C.hbars({ rows: top(depts, 8), fmt: v => F.money(v), stacked: true }),
+
+  /* ---- who: a table, because a person has more than one number ---- */
+  const missBy = new Map(); for (const t of noReceipt) missBy.set(t.who, (missBy.get(t.who) || 0) + 1);
+  const deptOf = new Map(); for (const t of inWin) if (!deptOf.has(t.who)) deptOf.set(t.who, t.dept || '');
+  const who = mine || people.length < 2 ? '' : M.section({
+    title: 'Who spends it', src, note: `Each person with a charge in ${esc(period)}.`,
+    body: U.table({
+      cols: [{ name: 'Person' }, { name: 'Department', wide: true }, { name: 'Charges', n: true }, { name: 'Spent', n: true }, { name: 'Share', w: '22%' }, { name: 'No receipt', n: true }],
+      rows: people.slice(0, 25).map(p => ({ cells: [esc(p.name), esc(deptOf.get(p.name) || ''), F.num(p.n), F.money(p.value),
+        `<span class="cm-bar"><i style="width:${Math.max(1, Math.round(share(p.value)))}%"></i></span><span class="cm-dim">${F.num(share(p.value), 0)}%</span>`,
+        missBy.get(p.name) ? `<b>${F.num(missBy.get(p.name))}</b>` : '<span class="cm-dim">0</span>'] })),
+      maxHeight: '420px',
+    }),
+    aside: depts.length > 1 ? `<div class="cm-sidehead">Departments</div>` + M.list(depts.slice(0, 7).map(r => [esc(r.name), F.money(r.value)])) : '',
+  });
+
+  /* ---- what comes back: a merchant charged in three or more months is a standing cost ---- */
+  const seenIn = new Map();
+  for (const t of year) { const k = String(t.merchant || ''); if (!k) continue; const o = seenIn.get(k) || { name: k, cat: t.cat || '', months: new Set(), amts: [], total: 0, last: '' };
+    o.months.add(mOf(t)); o.amts.push(t.amt); o.total += t.amt; if (t.d > o.last) o.last = t.d; seenIn.set(k, o); }
+  const repeats = [...seenIn.values()].filter(o => o.months.size >= 3).sort((a, b) => b.total - a.total);
+  const repTotal = repeats.reduce((a, o) => a + o.total, 0), yearTotal = tot(year);
+  const recurring = repeats.length ? M.section({
+    title: 'What comes back', src, note: 'Merchants charged in three or more of the last twelve months: subscriptions and standing costs.',
+    body: U.table({
+      cols: [{ name: 'Merchant' }, { name: 'Category', wide: true }, { name: 'Months', n: true }, { name: 'A usual charge', n: true }, { name: 'Twelve months', n: true }, { name: 'Last charged', wide: true }],
+      rows: repeats.slice(0, 20).map(o => ({ cells: [esc(o.name), esc(o.cat), `${F.num(o.months.size)} of ${F.num(months.length)}`, exact(median(o.amts)), F.money(o.total), esc(o.last)] })),
+      maxHeight: '360px',
+    }),
     aside: M.facts([
-      { k: esc(depts[0].name), v: F.money(depts[0].value), hl: true, sub: share(depts[0].value) },
-      { k: 'Missing a receipt', v: F.num(noReceipt.length), sub: noReceipt.length ? `${F.money(tot(noReceipt))} of charges` : 'every charge has one' },
+      { k: 'Standing merchants', v: F.num(repeats.length), hl: true },
+      { k: 'Over twelve months', v: F.money(repTotal), sub: yearTotal ? `${F.num(repTotal / yearTotal * 100, 0)}% of card spend` : '' },
+      { k: 'The largest', v: F.money(repeats[0].total), sub: esc(repeats[0].name) },
     ]),
   }) : '';
-  /* Travel is read off the charges themselves: an airline, a hotel, a ride. Nobody files a trip. */
+
+  /* ---- travel, read off the charges ---- */
   const kindOf = t => {
     const x = `${t.cat || ''} ${t.merchant || ''}`.toLowerCase();
     if (/airline|air lines|airways|delta|southwest|jetblue/.test(x)) return 'Flights';
@@ -848,54 +955,48 @@ function spendView(ctx, sp, mine) {
   const travel = trips.length ? M.section({
     title: 'Travel', src, note: `Flights, hotels and ground transport on the cards, ${esc(period)}.`,
     body: U.table({
-      cols: [{ name: 'Date', w: '104px' }, { name: 'Kind', w: '86px' }, { name: 'Merchant' }, { name: 'Traveller' },
+      cols: [{ name: 'Date', w: '104px' }, { name: 'Kind', w: '86px' }, { name: 'Merchant' }, { name: 'Traveller', wide: true },
         { name: 'Where charged', wide: true }, { name: 'Amount', n: true }],
-      rows: trips.slice(0, 30).map(t => ({ cells: [esc(t.d), esc(t.kind), esc(t.merchant || ''), esc(t.who || ''), esc(t.place || ''), F.money(t.amt, { dp: 2, compact: false })] })),
+      rows: trips.slice(0, 30).map(t => ({ cells: [esc(t.d), esc(t.kind), esc(t.merchant || ''), esc(t.who || ''), esc(t.place || ''), exact(t.amt)] })),
       maxHeight: '340px',
     }),
     aside: M.facts([
-      { k: 'Travel on the cards', v: F.money(tot(trips)), hl: true, sub: share(tot(trips)) },
+      { k: 'Travel on the cards', v: F.money(tot(trips)), hl: true, sub: `${F.num(share(tot(trips)), 0)}% of the total` },
       ...kinds.map(r => ({ k: esc(r.name), v: F.money(r.value) })),
-      { k: 'People who travelled', v: F.num(travellers.length), sub: travellers.length ? `most: ${esc(travellers[0].name)}` : '' },
+      mine ? null : { k: 'People who travelled', v: F.num(travellers.length), sub: travellers.length ? `most: ${esc(travellers[0].name)}` : '' },
     ]),
   }) : '';
-  /* every card, with what it did in the period: an issued card nobody uses is a finding too */
-  const used = new Map();
-  for (const t of inWin) { const k = String(t.card || ''); if (k) used.set(k, { n: (used.get(k) || { n: 0 }).n + 1, v: (used.get(k) || { v: 0 }).v + t.amt }); }
-  const deck = (sp.cardList || []).map(c => ({ ...c, ...(used.get(String(c.last4 || '')) || { n: 0, v: 0 }) })).sort((a, b) => b.v - a.v);
-  const idle = deck.filter(c => !c.n).length;
+
+  /* ---- the cards, and every charge, last and folded: they are for looking something up ---- */
   const cardsSec = deck.length ? M.section({
-    title: mine ? 'Your cards' : 'The cards', src, note: `Each card and what it did, ${esc(period)}.`,
-    body: U.table({
+    title: mine ? 'Your cards' : 'The cards', src,
+    note: `${F.num(deck.length)} issued, ${F.num(deck.length - idle.length)} used in the last twelve months.`,
+    fold: U.table({
       cols: [{ name: 'Card' }, { name: 'Holder' }, { name: 'Kind', wide: true }, { name: 'Limit', n: true, wide: true }, { name: 'Charges', n: true }, { name: 'Spent', n: true }],
-      rows: deck.slice(0, 15).map(c => ({ cells: [`${esc(c.name || 'Card')} <span class="cm-dim">${esc(c.last4 ? '·· ' + c.last4 : '')}</span>`, esc(c.who || ''),
+      rows: deck.slice(0, 60).map(c => ({ cells: [`${esc(c.name || 'Card')} <span class="cm-dim">${esc(c.last4 ? '·· ' + c.last4 : '')}</span>`, esc(c.who || ''),
         c.physical ? 'Physical' : 'Virtual', Number.isFinite(c.limit) ? F.money(c.limit) : 'None set', F.num(c.n), F.money(c.v)] })),
-      maxHeight: '380px',
-    }),
-    aside: M.facts([
-      { k: 'Cards issued', v: F.num(deck.length), hl: true },
-      { k: 'Used in the period', v: F.num(deck.length - idle) },
-      { k: 'Not used', v: F.num(idle), sub: idle ? 'worth a look: close or keep' : '' },
-      { k: 'With no limit set', v: F.num(deck.filter(c => !Number.isFinite(c.limit)).length) },
-    ]),
-  }) : '';
-  const recent = inWin.slice().sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 40);
-  const list = M.section({
-    title: 'The latest charges', src, note: `The ${F.num(recent.length)} most recent.`,
-    body: U.table({
-      cols: [{ name: 'Date', w: '104px' }, { name: 'Merchant' }, { name: 'Person' }, { name: 'Department', wide: true },
-        { name: 'Category', wide: true }, { name: 'Amount', n: true }],
-      rows: recent.map(t => ({ cells: [esc(t.d), esc(t.merchant || ''), esc(t.who || ''), esc(t.dept || ''), esc(t.cat || ''), F.money(t.amt, { dp: 2, compact: false })] })),
       maxHeight: '420px',
     }),
+    foldLabel: mine ? 'Show your cards' : 'Show every card',
+  }) : '';
+  const recent = inWin.slice().sort((a, b) => (a.d < b.d ? 1 : -1));
+  const chargeTable = rows => U.table({
+    cols: [{ name: 'Date', w: '104px' }, { name: 'Merchant' }, ...(mine ? [] : [{ name: 'Person' }]), { name: 'Category', wide: true },
+      { name: 'Receipt', w: '92px' }, { name: 'Amount', n: true }],
+    rows: rows.map(t => ({ cells: [esc(t.d), esc(t.merchant || ''), ...(mine ? [] : [esc(t.who || '')]), esc(t.cat || ''),
+      t.receipt === false ? U.statusTag('Missing', 'warn') : '<span class="cm-dim">On file</span>', exact(t.amt)] })),
+    maxHeight: '460px',
   });
-  const caveat = (mine ? mine.note : sp.note) || '';
-  return M.page(M.head({ eyebrow: `Connected software · ${String(sp.source || 'Cards')}`, title,
-    line: (mine ? `${esc(mine.name)}: <b>${F.money(all)}</b> on your card in ${esc(period)}, across <b>${F.num(inWin.length)}</b> charges.`
-      : `<b>${F.money(all)}</b> on the cards in ${esc(period)}, across <b>${F.num(inWin.length)}</b> charges.`)
-      + (caveat ? ` <span class="cm-caveat">${esc(caveat)}</span>` : ''),
-    stamp: sp.through ? `Charges through ${esc(sp.through)}` : '' })
-    + byMonth + (mine ? '' : who) + where + travel + (mine ? '' : dept) + cardsSec + list);
+  const list = M.section({
+    title: 'The charges', src, note: `The latest ${F.num(Math.min(8, recent.length))} of ${F.num(recent.length)} in ${esc(period)}.`,
+    body: chargeTable(recent.slice(0, 8)),
+    fold: recent.length > 8 ? chargeTable(recent.slice(0, 200)) : '',
+    foldLabel: `All ${F.num(Math.min(200, recent.length))} charges`,
+  });
+
+  return M.page(M.head({ eyebrow, title, line, stamp }) + figs
+    + (mine ? look + byMonth + where + recurring + travel + cardsSec + list
+      : look + byMonth + where + who + recurring + travel + cardsSec + list));
 }
 
 export const financePages = {

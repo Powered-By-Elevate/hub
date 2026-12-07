@@ -508,3 +508,14 @@ a.rail-switch { text-decoration: none; }
 .cm-app .v { font-family: var(--font-display); font-size: 28px; line-height: 1.15; color: var(--ink); letter-spacing: -.01em; }
 .cm-app .s { font-size: 12.5px; color: var(--ink-faint); }
 .cm-app .f { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--rule-soft); font-size: 12.5px; color: var(--ink-soft); }
+
+/* card pages: a share bar in a table cell, a quiet line, a side list's heading, a row that is not a link */
+.cm-bar { display: inline-block; vertical-align: middle; width: calc(100% - 44px); height: 6px; border-radius: 3px; background: var(--rule-soft); margin-right: 8px; overflow: hidden; }
+.cm-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.cm-quiet { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.cm-sidehead { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-faint); margin: 2px 0 8px; }
+.cm-task.is-still { cursor: default; }
+.cm-task.is-still:hover { background: none; }
+.cm-aside .cm-list { columns: 1; column-count: 1; display: block; }
+.cm-aside .cm-list li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--rule-soft); font-size: 13.5px; }
+.cm-aside .cm-list li:last-child { border-bottom: 0; }
