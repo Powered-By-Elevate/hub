@@ -85,6 +85,7 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
     ind = merge(base, spec.get("overlay") or {})
     ind["company"] = spec["displayName"]
     ind["brand"] = spec["id"]
+    ind["prospect"] = True   # gen.py keeps a prospect's sample data as it was shown (deal ages, 2026-12-07)
     ind.pop("hidden", None)
 
     brand = merge(brands["brands"]["default"], spec.get("brand") or {})

@@ -1547,6 +1547,14 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
     }
 
 
+def recent(age: int) -> int:
+    """A deal's days in its stage, most of them recent (2026-12-07). The draw was even from 4 to 210
+    days, so half of every pipeline read as stalled past 120. The same draw is squared onto the same
+    range: median about 55 days, a quarter past 120. Draws nothing, so no other figure moves.
+    ponytail: one curve for every trade; a profile can carry its own if a trade's cycle asks for it."""
+    return 4 + round((age - 4) ** 2 / 206)
+
+
 def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float, signed: dict | None = None,
                    deals: dict | None = None) -> dict:
     """What is coming, what it is worth weighted, and whether it is enough.
@@ -1615,7 +1623,7 @@ def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float, s
                 "weighted": round2(value * st[1]),
                 "owner": owners[i % len(owners)],
                 "source": rnd.pick(sources),
-                "age": rnd.int_between(4, 210),
+                "age": rnd.int_between(4, 210) if ind.get("prospect") else recent(rnd.int_between(4, 210)),
                 "close": f"2026-{rnd.int_between(11, 12):02d}" if i % 3 else "2027-03",
             })
             i += 1
@@ -2081,6 +2089,8 @@ def check(data: dict, ind: dict) -> None:
                 or sum(r["value"] for r in pipe["rows"]) >= year):
             raise SystemExit(f"{ind['id']}: the pipeline repeats a customer, names a place of its own or outgrows revenue")
 
+    if not ind.get("prospect") and sum(r["age"] > 120 for r in pipe["rows"]) * 2 >= len(pipe["rows"]):
+        raise SystemExit(f"{ind['id']}: half its open deals are stalled past 120 days")
     if ind.get("pipelineDeals") and [sum(1 for r in pipe["rows"] if r["stage"] == st) for st in pipe["stages"]] != ind["pipelineDeals"]["open"]:
         raise SystemExit(f"{ind['id']}: the pipeline does not hold the deals its profile asks for")
 
