@@ -244,7 +244,18 @@ function connsTab(ctx) {
     </section>`;
   }).join('');
 
-  return header + `<div style="margin-top:22px">${sections}</div>`;
+  /* Matt, 2026-12-07: "have a search bar where you can search if you know what you're looking for
+     and it pops up or it doesn't pop up. That way you can know if you just missed it". The filter
+     hides cards in place (app.js onInput), so typing never loses the field's focus. */
+  const total = cats.reduce((a, c) => a + s.connectorsIn(c.id).length, 0);
+  const search = `<div class="conn-search">
+      <label for="conn-q">${icon('search', 16)}</label>
+      <input id="conn-q" type="search" data-bind="conn-search" autocomplete="off" spellcheck="false"
+        placeholder="Search ${total} integrations by name" aria-label="Search integrations">
+      <span class="conn-count" aria-live="polite"></span>
+    </div>
+    <p class="conn-none" hidden></p>`;
+  return header + search + `<div class="conn-cats">${sections}</div>`;
 }
 
 function sortConns(a, b) {

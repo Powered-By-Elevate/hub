@@ -1215,6 +1215,27 @@ function onInput(ev) {
   const bind = ev.target.dataset.bind;
   if (!bind) return;
   if (bind === 'gate-search') { Gate.filter(ev.target.value); return; }
+  if (bind === 'conn-search') {
+    /* hide what does not match, in place: no re-render, so the caret stays where it is */
+    const q = ev.target.value.trim().toLowerCase();
+    let shown = 0;
+    document.querySelectorAll('.conn-cats .cat').forEach(cat => {
+      let n = 0;
+      cat.querySelectorAll('.conn').forEach(c => {
+        const hit = !q || (c.querySelector('.conn-name')?.textContent || '').toLowerCase().includes(q)
+          || (c.querySelector('.conn-meta')?.textContent || '').toLowerCase().includes(q);
+        c.hidden = !hit; if (hit) n++;
+      });
+      cat.hidden = !n; shown += n;
+    });
+    const count = document.querySelector('.conn-count'), none = document.querySelector('.conn-none');
+    if (count) count.textContent = q ? `${shown} found` : '';
+    if (none) {
+      none.hidden = !(q && !shown);
+      none.textContent = q && !shown ? `Nothing called "${ev.target.value.trim()}" is on the list yet. If you use it, tell us and we will look at adding it.` : '';
+    }
+    return;
+  }
   if (bind === 'accent-pick' || bind === 'accent-hex') {
     const hex = ev.target.value;
     if (!/^#?[0-9a-f]{6}$/i.test(hex)) return;
