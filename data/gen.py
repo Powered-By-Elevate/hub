@@ -130,6 +130,11 @@ ORGS = ["Alder & Finch", "Bexley Group", "Corvin Holdings", "Dunmore & Co", "Eas
         "Galloway Group", "Hollins & Wray", "Ironbridge Co", "Jessamy Group", "Kingsmere", "Lockhart & Sons",
         "Merrow Group", "Norcott Holdings", "Oakhurst & Co", "Pemberton Group", "Quillan Partners", "Redfern Group",
         "Sable Ridge", "Thornbury & Co", "Underhill Group", "Varden Holdings", "Wexcombe", "Yarrow Partners"]
+# More of them, for a trade whose pipeline holds more than 24 (config "pipelineDeals"). A list of
+# its own: lengthening ORGS would move every name the shared stream picks from it.
+ORGS_MORE = ["Abbotsford Group", "Brackley & Co", "Calloway Partners", "Denholm Group", "Everard Holdings",
+             "Farrow & Vale", "Greaves Brothers", "Halewood", "Inskip & Co", "Ketteridge Group", "Langmere",
+             "Marchbank & Sons", "Northcote Partners", "Orrin Holdings", "Penhallow", "Rushton & Co"]
 
 # A restaurant's format sets its seats, its check and how much of the group's
 # sales it carries. Flagships seat more and sell dearer, an express counter
@@ -680,6 +685,11 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         "pipeline": build_pipeline(ind, rnd, months, trailing12, new_arr(unit_facts, months[-12:])),
         "docs": build_docs(ind, rnd, units),
     }
+    if ind.get("pipelineDeals"):
+        # A trade's own number of deals (2026-12-07). Drawn again from a stream of its own, so the
+        # shared one has made exactly the draws it made before and nothing after it moves.
+        data["pipeline"] = build_pipeline(ind, Rand(seed_of(ind["id"] + "-pipeline")), months, trailing12,
+                                          new_arr(unit_facts, months[-12:]), ind["pipelineDeals"])
     if ind["id"] == "education":
         data["marketing"] = build_marketing(ind, months, units, pl_rows, unit_facts)
     if ind["id"] == "tech":
@@ -1537,7 +1547,8 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
     }
 
 
-def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float, signed: dict | None = None) -> dict:
+def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float, signed: dict | None = None,
+                   deals: dict | None = None) -> dict:
     """What is coming, what it is worth weighted, and whether it is enough.
 
     Matt, 2026-11-02: *"the pipeline section is bare and useless. it needs to
@@ -1573,9 +1584,17 @@ def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float, s
     # inside it are spread to exactly that share. The funnel narrows in every
     # industry, every run, and the variation lives inside a stage rather than
     # between them. `check()` refuses to write a file where it does not.
-    per_stage = [5, 4, 3, 3, 2]
+    # How many is the trade's own (config "pipelineDeals": open per stage, closings a month, the
+    # share won). Every industry had 17 open and about two closing a month, so a plant's quote
+    # averaged $2.1M and a software deal $1.0M (2026-12-07). What is open keeps its value, so more
+    # deals are smaller deals, closed ones included.
+    deals = deals or {}
+    per_stage = deals.get("open") or [5, 4, 3, 3, 2]
+    lo, hi = deals.get("closed") or (1, 3)
+    size = 17 / sum(per_stage)
+    orgs = ORGS + ORGS_MORE if deals else ORGS
     share = [1.0, 0.70, 0.50, 0.34, 0.20]
-    pool = ind["model"]["revM0"] * 2.4 * sum(per_stage) * scale
+    pool = ind["model"]["revM0"] * 2.4 * 17 * scale
     stage_total = [pool * x / sum(share) for x in share]
 
     rows = []
@@ -1586,9 +1605,9 @@ def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float, s
         for v in values:
             st = stages[si]
             value = round2(v)
-            who = rnd.pick(ORGS if ind.get("pursuit") else PLACES)
-            while ind.get("pursuit") and who in used:   # a customer is in the pipeline once (24 names, 17 rows)
-                who = ORGS[(ORGS.index(who) + 1) % len(ORGS)]
+            who = rnd.pick(orgs if ind.get("pursuit") else PLACES)
+            while ind.get("pursuit") and who in used:   # a customer is in the pipeline once
+                who = orgs[(orgs.index(who) + 1) % len(orgs)]
             used.add(who)
             rows.append({
                 "name": f"{who} {rnd.pick(ind.get('pursuits') or PURSUITS.get(ind['id'], CATEGORIES))}",
@@ -1605,9 +1624,9 @@ def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float, s
     # than an assumption, and what the page compares a stage weight against.
     closed = []
     for m in months[-12:]:
-        for _ in range(rnd.int_between(1, 3)):
-            value = round2(rnd.around(ind["model"]["revM0"] * 2.0, 0.7) * scale)
-            won = rnd.next() < 0.42
+        for _ in range(rnd.int_between(lo, hi)):
+            value = round2(rnd.around(ind["model"]["revM0"] * 2.0, 0.7) * scale * size)
+            won = rnd.next() < deals.get("win", 0.42)
             closed.append({
                 "m": m, "won": won, "value": value,
                 "owner": rnd.pick(owners),
@@ -2061,6 +2080,9 @@ def check(data: dict, ind: dict) -> None:
         if (len({n.split(" ")[0] for n in names}) < len(names) or any(n.startswith(tuple(PLACES)) for n in names)
                 or sum(r["value"] for r in pipe["rows"]) >= year):
             raise SystemExit(f"{ind['id']}: the pipeline repeats a customer, names a place of its own or outgrows revenue")
+
+    if ind.get("pipelineDeals") and [sum(1 for r in pipe["rows"] if r["stage"] == st) for st in pipe["stages"]] != ind["pipelineDeals"]["open"]:
+        raise SystemExit(f"{ind['id']}: the pipeline does not hold the deals its profile asks for")
 
     # Software: what the pipeline won in a month is the new ARR the products added that month.
     for m, total in new_arr(data["unitFacts"], data["meta"]["months"][-12:]).items():

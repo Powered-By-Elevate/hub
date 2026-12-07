@@ -1442,6 +1442,7 @@ function ties() {
     worstCost: Math.max(...out.map(o => Math.abs(o.unitsVsCost))),
     worstRoll: Math.max(...out.map(o => Math.abs(o.arrRoll))),
     worstWon: Math.max(...out.map(o => Math.abs(o.wonVsNew))),
+    deals: ((q.data.pipeline || {}).rows || []).length,   // open in the pipeline, for the gate
     months: out.length,
   };
 }

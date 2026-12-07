@@ -946,6 +946,7 @@ async function main() {
   const list = only ? industries.filter(i => i === only) : quick ? [industries[0]] : industries;
   ok(list.length > 0, 'the industry asked for exists', String(only));
 
+  const dealCounts = new Set();
   for (const ind of list) {
     console.log(`\n${ind}`);
     await page.evaluate(`window.__hub.pick('industry', '${ind}')`);
@@ -1055,6 +1056,7 @@ async function main() {
        (2026-12-07). A deal won is new ARR, so the two are one figure. */
     ok(ties.worstWon <= 1, `${ind}: deals won are the month's new ARR`, `worst ${ties.worstWon}`);
     ok(ties.months === 30, `${ind}: thirty months of history`, String(ties.months));
+    dealCounts.add(ties.deals);
 
     /* the KPIs the industry declares must all resolve to a real number */
     const kpis = await page.evaluate('window.__hub.kpis()');
@@ -2148,6 +2150,10 @@ async function main() {
       }
     }
   }
+
+  /* Every pipeline held 17 open deals whatever the trade (2026-12-07). A plant quotes more
+     than a clinic group signs contracts, so the counts differ. */
+  if (list.length > 4) ok(dealCounts.size >= 5, 'the pipelines do not all hold the same number of deals', [...dealCounts].join(', '));
 
   /* the settings console: every tab draws, and a brand change reaches the page */
   console.log('\nsettings');
