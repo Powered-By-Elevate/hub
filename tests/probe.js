@@ -1056,6 +1056,8 @@ async function main() {
        (2026-12-07). A deal won is new ARR, so the two are one figure. */
     ok(ties.worstWon <= 1, `${ind}: deals won are the month's new ARR`, `worst ${ties.worstWon}`);
     ok(ties.months === 30, `${ind}: thirty months of history`, String(ties.months));
+    /* Supervisors drew their staff's pay, so some earned less than the people they run (2026-12-07). */
+    ok(ties.overBoss === 0, `${ind}: everyone earns less than the person they report to`, `${ties.overBoss} people`);
     dealCounts.add(ties.deals);
 
     /* the KPIs the industry declares must all resolve to a real number */

@@ -108,11 +108,17 @@ function seeded(id) {
   for (const ch of id) x = (x * 31 + ch.charCodeAt(0)) >>> 0;
   return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
 }
-function payOf(q, r) {
+/* A head out-earns the supervisors, a supervisor the staff: staff top out at 1.02 x 1.15 = 1.17 of the
+   seat, a supervisor starts at 1.2 x 1.03 and tops out at 1.35 x 1.15 = 1.55, a head starts at 1.7 x 1.06
+   (2026-12-07; supervisors had drawn the staff's range, so some earned less than their own people). */
+const leadsOf = new WeakMap();
+export function payOf(q, r) {
   const h = hr(q), p = q.data.people;
+  if (!leadsOf.has(h.roster)) leadsOf.set(h.roster, new Set(h.roster.map(x => x.mgr)));
   const rnd = seeded(`${r.id}:pay`);
   const yrs = daysBetween(r.s, h.asOf) / 365;
-  const base = Math.round(p.costPerHead * (!r.mgr ? 1.35 : 0.62 + rnd() * 0.4) * (1 + Math.min(10, yrs) * 0.015) / 500) * 500;
+  const seat = !r.mgr ? 1.7 : leadsOf.get(h.roster).has(r.n) ? 1.2 + rnd() * 0.15 : 0.62 + rnd() * 0.4;
+  const base = Math.round(p.costPerHead * seat * (1 + Math.min(10, yrs) * 0.015) / 500) * 500;
   return { base, hourly: h.attendance.cards.some(c => c.id === r.id), rate: Math.round(base / 2080 * 0.9 * 100) / 100, yrs };
 }
 const hourlyRate = q => q.data.people.costPerHead / 2080 * 0.9;

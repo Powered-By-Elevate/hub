@@ -101,7 +101,7 @@ export function wireStrip(host, commit) {
       menu.hidden = false;
       item.classList.add('open');
       open.setAttribute('aria-expanded', 'true');
-      (menu.querySelector('[aria-selected="true"]') || menu.firstElementChild)?.focus();
+      (menu.querySelector('[aria-selected="true"]') || menu.firstElementChild)?.focus({ preventScroll: true });
     });
     menu.addEventListener('pointerover', ev => {
       const opt = ev.target.closest('.fig-opt');
