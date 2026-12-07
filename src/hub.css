@@ -2470,3 +2470,11 @@ body.embedded { --fit: 1; }
 /* In dark the plan bar behind an actual was dark grey on a dark card and could not be seen,
    under a sentence that pointed at it (2026-12-04). */
 :root[data-theme="dark"] { --ghost-fill: #a9bfd2; --ghost-op: .36; --ghost-op-key: .6; }
+
+/* Integrations on a phone (2026-12-07): nine category tiles sat in one unwrapped row, each a
+   few characters wide, and pushed the page 138px sideways. They wrap by their own width. */
+.set-body .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.set-body .strip .strip-item { min-width: 0; }
+.set-body { grid-template-columns: minmax(0, 1fr); }
+/* A panel's own `span 12` made twelve implicit columns here and left the sections in the first, 120px wide. */
+.set-body > * { min-width: 0; grid-column: 1 / -1 !important; }

@@ -282,7 +282,8 @@ export class Settings {
       if (base.only && !base.only.includes(this.industry.id)) continue;   /* a page only some industries carry */
       const over = indPages[id] || {};
       if (role.deny && role.deny.includes(id) && !(role.allow || []).includes(id)) continue;
-      const allowed = (role.allow || []).includes(id) || base.rank <= role.rank;
+      /* an industry may open a page to every level (a prospect's read-only Integrations) */
+      const allowed = (role.allow || []).includes(id) || (over.rank ?? base.rank) <= role.rank;
       if (!allowed) continue;
       out.push({ id, ...base, ...over, module: base.module });
     }

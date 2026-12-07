@@ -75,17 +75,22 @@ const DEMO_TABS = ['brand', 'conns'];
 
 export function settings(ctx) {
   const { s } = ctx;
-  const tabs = locked(s) ? TABS.filter(t => DEMO_TABS.includes(t.id)) : TABS;
-  const tab = tabs.some(t => t.id === ctx.subtab) ? ctx.subtab : 'brand';
+  /* A page override may narrow the tabs: a prospect's viewer below the owner sees what the Hub
+     reads from and nothing to edit (`pages.settings.tabs`, OneSpartanburg 2026-12-07). The gear
+     led to a page that level did not have, so it fell back to Start here and read as broken. */
+  const only = (s.pages().find(p => p.id === 'settings') || {}).tabs;
+  const tabs = only ? TABS.filter(t => only.includes(t.id)) : locked(s) ? TABS.filter(t => DEMO_TABS.includes(t.id)) : TABS;
+  const tab = tabs.some(t => t.id === ctx.subtab) ? ctx.subtab : tabs[0].id;
   const body = {
     brand: brandTab, conns: connsTab, levels: levelsTab,
     modules: modulesTab, deploy: deployTab,
   }[tab](ctx);
 
+  const readOnly = only && only.length === 1 && only[0] === 'conns';
   return U.pageHead({
     eyebrow: 'Settings',
-    title: 'Settings',
-    answer: s.tenant ? `How BI looks and who sees what. A change here shows in this browser,
+    title: readOnly ? 'Integrations' : 'Settings',
+    answer: readOnly ? 'The software every figure here is read from. Nothing is typed in, and nothing writes back to it.' : s.tenant ? `How BI looks and who sees what. A change here shows in this browser,
       and the next build follows the settings file your administrator keeps.`
       : `Make this demo yours: name, logo, colors and type. It stays in this browser only.
       Every figure is read from connected software, so nothing else here can be edited.`,
@@ -95,7 +100,7 @@ export function settings(ctx) {
        <span class="sn-i">${icon(t.ico, 16)}</span>
        <span><b>${esc(t.name)}</b><span>${esc(t.why)}</span></span>
      </button>`).join('')}
-      ${s.tenant ? '' : `<div class="set-reset">
+      ${s.tenant || readOnly ? '' : `<div class="set-reset">
         ${U.btn('Reset to the sample', { act: 'reset-settings', sm: true })}
         <p>Puts the name, logo, colors and type back to the demo it shipped with.</p>
       </div>`}

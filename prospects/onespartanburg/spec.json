@@ -322,6 +322,13 @@
       },
       "hr-payroll": {
         "byDepartment": true
+      },
+      "settings": {
+        "name": "Integrations",
+        "rank": 0,
+        "tabs": [
+          "conns"
+        ]
       }
     },
     "pageOrder": [
