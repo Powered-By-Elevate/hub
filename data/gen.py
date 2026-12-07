@@ -408,9 +408,11 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
                           "status": "Catering", "seats": 0})
     elif kind == "industrial":
         for i in range(n):
-            plant ="Plant 1" if i < n // 2 else "Plant 2"
+            plant = "Plant 1" if i < n // 2 else "Plant 2"
+            # One number per line, the company's (2026-12-07): the full name counted within the plant
+            # and the short one across the company, so Line 5 also read as Plant 2 Line 1.
             units.append({
-                "id": f"L{i + 1}", "name": f"{plant} Line {i % (n // 2) + 1}", "short": f"Line {i + 1}",
+                "id": f"L{i + 1}", "name": f"{plant} · Line {i + 1}", "short": f"Line {i + 1}",
                 "entity": ents[0] if i < n - 1 else ents[1],
                 "status": "Running", "owner": crew[i % len(crew)],
                 "plant": plant,
@@ -2195,6 +2197,8 @@ def check(data: dict, ind: dict) -> None:
     # job number whose year is not the year the job goes on site.
     one_staff(data)
     names = [u.get("short") or u["name"] for u in data["units"]]
+    if any("".join(c for c in u.get("short", "") if c.isdigit()) not in u["name"] for u in data["units"]):
+        raise SystemExit(f"{ind['id']}: a unit's short name carries a number its full name does not")
     if len(set(names)) < len(names):
         raise SystemExit(f"{ind['id']}: two units share a name ({sorted(n for n in set(names) if names.count(n) > 1)})")
     crew = sorted({u["owner"] for u in data["units"] if u.get("owner")})
