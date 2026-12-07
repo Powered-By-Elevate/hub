@@ -1415,7 +1415,9 @@ function api() {
 function ties() {
   const q = app.q;
   const out = [];
+  const arrAt = m => q.factSum('arr', [m], q.allUnits);
   for (const m of q.months) {
+    const before = q.months[q.months.indexOf(m) - 1];
     const a = ['cash', 'ar', 'inv', 'oca', 'fa', 'ooa'].reduce((t, l) => t + q.bal(l, m, q.entities.map(e => e.id)), 0);
     const le = ['ap', 'accr', 'cd', 'ltd', 'ocl', 'cap', 're', 'cy'].reduce((t, l) => t + q.bal(l, m, q.entities.map(e => e.id)), 0);
     const rev = q.sum('rev', [m], q.entities.map(e => e.id));
@@ -1426,12 +1428,15 @@ function ties() {
       unitsVsRevenue: Math.round((urev - rev) * 100) / 100,
       /* the units' cost against the statement's, so the margin they add up to is the statement's */
       unitsVsCost: Math.round((q.factSum('cor', [m], q.allUnits) - q.sum('cor', [m], q.entities.map(e => e.id))) * 100) / 100,
+      /* ARR is last month's plus new less churned (0 where an industry has no ARR) */
+      arrRoll: before ? Math.round((arrAt(m) - arrAt(before) - q.factSum('newArr', [m], q.allUnits) + q.factSum('churn', [m], q.allUnits)) * 100) / 100 : 0,
     });
   }
   return {
     worstBalance: Math.max(...out.map(o => Math.abs(o.balance))),
     worstUnits: Math.max(...out.map(o => Math.abs(o.unitsVsRevenue))),
     worstCost: Math.max(...out.map(o => Math.abs(o.unitsVsCost))),
+    worstRoll: Math.max(...out.map(o => Math.abs(o.arrRoll))),
     months: out.length,
   };
 }

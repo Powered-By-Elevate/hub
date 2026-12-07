@@ -1347,7 +1347,7 @@ function chain(u, f, ind) {
     default: {
       const arr = f.arr || 0;
       return [
-        { name: 'ARR a year ago', value: arr - (f.newArr || 0) + (f.churn || 0), total: true },
+        { name: 'ARR last month', value: arr - (f.newArr || 0) + (f.churn || 0), total: true },   // it rolls forward, gen.py roll_arr
         { name: 'New', value: f.newArr || 0 },
         { name: 'Churned', value: -(f.churn || 0) },
         { name: 'ARR now', value: arr, total: true },

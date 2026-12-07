@@ -647,6 +647,9 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     if ind["id"] == "construction":
         tie_contracts(ind, units, unit_facts, months, trouble)
 
+    if ind["id"] == "tech":
+        roll_arr(units, unit_facts, months)
+
     def last12(line: str) -> float:
         return round2(sum(r["v"] for r in pl_rows
                           if r["l"] == line and r["m"] in months[-12:]))
@@ -686,6 +689,48 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         data["programs"] = build_programs(ind, months)
     check(data, ind)
     return data
+
+
+# ---------------------------------------------------------------- ARR roll
+
+def roll_arr(units, unit_facts, months):
+    """A product's ARR rolls forward: last month's, plus new, less churned, to the cent.
+
+    ARR was the month's revenue times twelve while new ARR and churn were each drawn as a share
+    of it, so the three never added up (off $130K to $780K a month, 2026-12-07), and new ARR was
+    too small for the growth the revenue shows. The draws already made are kept as each month's
+    SHAPE: churn is its drawn rate on last month's ARR, and new ARR is its drawn rate times one
+    factor per product, found so that ARR grows as that product's revenue does. ARR over the
+    whole extract, divided by twelve, is the revenue recognised over it. Draws nothing.
+    """
+    row = {(r["m"], r["u"], r["k"]): r for r in unit_facts}
+    n = len(months)
+    for u in units:
+        val = [{k: row[(m, u["id"], k)]["v"] for k in ("arr", "newArr", "churn", "seats", "rev")} for m in months]
+        rn = [v["newArr"] / v["arr"] for v in val]
+        rc = [v["churn"] / v["arr"] for v in val]
+        rev = [v["rev"] for v in val]
+        # the first and last quarters sit a month in from each end, so the growth between them is stretched to the ends
+        want = (sum(rev[-3:]) / sum(rev[:3])) ** ((n - 1) / (n - 3))
+
+        def path(k):
+            g = [1.0]
+            for i in range(1, n):
+                g.append(g[-1] * (1 + k * rn[i] - rc[i]))
+            return g
+
+        lo, hi = 0.0, 10.0
+        for _ in range(60):   # the path only rises with k
+            k = (lo + hi) / 2
+            lo, hi = (k, hi) if path(k)[-1] < want else (lo, k)
+        arr = round2(sum(rev) * 12 / sum(path(k)))
+        for i, m in enumerate(months):
+            new, churn = round2(arr * k * rn[i]), round2(arr * rc[i])   # on last month's ARR (the opening one in month one)
+            if i:
+                arr = round2(arr + new - churn)
+            for key, v in (("arr", arr), ("newArr", new), ("churn", churn),
+                           ("seats", int(arr / (val[i]["arr"] / max(1, val[i]["seats"]))))):   # the price of a seat it drew
+                row[(m, u["id"], key)]["v"] = v
 
 
 # ------------------------------------------------------------------ cohorts
@@ -2012,6 +2057,20 @@ def check(data: dict, ind: dict) -> None:
         off = [k for k, v in gap.items() if abs(v) > 0.02]
         if off:
             raise SystemExit(f"{ind['id']}: {len(off)} company months where the ledger and the units disagree, first {off[0]}")
+
+    # ARR rolls forward: this month's is last month's plus new less churned, to the cent, and
+    # over the whole extract it is the revenue recognised (never more than 15% off in a month).
+    if ind["id"] == "tech":
+        fact = {(r["m"], r["u"], r["k"]): r["v"] for r in data["unitFacts"]}
+        months = data["meta"]["months"]
+        for u in data["units"]:
+            get = lambda m, k: fact[(m, u["id"], k)]
+            for a, b in zip(months, months[1:]):
+                if abs(get(b, "arr") - (get(a, "arr") + get(b, "newArr") - get(b, "churn"))) > 0.011:
+                    raise SystemExit(f"{ind['id']}: {u['id']} ARR in {b} is not last month's plus new less churned")
+            booked, earned = sum(get(m, "arr") for m in months) / 12, sum(get(m, "rev") for m in months)
+            if abs(booked - earned) > earned * 0.002 or any(abs(get(m, "arr") / 12 / get(m, "rev") - 1) > 0.15 for m in months):
+                raise SystemExit(f"{ind['id']}: {u['id']} ARR has left the revenue it is recognised as")
 
     # Cohorts: one starts at the new-customer share of the month's new ARR, only ever shrinks,
     # and together they lose no more in a month than the churn the product books.

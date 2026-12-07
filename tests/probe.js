@@ -1048,6 +1048,9 @@ async function main() {
     /* Matt's audit, 2026-12-03: construction's units added up to a 72.7% margin beside a statement
        showing 13.8%, and Project managers showed a third. One cost, carried by the units, ends that. */
     ok(ties.worstCost <= 1, `${ind}: units carry the statement's cost of revenue`, `worst ${ties.worstCost}`);
+    /* Software ARR was revenue times twelve beside a new ARR and a churn that never added up to
+       its change: $2.5M apart in one month (2026-12-07). Other industries carry no ARR and read 0. */
+    ok(ties.worstRoll <= 1, `${ind}: ARR is last month's plus new less churned`, `worst ${ties.worstRoll}`);
     ok(ties.months === 30, `${ind}: thirty months of history`, String(ties.months));
 
     /* the KPIs the industry declares must all resolve to a real number */
