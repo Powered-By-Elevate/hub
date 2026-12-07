@@ -390,7 +390,7 @@ export function pipeline(ctx) {
     }).join('')}</div>`,
     aside: M.facts([
       { k: named ? 'New business plan' : 'Plan for the year', v: F.money(target), sub: named ? 'for the year, not total revenue' : '' },
-      { k: named ? 'Won so far' : 'Booked so far', v: F.money(booked) },
+      { k: named ? 'Won so far' : 'Booked so far', v: F.money(booked), sub: q.data.cohorts ? 'booked as new ARR on Operations' : '' },
       { k: 'Gap to plan', v: F.money(gap), hl: true },
       { k: 'Open against the gap', v: coverage === null ? 'Covered' : `${coverage.toFixed(1)}×`, sub: 'a pipeline usually needs 3×' },
     ]),

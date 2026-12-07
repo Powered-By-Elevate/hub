@@ -1051,6 +1051,9 @@ async function main() {
     /* Software ARR was revenue times twelve beside a new ARR and a churn that never added up to
        its change: $2.5M apart in one month (2026-12-07). Other industries carry no ARR and read 0. */
     ok(ties.worstRoll <= 1, `${ind}: ARR is last month's plus new less churned`, `worst ${ties.worstRoll}`);
+    /* Software's pipeline read $1.8M won in a year whose Operations page showed $12.0M of new ARR
+       (2026-12-07). A deal won is new ARR, so the two are one figure. */
+    ok(ties.worstWon <= 1, `${ind}: deals won are the month's new ARR`, `worst ${ties.worstWon}`);
     ok(ties.months === 30, `${ind}: thirty months of history`, String(ties.months));
 
     /* the KPIs the industry declares must all resolve to a real number */

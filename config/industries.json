@@ -1036,7 +1036,7 @@
           "name": "Product managers"
         },
         "pipeline-home": {
-          "name": "Enterprise pipeline"
+          "name": "Sales pipeline"
         }
       },
       "headline": {
@@ -1133,7 +1133,7 @@
         "dpo": 33,
         "capex": 0.008,
         "debt": 2000000,
-        "pipelineScale": 0.12,
+        "pipelineScale": 0.35,
         "deferredMonths": 3
       },
       "portfolio": {

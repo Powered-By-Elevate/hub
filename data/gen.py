@@ -677,7 +677,7 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         "cash": cash_rows,
         "unitFacts": unit_facts,
         "people": (lambda p: {**p, "hr": build_hr(ind, p, units)})(build_people(ind, rnd, months, labor12, cor12)),
-        "pipeline": build_pipeline(ind, rnd, months, trailing12),
+        "pipeline": build_pipeline(ind, rnd, months, trailing12, new_arr(unit_facts, months[-12:])),
         "docs": build_docs(ind, rnd, units),
     }
     if ind["id"] == "education":
@@ -689,6 +689,15 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         data["programs"] = build_programs(ind, months)
     check(data, ind)
     return data
+
+
+def new_arr(unit_facts, months) -> dict:
+    """New ARR by month, every product together. Empty where an industry carries no ARR."""
+    out = {}
+    for f in unit_facts:
+        if f["k"] == "newArr" and f["m"] in months:
+            out[f["m"]] = round2(out.get(f["m"], 0.0) + f["v"])
+    return out
 
 
 # ---------------------------------------------------------------- ARR roll
@@ -1528,7 +1537,7 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
     }
 
 
-def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float) -> dict:
+def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float, signed: dict | None = None) -> dict:
     """What is coming, what it is worth weighted, and whether it is enough.
 
     Matt, 2026-11-02: *"the pipeline section is bare and useless. it needs to
@@ -1605,6 +1614,17 @@ def build_pipeline(ind: dict, rnd: Rand, months: list[str], annual_rev: float) -
                 "source": rnd.pick(sources),
                 "why": "" if won else rnd.pick(lost_why),
             })
+
+    # Software: a deal won IS new ARR, so a month's wins are that month's new ARR to the cent
+    # (`signed`, from the units). They were drawn apart: $1.8M won in a year that added $12.0M,
+    # and four months that signed $700K or more with no deal won (2026-12-07). No draw moves.
+    for m, total in (signed or {}).items():
+        mine = [c for c in closed if c["m"] == m]
+        if not any(c["won"] for c in mine):   # ARR was signed that month, so a deal was won
+            mine[0].update(won=True, why="")
+        won = [c for c in mine if c["won"]]
+        for c, v in zip(won, spread_to_total([c["value"] for c in won], total)):
+            c["value"] = v
 
     scoreboard = []
     for nm in owners:
@@ -2041,6 +2061,12 @@ def check(data: dict, ind: dict) -> None:
         if (len({n.split(" ")[0] for n in names}) < len(names) or any(n.startswith(tuple(PLACES)) for n in names)
                 or sum(r["value"] for r in pipe["rows"]) >= year):
             raise SystemExit(f"{ind['id']}: the pipeline repeats a customer, names a place of its own or outgrows revenue")
+
+    # Software: what the pipeline won in a month is the new ARR the products added that month.
+    for m, total in new_arr(data["unitFacts"], data["meta"]["months"][-12:]).items():
+        won = sum(c["value"] for c in pipe["closed"] if c["won"] and c["m"] == m)
+        if abs(won - total) > 0.011:
+            raise SystemExit(f"{ind['id']}: deals won in {m} ({won:,.2f}) are not its new ARR ({total:,.2f})")
 
     # A company's books are its units' books: where every company has a unit, each company's
     # revenue and cost of revenue are what its own units carry, month by month.

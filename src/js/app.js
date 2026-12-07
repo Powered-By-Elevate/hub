@@ -1416,6 +1416,7 @@ function ties() {
   const q = app.q;
   const out = [];
   const arrAt = m => q.factSum('arr', [m], q.allUnits);
+  const closed = (q.data.pipeline || {}).closed || [], last12 = q.months.slice(-12);
   for (const m of q.months) {
     const before = q.months[q.months.indexOf(m) - 1];
     const a = ['cash', 'ar', 'inv', 'oca', 'fa', 'ooa'].reduce((t, l) => t + q.bal(l, m, q.entities.map(e => e.id)), 0);
@@ -1430,6 +1431,9 @@ function ties() {
       unitsVsCost: Math.round((q.factSum('cor', [m], q.allUnits) - q.sum('cor', [m], q.entities.map(e => e.id))) * 100) / 100,
       /* ARR is last month's plus new less churned (0 where an industry has no ARR) */
       arrRoll: before ? Math.round((arrAt(m) - arrAt(before) - q.factSum('newArr', [m], q.allUnits) + q.factSum('churn', [m], q.allUnits)) * 100) / 100 : 0,
+      /* the deals the pipeline won that month are the new ARR the products added (0 with no ARR) */
+      wonVsNew: arrAt(m) && last12.includes(m)
+        ? Math.round((closed.filter(c => c.won && c.m === m).reduce((t, c) => t + c.value, 0) - q.factSum('newArr', [m], q.allUnits)) * 100) / 100 : 0,
     });
   }
   return {
@@ -1437,6 +1441,7 @@ function ties() {
     worstUnits: Math.max(...out.map(o => Math.abs(o.unitsVsRevenue))),
     worstCost: Math.max(...out.map(o => Math.abs(o.unitsVsCost))),
     worstRoll: Math.max(...out.map(o => Math.abs(o.arrRoll))),
+    worstWon: Math.max(...out.map(o => Math.abs(o.wonVsNew))),
     months: out.length,
   };
 }
