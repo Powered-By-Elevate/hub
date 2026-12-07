@@ -492,6 +492,7 @@ function rail(pages) {
       ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}
       ${s.tenant && s.tenant.level
     ? (/^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout || '') ? `<a class="rail-switch" href="${esc(s.tenant.signout)}">${icon('lock', 14)} Sign out</a>` : '')
+      + (/^[^@\s<>"']+@[^@\s<>"']+$/.test(s.tenant.help || '') ? `<a class="rail-help" href="mailto:${esc(s.tenant.help)}">Need help? ${esc(s.tenant.help)}</a>` : '')
     : `<button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
         ${icon(who && who.kind === 'staff' ? 'shield' : 'lock', 14)}
         ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>`}
