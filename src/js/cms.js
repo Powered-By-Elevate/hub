@@ -286,12 +286,13 @@ function connCard(c, s) {
      card's own tooltip. The route stays in the markup, hidden, because the search reads it. */
   const on = isOn(s, c), flow = flowFor(s, c);
   const to = on && flow && s.live && s.live[c.id] && s.live[c.id].company;
-  const tip = to ? `Connected to ${to}. Click to disconnect.`
+  const tip = to ? `Connected to ${to}.`
     : `${c.note} (${statusWord(c.status)}${c.recommend ? ', we recommend it' : ''})`;
   const action = on
-    ? (flow ? U.btn('Connected', { act: 'conn-off', arg: c.id, sm: true })
+    /* a connected software shows that it is (the green dot) and what the button does (Disconnect) */
+    ? (flow ? '<span class="conn-on" title="Connected"><i class="dot"></i></span>' + U.btn('Disconnect', { act: 'conn-off', arg: c.id, sm: true })
       : locked(s) || s.tenant ? '<span class="conn-on"><i class="dot"></i>Connected</span>'
-        : U.btn('Connected', { act: 'disconnect', arg: c.id, sm: true }))
+        : '<span class="conn-on" title="Connected"><i class="dot"></i></span>' + U.btn('Disconnect', { act: 'disconnect', arg: c.id, sm: true }))
     : locked(s) ? ''
       : flow ? `<a class="btn sm primary" href="${esc(flow)}">Connect</a>`
         : U.btn('Connect', { act: 'connect', arg: c.id, sm: true });
@@ -327,9 +328,13 @@ export function connectSheet(c, s) {
       </p>
       ${c.status !== 'live' ? `<p class="small" style="margin:14px 0 0;padding:10px 12px;
         background:var(--warn-tint);color:var(--warn);border-radius:9px">
-        ${c.status === 'built'
-      ? 'The adapter for this one is written and tested against fixtures. Pointing it at a live tenant is configuration, not development.'
-      : 'This one is cataloged: the API and the auth route are confirmed, the adapter is not written yet. Connecting it here switches the sample data on so you can see the shape it would take.'}
+        ${s.tenant
+      ? (c.status === 'built'
+        ? `${esc(c.name)} is not switched on for your Hub yet. The reader for it is written and tested. Ask Elevate and we will set it up with you.`
+        : `${esc(c.name)} is not available to connect yet. We know how it connects, and the reader for it has not been written. Tell Elevate you use it and we will schedule it.`)
+      : c.status === 'built'
+        ? 'The adapter for this one is written and tested against fixtures. Pointing it at a live tenant is configuration, not development.'
+        : 'This one is cataloged: the API and the auth route are confirmed, the adapter is not written yet. Connecting it here switches the sample data on so you can see the shape it would take.'}
       </p>` : ''}
     </div>
     <div class="sheet-foot">
@@ -347,13 +352,13 @@ function stepsFor(c) {
     return [
       `You are sent to <b>${esc(c.name)}</b> to sign in as yourself.`,
       `${esc(c.name)} asks you to approve the read scopes listed below. Nothing else is requested.`,
-      `The token comes back to BI and is stored encrypted. The password never reaches us.`,
+      `The token comes back to this dashboard and is stored encrypted. The password never reaches us.`,
       `A first read runs immediately so you can see the figures land, then it refreshes on the schedule you set.`,
     ];
   }
   if (auth.includes('certificate')) {
     return [
-      `Your IT provider issues a certificate for BI’s application registration.`,
+      `Your IT provider issues a certificate for this dashboard’s application registration.`,
       `An administrator grants the read permissions below, scoped to the sites and companies you name.`,
       `The private key is held as a secret, never in a file beside the code.`,
       `A first read proves the grant, and the result is written into the dashboard’s feed table.`,
@@ -364,11 +369,11 @@ function stepsFor(c) {
       `You create a read-only key inside ${esc(c.name)}.`,
       `Paste it here once. It is stored encrypted and never shown again.`,
       `We read on a schedule and record every read, so a figure can always be traced to the pull that produced it.`,
-      `Revoking the key in ${esc(c.name)} stops BI reading, immediately and completely.`,
+      `Revoking the key in ${esc(c.name)} stops this dashboard reading, immediately and completely.`,
     ];
   }
   return [
-    `A read-only user is created in ${esc(c.name)} for BI.`,
+    `A read-only user is created in ${esc(c.name)} for this dashboard.`,
     `The credentials are stored as secrets.`,
     `A first read runs and ties its totals to a report you already trust before anything goes on a page.`,
     `From then on it reads on a schedule.`,
