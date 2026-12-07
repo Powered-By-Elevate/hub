@@ -1211,6 +1211,53 @@ HR_ONBOARD = ["Offer signed", "I-9 and E-Verify", "Tax forms", "Direct deposit",
               "Benefits enrollment", "Equipment and accounts", "Training assigned"]
 
 
+# What a department's head and its supervisors are called in the trade (2026-12-07). Every
+# department had "<name> lead" over "<name> supervisor": "Restaurant management supervisor",
+# "Drivers lead". A department missing here, a prospect build and the economic developer keep that.
+HEADS = {
+    "construction": {"Field": ("General superintendent", "Senior superintendent"),
+                     "Project management": ("Director of project management", "Senior project manager"),
+                     "Estimating": ("Chief estimator", "Senior estimator"),
+                     "Accounting": ("Controller", "Accounting manager"),
+                     "Safety": ("Safety director", "Safety manager")},
+    "education": {"Instruction": ("Director of instruction", "Department chair"),
+                  "Student support": ("Director of student services", "Counseling coordinator"),
+                  "Operations": ("Director of operations", "Facilities manager"),
+                  "Administration": ("Business manager", "Office manager"),
+                  "Food service": ("Food service director", "Cafeteria manager")},
+    "retail": {"Store": ("Director of stores", "Store manager"),
+               "Ecommerce": ("Director of ecommerce", "Senior ecommerce manager"),
+               "Buying": ("Head of buying", "Senior buyer"),
+               "Distribution": ("Distribution center manager", "Warehouse supervisor"),
+               "Support": ("Customer service director", "Customer service manager")},
+    "restaurants": {"Kitchen": ("Executive chef", "Sous chef"),
+                    "Front of house": ("Director of service", "Floor manager"),
+                    "Bar": ("Beverage director", "Bar manager"),
+                    "Restaurant management": ("Director of operations", "Area manager"),
+                    "Support office": ("Director of finance", "Office manager")},
+    "industrial": {"Production": ("Plant manager", "Production supervisor"),
+                   "Maintenance": ("Maintenance manager", "Maintenance supervisor"),
+                   "Quality": ("Quality manager", "Quality supervisor"),
+                   "Shipping": ("Logistics manager", "Shipping supervisor"),
+                   "Administration": ("Controller", "Office manager")},
+    "logistics": {"Drivers": ("Fleet manager", "Driver manager"),
+                  "Dispatch": ("Dispatch manager", "Lead dispatcher"),
+                  "Maintenance": ("Fleet maintenance manager", "Shop foreman"),
+                  "Safety": ("Safety director", "Safety manager"),
+                  "Administration": ("Controller", "Office manager")},
+    "tech": {"Engineering": ("VP of engineering", "Engineering manager"),
+             "Product": ("Head of product", "Group product manager"),
+             "Go to market": ("VP of sales", "Sales manager"),
+             "Support": ("Head of support", "Support manager"),
+             "Administration": ("Head of finance", "Office manager")},
+    "healthcare": {"Clinical": ("Medical director", "Nurse manager"),
+                   "Front desk": ("Patient access manager", "Front desk supervisor"),
+                   "Billing": ("Revenue cycle director", "Billing supervisor"),
+                   "Practice management": ("Director of operations", "Regional practice manager"),
+                   "Support office": ("Director of finance", "Office manager")},
+}
+
+
 def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
     """The HR tab: who works here, who is out, who is joining, what is due, how reviews stand.
 
@@ -1266,6 +1313,8 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
         # lead, so a kitchen lead had 177 direct reports (2026-12-04).
         sup_n = 0 if d["fte"] - 1 <= 12 else -(-(d["fte"] - 1) // 13)
         heads = [name() for _ in range(1 + sup_n)]   # the lead, then the supervisors
+        head_t, sup_t = (None if ind.get("prospect") else HEADS.get(ind["id"], {}).get(d["name"])) \
+            or (f"{d['name']} lead", f"{d['name']} supervisor")
         for i in range(d["fte"]):
             boss = i <= sup_n
             nm = heads[i] if boss else name()
@@ -1276,7 +1325,7 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
                 bosses.add(f"E{1000 + len(roster)}")
             roster.append({
                 "id": f"E{1000 + len(roster)}", "n": nm, "d": d["name"],
-                "t": f"{d['name']} lead" if i == 0 else f"{d['name']} supervisor" if boss else rnd.pick(pool),
+                "t": head_t if i == 0 else sup_t if boss else rnd.pick(pool),
                 "ty": kind, "s": iso(start), "loc": rnd.pick(sites) if di in on_site else "Head office",
                 "mgr": None if i == 0 else heads[0] if boss or not sup_n else heads[1 + (i - sup_n - 1) % sup_n],
                 "st": "On leave" if rnd.next() < 0.015 else "Active",
@@ -1439,7 +1488,10 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
                                 ["HR review", "HR", None]] + ([["Finance approval", "Finance", None]] if pct > 5 else [])})
     for r in pick_people(rnd.int_between(1, 3)):
         inbox.append({"id": f"job-{r['id']}", "kind": "Job change", "who": r["n"], "pid": r["id"],
-                      "what": f"Promotion to senior {r['t'].lower()}, effective the 1st", "route": "Manager, then HR",
+                      # a head, a supervisor or a senior already is not made "senior" again (2026-12-07)
+                      "what": "Promotion to the next pay grade, effective the 1st"
+                      if not ind.get("prospect") and (r["id"] in bosses or r["t"].lower().startswith("senior "))
+                      else f"Promotion to senior {r['t'].lower()}, effective the 1st", "route": "Manager, then HR",
                       "age": rnd.int_between(0, 5), "steps": [["Proposed", r["mgr"] or "Leadership", rnd.int_between(1, 5)], ["HR review", "HR", None]]})
     for c in [c for c in cards if c["exc"]][:4]:
         inbox.append({"id": f"tc-{c['id']}", "kind": "Timecard", "who": c["n"], "pid": c["id"],
@@ -2101,6 +2153,13 @@ def check(data: dict, ind: dict) -> None:
         won = sum(c["value"] for c in pipe["closed"] if c["won"] and c["m"] == m)
         if abs(won - total) > 0.011:
             raise SystemExit(f"{ind['id']}: deals won in {m} ({won:,.2f}) are not its new ARR ({total:,.2f})")
+
+    # Each department is run by its trade's head, never "<department> lead" (2026-12-07).
+    if not ind.get("prospect") and ind["id"] in HEADS:
+        hr = data["people"]["hr"]
+        titles = {r["t"] for r in hr["roster"]}
+        if any(h not in titles for h, _ in HEADS[ind["id"]].values())                 or any("senior senior" in i["what"].lower() for i in hr["inbox"]):
+            raise SystemExit(f"{ind['id']}: a department lacks its head's title, or a senior is made senior again")
 
     # A company's books are its units' books: where every company has a unit, each company's
     # revenue and cost of revenue are what its own units carry, month by month.
