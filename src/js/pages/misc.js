@@ -108,6 +108,7 @@ export function start(ctx) {
   })) + `</div>`;
 
   const found = (ind.focus === 'tourism' && q.data.tourism ? tourismFlags(q) : flags(q, q.unitRows(), ind))
+    .concat(cardFlags(ctx))
     .sort((x, y) => (y.value || 0) - (x.value || 0));
   const row = f => `<div class="cm-task" ${f.go ? `data-act="go" data-arg="${esc(f.go)}"` : `data-click="unit:${esc(f.id)}"`} tabindex="0">
       ${U.statusTag(f.tag, f.kind)}
@@ -116,16 +117,18 @@ export function start(ctx) {
   const needs = M.section({
     title: 'What needs a look',
     note: found.length
-      ? (ind.focus === 'tourism' ? `${F.countWord(found.length, true)} things across tourism, the most at stake first.`
+      ? (found.some(f => f.card) ? `${F.countWord(found.length, true)} ${found.length === 1 ? 'thing' : 'things'}, the most at stake first.`
+        : ind.focus === 'tourism' ? `${F.countWord(found.length, true)} things across tourism, the most at stake first.`
         : `${F.countWord(found.length, true)} of your ${esc(ind.unit.many)}, the most at stake first.`)
       : `Nothing on your ${esc(ind.unit.many)} needs attention this month.`,
-    right: found.length ? U.btn('See them all', { act: 'go', arg: 'ops-watch', sm: true, ico: 'arrow' }) : '',
+    right: found.length && s.pages().some(p => p.id === 'ops-watch') ? U.btn('See them all', { act: 'go', arg: 'ops-watch', sm: true, ico: 'arrow' }) : '',
     body: found.length ? `<div class="cm-tasks">${found.slice(0, 5).map(row).join('')}</div>` : '',
     fold: found.length > 5 ? `<div class="cm-tasks">${found.slice(5).map(row).join('')}</div>` : '',
     foldLabel: `${found.length - 5} more`,
   });
 
   const offered = s.pages().filter(p => !['home', 'settings', 'ops-detail', 'hr-person'].includes(p.id));
+  const appsRow = softwareCards(ctx, offered);
   const seen = new Set();
   const firsts = offered.filter(p => !seen.has(p.module) && seen.add(p.module));
   const go = M.section({
@@ -146,7 +149,59 @@ export function start(ctx) {
   /* the demo's way back to the other industries (the probe reopens the chooser from here) */
   const other = s.tenant ? '' : `<p class="cm-reads">The same build runs ${F.countWord(ctx.cfg.industries.industries.length)} industries. <button class="cm-link" data-act="chooser">${icon('grid', 13)} See the other industries</button></p>`;
   const top = hero ? `<section class="bx-hero" style="background-image:url('${esc(hero)}')">${head}</section>` : head;
-  return M.page(top + figs + needs + goBand + reads + other);
+  return M.page(top + figs + needs + appsRow + goBand + reads + other);
+}
+
+/* Card spend, read off what the card program sent. One place computes it, for the home card and
+   for What needs a look, so the two can never disagree. */
+function cardFacts(q, sp) {
+  const tx = ((sp && sp.tx) || []).filter(t => t && typeof t.d === 'string' && Number.isFinite(t.amt));
+  if (!tx.length) return null;
+  const cur = q.view.month, i = q.months.indexOf(cur), prev = i > 0 ? q.months[i - 1] : '';
+  const of = m => tx.filter(t => t.d.slice(0, 7) === m);
+  const sum = rows => rows.reduce((a, t) => a + t.amt, 0);
+  const year = tx.filter(t => q.months.slice(Math.max(0, i - 11), i + 1).includes(t.d.slice(0, 7)));
+  const noReceipt = year.filter(t => t.receipt === false);
+  const used = new Set(year.map(t => String(t.card || '')));
+  const idle = (sp.cardList || []).filter(c => !used.has(String(c.last4 || ''))).length;
+  return { n: of(cur).length, now: sum(of(cur)), before: prev ? sum(of(prev)) : null, prev,
+    noReceipt: noReceipt.length, noReceiptAmt: sum(noReceipt), idle, cards: (sp.cardList || []).length };
+}
+
+/* Matt, 2026-12-07: "maybe there is a way to have it on the home page and you can click in and
+   view it". What a connected tool has to say, as one row of cards, each a door to its own page.
+   A card shows only for a page this level is offered, and only while the tool sends something. */
+function softwareCards(ctx, offered) {
+  const { q, s } = ctx;
+  const can = id => offered.some(p => p.id === id);
+  const sp = q.data.spend, cards = [];
+  const tile = name => { const c = (ctx.cfg.connectors.connectors || []).find(x => x.name === name); return c ? connTile(c) : ''; };
+  const month = F.monthName(q.view.month, true);
+  if (can('fin-spend') && sp) {
+    const f = cardFacts(q, sp);
+    if (f) {
+      const d = f.before ? (f.now - f.before) / f.before * 100 : null;
+      const say = f.noReceipt ? `<b>${F.num(f.noReceipt)}</b> ${f.noReceipt === 1 ? 'charge is' : 'charges are'} missing a receipt`
+        : f.idle ? `<b>${F.num(f.idle)}</b> of ${F.num(f.cards)} cards not used this year` : 'Every charge has a receipt';
+      cards.push(`<button class="cm-app" data-act="go" data-arg="fin-spend"><span class="h">${tile(sp.source)}<span>Card spend · ${esc(String(sp.source || ''))}${sp.test ? ' test company' : ''}</span><span class="go">${icon('arrow', 14)}</span></span>
+        <span class="v">${F.money(f.now)}</span><span class="s">${esc(month)}, ${F.num(f.n)} ${f.n === 1 ? 'charge' : 'charges'}${Number.isFinite(d) ? `, ${d >= 0 ? 'up' : 'down'} ${F.num(Math.abs(d), 0)}% on ${esc(F.monthName(f.prev))}` : ''}</span>
+        <span class="f">${say}</span></button>`);
+    }
+  }
+  if (can('fin-mycard')) {
+    const route = s.tenant && s.tenant.mycard;
+    const mine = route ? (ctx.mine && !ctx.mine.none ? ctx.mine : null)
+      : (sp && sp.tx && sp.tx[0] ? { source: sp.source, who: sp.tx[0].who, tx: sp.tx.filter(t => t.who === sp.tx[0].who), cardList: [] } : null);
+    const f = mine && cardFacts(q, mine);
+    if (f) {
+      cards.push(`<button class="cm-app" data-act="go" data-arg="fin-mycard"><span class="h">${tile(mine.source)}<span>My card${route ? '' : ` · ${esc(mine.who)}`}</span><span class="go">${icon('arrow', 14)}</span></span>
+        <span class="v">${F.money(f.now)}</span><span class="s">${esc(month)}, ${F.num(f.n)} ${f.n === 1 ? 'charge' : 'charges'} on your card</span>
+        <span class="f">${f.noReceipt ? `<b>${F.num(f.noReceipt)}</b> of your charges ${f.noReceipt === 1 ? 'needs' : 'need'} a receipt` : 'Nothing is waiting on you'}</span></button>`);
+    }
+  }
+  if (!cards.length) return '';
+  return M.section({ title: 'From your connected software', note: 'What it has to say this month. Open one for the detail.',
+    body: `<div class="cm-apps">${cards.slice(0, 4).join('')}</div>` });
 }
 
 /* One sentence that reads the twelve months, so the band has a verdict rather
@@ -201,6 +256,21 @@ function tourismFlags(q) {
   const stale = (q.data.pipeline.rows || []).filter(r => r.age > 120 && r.weight < 1).sort((a, b) => b.value - a.value)[0];
   if (stale) out.push({ id: 'pipe', go: 'pipeline-home', name: stale.name, tag: 'Stalled lead', kind: 'bad',
     why: `<b>${F.money(stale.value)}</b> of group business at ${esc(stale.stage.toLowerCase())} for <b>${F.num(stale.age)}</b> days`, value: stale.value });
+  return out;
+}
+
+/* what the card program puts on the attention list, for a level that is offered the company view */
+function cardFlags(ctx) {
+  const { q, s } = ctx;
+  if (!q.data.spend || !s.pages().some(p => p.id === 'fin-spend')) return [];
+  const f = cardFacts(q, q.data.spend), out = [];
+  if (!f) return out;
+  /* a test company's charges never read as the client's own */
+  const test = q.data.spend.test ? ` <i>(${esc(String(q.data.spend.source))} test company, not your cards)</i>` : '';
+  if (f.noReceipt) out.push({ id: 'receipts', card: true, go: 'fin-spend', name: 'Card charges missing a receipt', tag: 'Receipts', kind: 'warn',
+    why: `<b>${F.num(f.noReceipt)}</b> ${f.noReceipt === 1 ? 'charge' : 'charges'} worth <b>${F.money(f.noReceiptAmt)}</b> over the last twelve months${test}`, value: f.noReceiptAmt });
+  if (f.idle >= 3) out.push({ id: 'idle-cards', card: true, go: 'fin-spend', name: 'Cards nobody is using', tag: 'Cards', kind: '',
+    why: `<b>${F.num(f.idle)}</b> of <b>${F.num(f.cards)}</b> issued cards had no charge in twelve months${test}`, value: f.idle });
   return out;
 }
 

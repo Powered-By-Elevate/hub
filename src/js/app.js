@@ -12,7 +12,7 @@ import { Q, loadData } from './query.js';
 import * as F from './fmt.js';
 import * as C from './chart.js';
 import * as U from './ui.js';
-import { esc, icon, brandMark } from './icons.js';
+import { esc, icon, brandMark, connTile } from './icons.js';
 import { financePages } from './pages/finance.js';
 import { opsPages } from './pages/ops.js';
 import { miscPages } from './pages/misc.js';
@@ -471,7 +471,16 @@ function demoNote() {
 function rail(pages) {
   const s = app.s;
   const who = s.data.session;
-  const mods = s.modulesWithPages();
+  /* Matt, 2026-12-07: a feed from one connected tool (card spend from Ramp) "feels random" beside
+     the books, and he does not want it hidden either. Connected software gets its own short list
+     under the modules, named for the tool and wearing its logo, and only while it sends something. */
+  const all = s.modulesWithPages();
+  const mods = all.filter(m => m.id !== 'apps');
+  const apps = ((all.find(m => m.id === 'apps') || {}).pages || []).filter(p => !unconnected(p.id)).map(p => {
+    const from = p.source && app.q && app.q.data[p.source] && app.q.data[p.source].source;
+    const conn = from && (app.cfg.connectors.connectors || []).find(c => c.name === from);
+    return { ...p, label: p.tabOf ? p.name : String(from || p.name), conn };
+  });
   const open = (PAGES[app.page] && app.cfg.product.pages[app.page])
     ? app.cfg.product.pages[app.page].module
     : (app.page === 'ops-detail' ? 'ops' : app.page === 'hr-person' ? 'people' : 'start');
@@ -491,6 +500,10 @@ function rail(pages) {
         ${m.pages.length > 1 ? `<span class="place-count">${m.pages.length}</span>` : ''}
       </button>${m.id === open && (m.pages.length > 1 || openUnit()) ? `<div class="place-sub">${openUnit()}${m.pages.map(p =>
         `<button class="sub-tab" data-act="go" data-arg="${esc(p.id)}" aria-current="${p.id === app.page || (pages.find(x => x.id === app.page) || {}).tabOf === p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}`).join('')}
+      ${apps.length ? `<div class="rail-label">Connected software</div>${apps.map(p => `<button class="place place-app" data-act="go" data-arg="${esc(p.id)}"
+        aria-current="${p.id === app.page || (pages.find(x => x.id === app.page) || {}).tabOf === p.id}" title="${esc(p.name)}">
+        ${p.conn ? connTile(p.conn) : `<span class="place-ico">${icon(p.icon || 'link', 18)}</span>`}
+        <span>${esc(p.label)}</span><span class="place-what">${esc(p.label === p.name ? '' : p.name)}</span></button>`).join('')}` : ''}
     </div>
     <div class="rail-foot">
       ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>${who.email && who.email !== who.name

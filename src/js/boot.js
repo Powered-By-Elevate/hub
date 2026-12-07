@@ -21,7 +21,17 @@
     }
   }
   var show = function () { document.documentElement.removeAttribute('data-boot'); };
-  addEventListener('error', show, true);
+  /* Only the Hub's own script failing lifts the hold. A host can add a script of its own to the
+     page (Cloudflare adds its analytics beacon), the page's policy refuses it, and that refusal
+     arrives here as an error: it used to uncover the shell before the brand was on, which is the
+     blue page Matt saw on every hard refresh of the live portal (2026-12-07). A missing image or
+     font is not a reason either. */
+  addEventListener('error', function (e) {
+    var t = e.target;
+    if (t === window) return show();
+    var src = t && t.tagName === 'SCRIPT' ? String(t.src || '') : '';
+    if (src && src.indexOf(location.origin + '/') === 0) show();
+  }, true);
   addEventListener('unhandledrejection', show);
   setTimeout(show, 30000);
 })();

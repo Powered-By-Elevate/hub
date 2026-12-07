@@ -71,15 +71,16 @@
       "icon": "scale"
     },
     "fin-spend": {
-      "tabOf": "fin-cash",
-      "module": "finance",
+      "module": "apps",
+      "source": "spend",
       "name": "Card spend",
       "rank": 45,
       "icon": "wallet"
     },
     "fin-mycard": {
-      "tabOf": "fin-cash",
-      "module": "finance",
+      "tabOf": "fin-spend",
+      "module": "apps",
+      "source": "spend",
       "name": "My card",
       "rank": 20,
       "icon": "wallet"
@@ -236,6 +237,10 @@
     "docs": {
       "name": "Documents",
       "order": 6
+    },
+    "apps": {
+      "name": "Connected software",
+      "order": 6.5
     },
     "settings": {
       "name": "Settings",

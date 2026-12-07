@@ -755,13 +755,13 @@ export function myCard(ctx) {
   const all = ctx.q.data.spend || {};
   const route = ctx.s.tenant && ctx.s.tenant.mycard;
   if (route) {
-    if (!ctx.mine) return M.page(M.head({ eyebrow: 'Finance', title: 'My card', line: 'Reading your card.' }));
-    if (ctx.mine.none) return M.page(M.head({ eyebrow: 'Finance', title: 'My card',
+    if (!ctx.mine) return M.page(M.head({ eyebrow: 'Connected software', title: 'My card', line: 'Reading your card.' }));
+    if (ctx.mine.none) return M.page(M.head({ eyebrow: 'Connected software', title: 'My card',
       line: esc(ctx.mine.why || 'No card is issued to the address you signed in with.') }));
     return spendView(ctx, ctx.mine, { name: ctx.mine.who || 'You', note: ctx.mine.note || '' });
   }
   const first = (all.tx || [])[0];
-  if (!first) return M.page(M.head({ eyebrow: 'Finance', title: 'My card', line: 'No card program is connected.' }));
+  if (!first) return M.page(M.head({ eyebrow: 'Connected software', title: 'My card', line: 'No card program is connected.' }));
   const who = first.who;
   return spendView(ctx, { ...all, tx: all.tx.filter(t => t.who === who), cardList: (all.cardList || []).filter(c => c.who === who) },
     { name: who, note: `A sample cardholder. Signed in, each person sees only their own card.` });
@@ -773,7 +773,7 @@ function spendView(ctx, sp, mine) {
   const src = String(sp.source || 'Card program');
   const tx = (sp.tx || []).filter(t => t && typeof t.d === 'string' && Number.isFinite(t.amt));
   if (!tx.length) {
-    return M.page(M.head({ eyebrow: 'Finance', title, line: mine ? `${esc(mine.name)} has no card charges yet.` : `${esc(src)} is connected and has sent no card transactions yet.` }));
+    return M.page(M.head({ eyebrow: `Connected software · ${String(sp.source || 'Cards')}`, title, line: mine ? `${esc(mine.name)} has no card charges yet.` : `${esc(src)} is connected and has sent no card transactions yet.` }));
   }
   /* the chart is the twelve months to the month on view; every total follows the period switch */
   const win = q.window();
@@ -783,7 +783,7 @@ function spendView(ctx, sp, mine) {
   const inWin = tx.filter(t => win.includes(t.d.slice(0, 7)));
   const period = win.length > 1 ? `${F.monthName(win[0], true)} to ${F.monthName(win[win.length - 1], true)}` : F.monthName(win[0], true);
   if (!inWin.length) {
-    return M.page(M.head({ eyebrow: 'Finance', title, line: `No card charges in ${esc(period)}.`,
+    return M.page(M.head({ eyebrow: `Connected software · ${String(sp.source || 'Cards')}`, title, line: `No card charges in ${esc(period)}.`,
       stamp: sp.through ? `Charges through ${esc(sp.through)}` : '' }));
   }
   const tot = rows => rows.reduce((a, t) => a + t.amt, 0);
@@ -890,7 +890,7 @@ function spendView(ctx, sp, mine) {
     }),
   });
   const caveat = (mine ? mine.note : sp.note) || '';
-  return M.page(M.head({ eyebrow: 'Finance', title,
+  return M.page(M.head({ eyebrow: `Connected software · ${String(sp.source || 'Cards')}`, title,
     line: (mine ? `${esc(mine.name)}: <b>${F.money(all)}</b> on your card in ${esc(period)}, across <b>${F.num(inWin.length)}</b> charges.`
       : `<b>${F.money(all)}</b> on the cards in ${esc(period)}, across <b>${F.num(inWin.length)}</b> charges.`)
       + (caveat ? ` <span class="cm-caveat">${esc(caveat)}</span>` : ''),

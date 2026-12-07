@@ -2522,3 +2522,9 @@ body.embedded { --fit: 1; }
 /* every Connect button looks the same: which ones the portal can start is not the reader's concern */
 .conn a.btn.primary { background: var(--paper); color: var(--ink); border-color: var(--rule); }
 .conn a.btn.primary:hover { border-color: var(--accent); }
+
+/* connected software: its own short list under the modules */
+.rail-label { margin: 16px 11px 6px; font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: rgba(255, 255, 255, .42); }
+.place-app .conn-logo { width: 20px; height: 20px; flex: none; border-radius: 5px; background: #fff; display: grid; place-items: center; overflow: hidden; font-size: 9px; }
+.place-app .conn-logo img, .place-app .conn-logo svg { width: 14px; height: 14px; object-fit: contain; }
+.place-app .place-what { margin-left: auto; font-size: 11px; color: rgba(255, 255, 255, .45); white-space: nowrap; }
