@@ -827,6 +827,11 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
                      "pct": round2(pct * 100),
                      "touches": int(rnd.around(3 if u["status"] == "Prospect" else 1.4, 0.6)),
                      "rev": rev}
+            if u.get("published"):
+                # A named company's hires, wages and retained jobs are its own to report. The
+                # announcement gives investment, jobs and square feet and nothing else, so nothing
+                # else is drawn against a real name (2026-12-07). The draws above stand.
+                facts["hired"] = facts["wage"] = facts["retained"] = None
         elif kind == "healthcare":
             fee = HEALTH_SPECIALTY[u["specialty"]]
             visits = max(1, int(rev / rnd.around(fee, 0.05)))
