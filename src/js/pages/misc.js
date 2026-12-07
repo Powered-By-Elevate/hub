@@ -96,7 +96,14 @@ export function start(ctx) {
       const ok = q.kpi(oid);
       return { id: oid, label: ok.label, value: U.display(ok), note: ok.note || '' };
     });
-    return { id, slot, options, label: k.label, value: U.display(k), note: k.note ? esc(k.note) : '', spark: k.spark,
+    /* what the small chart draws, and its range, so it is never a line with no meaning */
+    let sparkNote = '';
+    const pts = (k.spark || []).filter(Number.isFinite);
+    if (k.sparkOf && pts.length > 1) {
+      const fmt = v => U.display({ value: v, display: k.sparkDisplay || k.display });
+      sparkNote = `${k.sparkOf}, last ${pts.length} months. Low ${fmt(Math.min(...pts))}, high ${fmt(Math.max(...pts))}.`;
+    }
+    return { id, slot, options, label: k.label, value: U.display(k), note: k.note ? esc(k.note) : '', spark: k.spark, sparkNote,
       ico: bright ? (KICO[id] || 'bars') : '' };
   })) + `</div>`;
 

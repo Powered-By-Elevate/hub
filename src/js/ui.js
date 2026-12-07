@@ -51,7 +51,7 @@ export function strip(items, opts = {}) {
       <div class="strip-value">${F.figure(i.value)}</div>
       ${i.note ? `<div class="strip-note" data-own="${esc(i.note)}">${i.note}</div>`
       : `<div class="strip-note" data-own=""></div>`}
-      ${i.spark ? spark(i.spark) : ''}
+      ${i.spark ? (i.sparkNote ? `<div class="strip-trend">${spark(i.spark, { width: 96, height: 26 })}<span>${esc(i.sparkNote)}</span></div>` : spark(i.spark)) : ''}
       ${pick ? `<div class="fig-menu" role="listbox" hidden>${i.options.map(o =>
         `<button role="option" class="fig-opt" data-id="${esc(o.id)}"
            data-fig="${esc(F.figure(o.value))}" data-note="${esc(o.note || '')}"
