@@ -915,6 +915,7 @@ function liveConnections() {
       /* Procore lets a person sign in before their company has installed the app; reads wait on that one step */
       : v === 'procore-install' ? 'Procore is connected, and your Procore admin needs to add Elevate Hub to your company once before figures can be read. In Procore: Company Admin, App Management, Install App, Install Custom App, and paste the key Elevate sends you. Use Request on Procore below and Elevate will walk them through it.' : '';
     app.subtab = 'conns'; keepTab();
+    app.s.connView = v === 'cancelled' || v === 'failed' ? 'add' : 'mine';
     history.replaceState(null, '', location.pathname + location.hash);
   }
   if (!r.status) return;
@@ -1200,6 +1201,7 @@ async function onClick(ev) {
       break;
     }
     case 'connect-go': app.s.setConnector(arg, true); closeSheet(); render(); break;
+    case 'connview': app.s.connView = arg === 'add' ? 'add' : 'mine'; render(); break;
     case 'conn-request': {
       const c = app.s.connector(arg), to = requestRoute(app.s);
       const btn = ev.target.closest('button'), err = document.getElementById('req-err');

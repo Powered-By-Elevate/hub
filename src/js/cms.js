@@ -207,8 +207,55 @@ function flowFor(s, c) {
 }
 function isOn(s, c) { return flowFor(s, c) && s.live ? !!s.live[c.id] : s.isOn(c.id); }
 
+/* Matt, 2026-12-08: "having 2 tabs, one being my connectors and the other being just connectors and
+   once you have connected one, it comes off the connectors list and goes onto my connectors". A
+   client's Hub shows what it is connected to on one tab, and everything else it could add on the
+   other, the whole catalog whatever industry the client is in. */
+function clientConns(ctx) {
+  const { s, cfg } = ctx;
+  const cats = cfg.connectors.categories;
+  const all = cfg.connectors.connectors;
+  const mine = all.filter(c => isOn(s, c));
+  const view = s.connView || (mine.length ? 'mine' : 'add');
+  const tabs = `<div class="conn-tabs" role="tablist">
+      <button role="tab" data-act="connview" data-arg="mine" aria-selected="${view === 'mine'}">My connections <span>${mine.length}</span></button>
+      <button role="tab" data-act="connview" data-arg="add" aria-selected="${view === 'add'}">Add a connection <span>${all.length - mine.length}</span></button>
+    </div>`;
+  const flash = s.flash ? `<p class="conn-flash">${esc(s.flash)}</p>` : '';
+  if (view === 'mine') {
+    const body = mine.length
+      ? cats.map(cat => {
+        const list = mine.filter(c => c.cat === cat.id);
+        return list.length ? `<section class="cat"><div class="cat-head"><h3>${esc(cat.name)}</h3></div>
+          <div class="conns">${list.sort(sortConns).map(c => connCard(c, s)).join('')}</div></section>` : '';
+      }).join('')
+      : `<p class="conn-sum">Nothing is connected yet. <button class="cm-link" data-act="connview" data-arg="add">Add a connection</button></p>`;
+    return tabs + flash + `<p class="conn-lede">What ${esc(s.data.productName)} reads from. A page whose source is not connected says so rather than showing a number from nowhere.</p>`
+      + `<div class="conn-cats">${body}</div>`;
+  }
+  /* software Elevate can connect in one click first, then what Elevate sets up with you */
+  const order = (a, b) => (!!flowFor(s, b) - !!flowFor(s, a)) || sortConns(a, b);
+  const sections = cats.map(cat => {
+    const list = all.filter(c => c.cat === cat.id && !isOn(s, c));
+    return list.length ? `<section class="cat"><div class="cat-head"><h3>${esc(cat.name)}</h3></div>
+      <p class="blurb">${esc(cat.blurb)}</p>
+      <div class="conns">${list.sort(order).map(c => connCard(c, s)).join('')}</div></section>` : '';
+  }).join('');
+  const count = all.length - mine.length;
+  const search = `<div class="conn-search">
+      <label for="conn-q">${icon('search', 16)}</label>
+      <input id="conn-q" type="search" data-bind="conn-search" autocomplete="off" spellcheck="false"
+        placeholder="Search ${count} integrations by name" aria-label="Search integrations">
+      <span class="conn-count" aria-live="polite"></span>
+    </div>
+    <p class="conn-none" hidden></p>`;
+  return tabs + flash + `<p class="conn-lede"><b>Connect</b> opens the software's own sign-in. <b>Request</b> asks Elevate to set it up with you.</p>`
+    + search + `<div class="conn-cats">${sections}</div>`;
+}
+
 function connsTab(ctx) {
   const { s, cfg } = ctx;
+  if (s.tenant) return clientConns(ctx);
   const cats = cfg.connectors.categories;
   const counts = cats.map(c => ({ c, on: s.connectedIn(c.id).length, all: s.connectorsIn(c.id).length }));
   const missing = counts.filter(x => !x.on && x.all);

@@ -2545,3 +2545,12 @@ body.embedded { --fit: 1; }
 .req-done { display: flex; gap: 14px; align-items: flex-start; padding: 8px 0 4px; color: var(--ink); }
 .req-done svg { color: var(--good, var(--accent)); flex: none; margin-top: 2px; }
 .req-done p { margin: 0; font-size: 14.5px; line-height: 1.5; }
+
+/* a client's Integrations: two tabs, what is connected and what could be */
+.conn-tabs { display: flex; gap: 6px; margin: 4px 0 18px; border-bottom: 1px solid var(--rule); }
+.conn-tabs button { all: unset; cursor: pointer; padding: 10px 14px 12px; font-size: 14.5px; font-weight: 600; color: var(--ink-faint); border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; gap: 8px; align-items: center; }
+.conn-tabs button span { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--rule-soft); color: var(--ink-soft); }
+.conn-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.conn-tabs button[aria-selected="true"] span { background: var(--tint); color: var(--accent-ink, var(--accent)); }
+.conn-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.conn-lede { margin: 0 0 16px; color: var(--ink-soft); font-size: 14px; }
