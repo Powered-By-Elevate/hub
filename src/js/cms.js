@@ -100,6 +100,10 @@ export function settings(ctx) {
        <span class="sn-i">${icon(t.ico, 16)}</span>
        <span><b>${esc(t.name)}</b><span>${esc(t.why)}</span></span>
      </button>`).join('')}
+      ${s.tenant && s.tenant.level ? `<div class="set-reset">
+        ${U.btn('Take the walkthrough again', { act: 'tour', sm: true })}
+        <p>The one-minute tour of your software, your brand and your team.</p>
+      </div>` : ''}
       ${s.tenant || readOnly ? '' : `<div class="set-reset">
         ${U.btn('Reset to the sample', { act: 'reset-settings', sm: true })}
         <p>Puts the name, logo, colors and type back to the demo it shipped with.</p>
@@ -215,7 +219,7 @@ function clientConns(ctx) {
   const { s, cfg } = ctx;
   const cats = cfg.connectors.categories;
   const all = cfg.connectors.connectors;
-  const mine = all.filter(c => isOn(s, c));
+  const mine = all.filter(c => isOn(s, c) || s.waiting(c.id));
   const view = s.connView || (mine.length ? 'mine' : 'add');
   const tabs = `<div class="conn-tabs" role="tablist">
       <button role="tab" data-act="connview" data-arg="mine" aria-selected="${view === 'mine'}">My connections <span>${mine.length}</span></button>
@@ -230,13 +234,16 @@ function clientConns(ctx) {
           <div class="conns">${list.sort(sortConns).map(c => connCard(c, s)).join('')}</div></section>` : '';
       }).join('')
       : `<p class="conn-sum">Nothing is connected yet. <button class="cm-link" data-act="connview" data-arg="add">Add a connection</button></p>`;
-    return tabs + flash + `<p class="conn-lede">What ${esc(s.data.productName)} reads from. A page whose source is not connected says so rather than showing a number from nowhere.</p>`
+    const ready = mine.filter(c => s.waiting(c.id)).length;
+    return tabs + flash + `<p class="conn-lede">${ready
+      ? `The software you use. ${ready === 1 ? 'One is' : `${ready} are`} ready to connect: <b>Connect</b> opens its own sign-in, <b>Request</b> asks Elevate to set it up with you, and either way its pages fill on their own.`
+      : `What ${esc(s.data.productName)} reads from. A page whose source is not connected says so rather than showing a number from nowhere.`}</p>`
       + `<div class="conn-cats">${body}</div>`;
   }
   /* software Elevate can connect in one click first, then what Elevate sets up with you */
   const order = (a, b) => (!!flowFor(s, b) - !!flowFor(s, a)) || sortConns(a, b);
   const sections = cats.map(cat => {
-    const list = all.filter(c => c.cat === cat.id && !isOn(s, c));
+    const list = all.filter(c => c.cat === cat.id && !isOn(s, c) && !s.waiting(c.id));
     return list.length ? `<section class="cat"><div class="cat-head"><h3>${esc(cat.name)}</h3></div>
       <p class="blurb">${esc(cat.blurb)}</p>
       <div class="conns">${list.sort(order).map(c => connCard(c, s)).join('')}</div></section>` : '';
@@ -335,6 +342,7 @@ function connCard(c, s) {
   const to = on && flow && s.live && s.live[c.id] && s.live[c.id].company;
   const tip = to ? `Connected to ${to}.`
     : `${c.note} (${statusWord(c.status)}${c.recommend ? ', we recommend it' : ''})`;
+  const ready = !on && s.waiting && s.waiting(c.id);
   const action = on
     /* a connected software shows that it is (the green dot) and what the button does (Disconnect) */
     ? (flow ? '<span class="conn-on" title="Connected"><i class="dot"></i></span>' + U.btn('Disconnect', { act: 'conn-off', arg: c.id, sm: true })
@@ -345,9 +353,9 @@ function connCard(c, s) {
         /* in a client's own Hub, software the portal cannot connect by itself is a request to Elevate */
         : s.tenant && requestRoute(s) ? U.btn('Request', { act: 'connect', arg: c.id, sm: true })
           : U.btn('Connect', { act: 'connect', arg: c.id, sm: true });
-  return `<article class="conn" data-on="${on}" title="${esc(tip)}">
+  return `<article class="conn" data-on="${on}"${ready ? ' data-ready="true"' : ''} title="${esc(tip)}">
     ${connTile(c)}
-    <div class="conn-name">${esc(c.name)}</div>
+    <div class="conn-name">${esc(c.name)}${ready ? '<small class="conn-ready">Ready to connect</small>' : ''}</div>
     <span class="conn-meta" hidden>${esc(c.api)}</span>
     ${action}
   </article>`;

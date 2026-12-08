@@ -22,6 +22,7 @@ import * as Chooser from './chooser.js';
 import * as World from './world.js';
 import * as Gate from './gate.js';
 import * as Site from './site.js';
+import * as Tour from './tour.js';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -128,6 +129,7 @@ async function boot() {
   /* A sign-in or console link opens on that screen and never on the front
      door: someone sent a client's sign-in should land on it. */
   if (gate) await openGate(gate.kind, gate.arg);
+  else if (product.tenant && product.tenant.level) Tour.maybeStart(tourHooks());
   else if (firstVisit || location.hash === '#/choose') openChooser(firstVisit);
 }
 
@@ -303,6 +305,13 @@ function openChooser(firstTime = false) {
   }, firstTime ? null : app.s.data.industry);
 }
 
+/* what the welcome walkthrough may do: open a page, or a tab of Settings */
+function tourHooks() {
+  const t = app.cfg.product.tenant;
+  return { id: t.id, company: t.company || app.s.data.productName,
+    go: (page, tab) => { if (tab) { app.subtab = tab; keepTab(); } if (PAGES[page]) go(page); } };
+}
+
 function go(page, arg = null) {
   app.page = page; app.arg = arg;
   const hash = `#/${page}${arg ? '/' + encodeURIComponent(arg) : ''}`;
@@ -425,8 +434,16 @@ function withSource(html) {
   return html.slice(0, cut) + `<div class="src-line">${icon('link', 14)}<span>${line}</span></div>` + html.slice(cut);
 }
 
+/* A construction client whose job system is connected before its ledger: these pages are read from
+   earned revenue, billing and cost, which only the ledger sends, so they wait for it rather than print $0. */
+const LEDGER_PAGES = ['ops-units', 'ops-grid', 'ops-people'];
+
 function unconnected(page) {
   const d = app.q.data;
+  const ind = app.s.industry;
+  if (LEDGER_PAGES.includes(page) && ind.id === 'construction' && !(ind.measures || []).some(m => m.id === 'earned')) {
+    return { what: 'earned revenue, billing and cost', cat: 'finance' };
+  }
   const need = NEEDS[page] || (page.startsWith('ops-') ? ['unitFacts', `the ${app.s.industry.unit.many}`, 'systems'] : null);
   if (!need) return null;
   const v = need[0] in d ? d[need[0]] : d.meta[need[0]];
@@ -1193,6 +1210,7 @@ async function onClick(ev) {
       await useIndustry(arg);
       go('fin-dash'); render(); break;
     case 'settab': app.subtab = arg; keepTab(); render(); break;
+    case 'tour': Tour.start(tourHooks()); break;
     case 'conn-off': {
       const off = connectRoutes().off[arg], c = app.s.connector(arg);
       if (!off || !confirm(`Disconnect ${c ? c.name : 'this'}? The Hub keeps the figures it already has and stops reading new ones.`)) break;

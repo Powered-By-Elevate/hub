@@ -294,7 +294,14 @@ export class Settings {
 
   roleById(id) { return this.data.roles.find(r => r.id === id); }
 
-  isOn(connectorId) { return !!this.data.connectors[connectorId]; }
+  isOn(connectorId) { return !!this.data.connectors[connectorId] && !this.waiting(connectorId); }
+
+  /* software the client uses, set aside under My connectors before it sends anything: the shell is
+     built for it, and its pages fill once it is connected (Matt, 2026-12-08) */
+  waiting(connectorId) {
+    const w = this.tenant && this.tenant.waiting;
+    return Array.isArray(w) && w.includes(connectorId) && !(this.live && this.live[connectorId]);
+  }
 
   setConnector(id, on) {
     if (on) this.data.connectors[id] = true;

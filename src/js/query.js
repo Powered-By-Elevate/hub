@@ -207,6 +207,14 @@ export class Q {
     return this.sum('cor', months);
   }
 
+  /* What the job management system holds for one unit (RFIs, submittals, changes, schedule, team,
+     photos), or null when nothing is connected that sends it. */
+  system(id) {
+    const sys = this.data.systems || {};
+    for (const k of Object.keys(sys)) if (sys[k] && sys[k][id]) return { source: k, ...sys[k][id] };
+    return null;
+  }
+
   /* --------------------------------------------------------------- KPIs */
 
   /* Every metric this industry resolves: its own, plus the ones every company
@@ -253,6 +261,29 @@ export class Q {
         return K('Days of cash', spend ? cash / spend : 0, 'days',
           { note: 'Cash divided by what a day costs to run', spark: this.months.slice(-12).map(m => this.bal('cash', m)),
             sparkOf: 'Cash on hand by month', sparkDisplay: 'usd' });
+      }
+      /* Read from the job management system (Procore), for a client whose ledger is not connected
+         yet: what is under contract, and the questions and changes still open on the jobs in view. */
+      case 'contracted': {
+        const open = this.units.filter(u => u.status !== 'Complete');
+        let t = 0;
+        for (const u of open) t += this.fact(u.id, 'contract', month) || 0;
+        return K('Under contract', round2(t), 'usd', { note: `${open.length} open ${this.ind.unit.many}` });
+      }
+      case 'openRfis': case 'lateRfis': case 'openChanges': {
+        const today = new Date().toISOString().slice(0, 10);
+        let n = 0, jobs = 0;
+        for (const u of this.units) {
+          const j = this.system(u.id);
+          if (!j) continue;
+          const c = id === 'openChanges'
+            ? (j.changeEvents || []).filter(e => /^(open|pending)/i.test(e.status)).length
+            : (j.rfis || []).filter(r => /^(open|draft)/i.test(r.status) && (id === 'openRfis' || (r.due && r.due < today))).length;
+          n += c; if (c) jobs++;
+        }
+        const label = { openRfis: 'Open RFIs', lateRfis: 'RFIs past due', openChanges: 'Open change events' }[id];
+        return K(label, n, 'num', { good: id === 'openRfis' ? undefined : n === 0,
+          note: n ? `Across ${jobs} ${jobs === 1 ? this.ind.unit.one : this.ind.unit.many}` : 'None open' });
       }
       case 'backlog': {
         const open = this.units.filter(u => u.status !== 'Complete');

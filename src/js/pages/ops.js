@@ -462,6 +462,25 @@ export function flags(q, rows, ind) {
       }
     }
   }
+  /* what the job system holds (Procore): questions past due, a phase finishing behind its baseline,
+     change orders waiting on a decision. Ordered after the money findings, by how much is late. */
+  const today = new Date().toISOString().slice(0, 10);
+  for (const r of rows) {
+    const j = q.system && q.system(r.id);
+    if (!j) continue;
+    const add = (tag, kind, why, value = 0) => out.push({ id: r.id, name: r.name, owner: r.owner, tag, kind, why, value });
+    const late = (j.rfis || []).filter(x => /^(open|draft)/i.test(x.status) && x.due && x.due < today);
+    if (late.length) {
+      const oldest = late.map(x => x.due).sort()[0];
+      add('RFIs late', late.length > 3 ? 'bad' : 'warn', `<b>${late.length}</b> RFI${late.length > 1 ? 's' : ''} past due, the oldest since
+        <b>${esc(dayOf(oldest))}</b>`);
+    }
+    const slip = (j.tasks || []).filter(t => !t.done && !t.milestone && t.slip > 14).sort((a, b) => b.slip - a.slip)[0];
+    if (slip) add('Schedule', slip.slip > 60 ? 'bad' : 'warn', `<b>${esc(slip.name)}</b> finishing <b>${slip.slip}</b> days behind its baseline`);
+    const waiting = (j.changeOrders || []).filter(c => /pending|draft|review/i.test(c.status));
+    const sum = waiting.reduce((t, c) => t + (c.total || 0), 0);
+    if (waiting.length) add('Change orders', 'warn', `<b>${waiting.length}</b> change order${waiting.length > 1 ? 's' : ''} waiting${sum ? `, <b>${F.money(sum)}</b>` : ''}`, sum);
+  }
   return out;
 }
 
@@ -720,6 +739,10 @@ backlog.answer = ctx => {
   const open = q.unitRows().filter(r => r.status !== 'Complete');
   const total = open.reduce((a, r) => a + (r.f.contract || 0) - (r.f.earned || 0), 0);
   const burn = q.factSum('rev', q.months.slice(-3)) / 3;
+  if (ledgerless(ctx.s.industry)) {
+    return `<b>${open.length}</b> open contracts worth <b>${F.money(total)}</b>, each on one calendar from its start to
+      its finish. What has been earned on them arrives when the ledger is connected.`;
+  }
   return `<b>${F.money(total)}</b> of contracted work is still to be earned across
     <b>${open.length}</b> open contracts, which at the current pace is
     <b>${F.num(burn ? total / burn : 0, 1)} months</b> of revenue.`;
@@ -1216,7 +1239,8 @@ export function detail(ctx) {
     /* A named company's project carries what its announcement said and nothing drawn on top:
        no "invested to date", no month by month, since those would be invented against a real
        name (OneSpartanburg, 2026-12-07). */
-    (u.published ? panel({
+    (!ledgerless(ind) ? '' : jobSystem(q, u)) +
+    (ledgerless(ind) ? '' : u.published ? panel({
       col: 12, title: 'What was announced',
       note: verdictText.body || '',
       body: M.facts(measures.filter(m => Number.isFinite(f[m.id]) && f[m.id]).map(m => ({ k: m.name, v: fmtOf(m)(f[m.id]) }))),
@@ -1232,7 +1256,7 @@ export function detail(ctx) {
       })),
     })) +
 
-    (u.published ? '' : panel({
+    (u.published || ledgerless(ind) ? '' : panel({
       col: 12, title: 'Eighteen months',
       note: 'Every measure this ' + esc(ind.unit.one) + ' carries, on its own scale.',
       body: C.multiples({
@@ -1245,7 +1269,7 @@ export function detail(ctx) {
       }),
     })) +
 
-    panel({
+    (ledgerless(ind) ? '' : panel({
       col: 12, title: `Against the other ${esc(ind.unit.many)}`,
       note: (() => {
         const all = q.unitRows().map(r => r.f[RK] || 0).sort((a, b) => b - a);
@@ -1259,7 +1283,89 @@ export function detail(ctx) {
           .sort((a, b) => b.value - a.value),
         fmt: v => F.money(v) }),
       foldLabel: `See every ${ind.unit.one} beside it`,
-    }) + `</div>`;
+    })) + (!ledgerless(ind) ? jobSystem(q, u) : '') + `</div>`;
+}
+
+/* A construction client whose ledger is not connected yet: the job system (Procore) sends the job's
+   contract and schedule, and nothing that says what has been earned or spent. */
+function ledgerless(ind) { return ind.id === 'construction' && !ind.measures.some(m => m.id === 'earned'); }
+
+const TODAY = () => new Date().toISOString().slice(0, 10);
+const isOpenRfi = r => /^(open|draft)/i.test(r.status);
+const dayOf = d => d ? F.monthName(d.slice(0, 7), true).replace(/^(\w+)/, '$1 ' + Number(d.slice(8, 10)) + ',') : '';
+
+function jobVerdict(q, u, f) {
+  const j = q.system(u.id) || {};
+  const open = (j.rfis || []).filter(isOpenRfi), late = open.filter(r => r.due && r.due < TODAY());
+  const slip = (j.tasks || []).filter(t => !t.done && !t.milestone && t.slip > 0).sort((a, b) => b.slip - a.slip)[0];
+  const title = slip
+    ? `${esc(u.name)}'s furthest slip is <b>${esc(slip.name)}</b>, <b>${slip.slip}</b> days behind its baseline.`
+    : (j.tasks || []).length ? `${esc(u.name)} is on or ahead of its baseline schedule.`
+      : `${esc(u.name)}${f.contract ? ` carries a <b>${F.money(f.contract)}</b> contract` : ' has no schedule in Procore yet'}.`;
+  const body = [open.length ? `<b>${open.length}</b> RFI${open.length > 1 ? 's are' : ' is'} open${late.length ? `, <b>${late.length}</b> past due` : ', none past due'}.` : 'No RFIs are open.',
+    f.contract ? `The contract stands at <b>${F.money(f.contract)}</b>${j.approvedCOs ? `, including <b>${F.money(j.approvedCOs)}</b> of approved change orders` : ''}.` : ''].join(' ');
+  return { title, body };
+}
+
+/* Everything the job system holds for one job, joined by code: schedule, open questions, changes,
+   subcontracts, the team and the photos. Earned, billed and cost wait for the ledger. */
+function jobSystem(q, u) {
+  const j = q.system(u.id);
+  if (!j) return '';
+  const src = j.source === 'procore' ? 'Procore' : j.source;
+  const today = TODAY();
+  const T = (cols, rows, none, cap = 12) => rows.length
+    ? U.table({ cols, rows: rows.slice(0, cap) }) + (rows.length > cap ? M.details(`${rows.length - cap} more`, U.table({ cols, rows: rows.slice(cap) })) : '')
+    : `<p class="cm-quiet">${esc(none)}</p>`;
+  const P = (o) => panel({ src, ...o });
+  const out = [];
+
+  const tasks = (j.tasks || []).filter(t => !t.milestone && t.start && t.finish);
+  if (tasks.length) {
+    const lo = tasks.reduce((m, t) => t.start < m ? t.start : m, '9999'), hi = tasks.reduce((m, t) => t.finish > m ? t.finish : m, '0000');
+    const span = Math.max(1, (Date.parse(hi) - Date.parse(lo)) / 864e5);
+    const x = d => Math.max(0, Math.min(100, (Date.parse(d) - Date.parse(lo)) / 864e5 / span * 100));
+    const now = today >= lo && today <= hi ? `<span class="js-now" style="left:${x(today)}%"></span>` : '';
+    out.push(P({ col: 12, title: 'Schedule', note: 'Each phase from start to finish, filled to its percent complete. The line is today.',
+      body: `<div class="js-gantt">${tasks.slice(0, 18).map(t => `<div class="js-t">
+        <span class="js-n">${esc(t.name)}<small>${esc(dayOf(t.finish))}${t.done ? ' · done' : t.slip > 0 ? ` · <b class="bad">${t.slip} days late</b>` : ''}</small></span>
+        <span class="js-bar"><i style="left:${x(t.start)}%;width:${Math.max(1, x(t.finish) - x(t.start))}%"><b style="width:${Math.min(100, t.pct)}%"></b></i>${now}</span>
+        <span class="js-p">${F.pct(t.pct, 0)}</span></div>`).join('')}</div>` }));
+  }
+
+  const rfis = (j.rfis || []).filter(isOpenRfi).sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9')));
+  out.push(P({ col: 6, title: 'Open RFIs', note: rfis.length ? `${rfis.filter(r => r.due && r.due < today).length} past due` : '',
+    body: T([{ name: '#' }, { name: 'Question' }, { name: 'With' }, { name: 'Due', n: true }],
+      rfis.map(r => ({ cells: [esc(r.number), esc(r.subject), esc((r.court || []).join(', ')),
+        r.due ? (r.due < today ? U.statusTag(dayOf(r.due), 'bad') : esc(dayOf(r.due))) : ''] })), 'No open RFIs.') }));
+
+  const changes = (j.changeEvents || []).filter(c => /^(open|pending)/i.test(c.status)).map(c => ({ ...c, kind: 'Change event' }))
+    .concat((j.changeOrders || []).filter(c => /pending|draft|review/i.test(c.status)).map(c => ({ ...c, kind: 'Change order' })));
+  out.push(P({ col: 6, title: 'Changes waiting', note: j.approvedCOs ? `${F.money(j.approvedCOs)} of change orders approved to date` : '',
+    body: T([{ name: '#' }, { name: 'Change' }, { name: 'Kind' }, { name: 'Amount', n: true }],
+      changes.map(c => ({ cells: [esc(c.number), esc(c.title), esc(c.kind), c.total ? F.money(c.total) : ''] })), 'No changes waiting.') }));
+
+  const subs = (j.submittals || []).filter(s => !s.closed);
+  out.push(P({ col: 6, title: 'Open submittals',
+    body: T([{ name: '#' }, { name: 'Submittal' }, { name: 'Status' }],
+      subs.map(s => ({ cells: [esc(s.number), esc(s.title), esc(s.status)] })), 'No open submittals.') }));
+
+  const team = j.team || [];
+  out.push(P({ col: 6, title: 'The team', note: 'By their role on this job in Procore.',
+    body: team.length ? M.facts(team.slice(0, 12).map(t => ({ k: t.role, v: esc(t.name) + (t.company && !/true north/i.test(t.company) ? `<small>${esc(t.company)}</small>` : '') })))
+      : '<p class="cm-quiet">No roles set on this job.</p>' }));
+
+  const comm = (j.commitments || []).filter(c => !/void|terminated/i.test(c.status)).sort((a, b) => b.total - a.total);
+  const committed = comm.reduce((t, c) => t + c.total, 0);
+  if (comm.length) out.push(P({ col: 12, title: 'Subcontracts and purchase orders',
+    note: `<b>${F.money(committed)}</b> committed to ${new Set(comm.map(c => c.vendor)).size} companies`,
+    body: T([{ name: '#' }, { name: 'Scope' }, { name: 'With' }, { name: 'Status' }, { name: 'Amount', n: true }],
+      comm.map(c => ({ cells: [esc(c.number), esc(c.title), esc(c.vendor), esc(c.status), F.money(c.total)] })), '', 10) }));
+
+  if ((j.photos || []).length) out.push(P({ col: 12, title: 'Photos', note: 'The newest albums, each with its cover.',
+    body: `<div class="js-albums">${j.photos.map(a => `<figure><img loading="lazy" alt="" referrerpolicy="no-referrer" src="${esc(a.src)}">
+      <figcaption>${esc(a.album)}<small>${F.num(a.count)} photos · ${esc(dayOf(a.updated))}</small></figcaption></figure>`).join('')}</div>` }));
+  return out.join('');
 }
 
 /* The chain from the top line to what is left, per industry. Every step is a
@@ -1389,6 +1495,7 @@ function unitVerdict(q, u, f, ind) {
   const name = esc(u.name);
   switch (ind.id) {
     case 'construction': {
+      if (!ind.measures.some(m => m.id === 'earned')) return jobVerdict(q, u, f);
       const p = (f.pct || 0) / 100;
       const proj = p > 0.05 ? (f.cost || 0) / p : (f.estCost || 0);
       const v = proj - (f.estCost || 0);
