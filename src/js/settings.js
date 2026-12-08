@@ -96,6 +96,8 @@ export class Settings {
         const saved = JSON.parse(raw);
         /* storage is shared by every page on this host and by whoever used this browser
            last, so what comes back is checked like any other outside input (safe.js) */
+        /* a client's Hub moved to another industry keeps what this browser saved for it (people, tab, theme) */
+        if (saved && this.tenant && !this.cfg.industries.industries.some(i => i.id === saved.industry)) saved.industry = this.cfg.industries.industries[0].id;
         if (saved && saved.industry) this.data = Safe.settings(saved, this.defaults(saved.industry), this.cfg);
         /* a client's own Hub takes its product name from its build, not from what this browser
            saved on an earlier visit: a rename has to reach the people who already use it */
@@ -300,9 +302,16 @@ export class Settings {
     this.save();
   }
 
+  /* software the portal can connect for this client is always offered, whatever industry the
+     catalog files it under (Matt could not find Procore in a retail Hub, 2026-12-08) */
+  canConnect(id) {
+    const f = this.tenant && this.tenant.connect && this.tenant.connect.flows;
+    return !!(f && typeof f[id] === 'string');
+  }
+
   connectorsIn(cat) {
     return this.cfg.connectors.connectors.filter(c =>
-      c.cat === cat && (!c.industries || c.industries.includes(this.data.industry)));
+      c.cat === cat && (!c.industries || c.industries.includes(this.data.industry) || this.canConnect(c.id)));
   }
 
   connectedIn(cat) { return this.connectorsIn(cat).filter(c => this.isOn(c.id)); }

@@ -920,7 +920,9 @@ function liveConnections() {
   if (!r.status) return;
   fetch(r.status, { cache: 'no-store', credentials: 'same-origin' })
     .then(x => (x.ok ? x.json() : null))
-    .then(d => { if (d && d.connected) { app.s.live = d.connected; if (app.page === 'settings') render(); } })
+    /* every page that shows a connection redraws when the answer lands: the sidebar and Start here
+       too, and a page drawn before it arrived once kept Connect on software just connected (2026-12-08) */
+    .then(d => { if (d && d.connected) { app.s.live = d.connected; if (app.page) render(); } })
     .catch(() => { /* the page keeps what the build says */ });
 }
 

@@ -1921,6 +1921,150 @@
         "ops-marketing",
         "ops-units"
       ]
+    },
+    {
+          "id": "services",
+          "hidden": true,
+          "$comment": "Matt, 2026-12-08: his family's Hub had been built on retail, \"that doesnt seem like my industry at all ... services would work\". A profile for client builds (a studio, an agency, a practice, a firm), the unit of work a client. Hidden: no demo world yet, so gen.py and the public demo skip it.",
+          "name": "Services",
+          "short": "Services",
+          "tagline": "Who the work is for, what it earns, and what is booked ahead",
+          "company": "Demo Services Company",
+          "brand": "default",
+          "entities": [
+                {
+                      "id": "SVC",
+                      "name": "Demo Services Company",
+                      "kind": "Services"
+                }
+          ],
+          "unit": {
+                "one": "client",
+                "many": "clients",
+                "collection": "Clients",
+                "key": "Client",
+                "owner": "Account lead"
+          },
+          "pages": {
+                "ops-home": {
+                      "name": "Client overview"
+                },
+                "ops-units": {
+                      "name": "Clients"
+                },
+                "ops-detail": {
+                      "name": "Client"
+                },
+                "ops-second": false,
+                "ops-grid": false,
+                "ops-season": false,
+                "pipeline-home": {
+                      "name": "Bookings pipeline"
+                }
+          },
+          "headline": {
+                "metric": "revenue",
+                "label": "Revenue",
+                "says": "Revenue stands at {v}"
+          },
+          "kpis": [
+                "revenue",
+                "grossMargin",
+                "cashDays"
+          ],
+          "measures": [
+                {
+                      "id": "rev",
+                      "name": "Revenue",
+                      "unit": "usd"
+                },
+                {
+                      "id": "jobs",
+                      "name": "Jobs delivered",
+                      "unit": "num"
+                },
+                {
+                      "id": "margin",
+                      "name": "Margin",
+                      "unit": "pct"
+                }
+          ],
+          "connected": {
+                "finance": "quickbooks",
+                "systems": [
+                      "square"
+                ],
+                "projects": [],
+                "tasks": [],
+                "docs": [
+                      "google-drive"
+                ],
+                "comms": [],
+                "crm": [
+                      "hubspot"
+                ],
+                "people": [
+                      "gusto"
+                ],
+                "inventory": []
+          },
+          "model": {
+                "revM0": 60000,
+                "growth": 0.01,
+                "season": [
+                      0.7,
+                      0.72,
+                      0.9,
+                      1.0,
+                      1.1,
+                      1.2,
+                      1.1,
+                      1.0,
+                      1.15,
+                      1.2,
+                      1.05,
+                      0.9
+                ],
+                "gm": 0.62,
+                "ohPct": 0.38,
+                "units": 20,
+                "dso": 21,
+                "dpo": 18,
+                "capex": 0.01,
+                "debt": 0,
+                "crew": 3,
+                "heads": 4,
+                "pipelineScale": 0.3
+          },
+          "portfolio": {
+                "barLabel": "Margin",
+                "bar": "margin",
+                "size": "rev",
+                "sizeLabel": "Revenue",
+                "chips": [
+                      [
+                            "jobs",
+                            "Jobs"
+                      ]
+                ],
+                "barMax": 1
+          },
+          "pursuit": {
+                "one": "booking",
+                "many": "bookings"
+          },
+          "pipelineStages": [
+                "Inquiry",
+                "Consultation",
+                "Proposal",
+                "Contract sent",
+                "Booked"
+          ],
+          "lines": {
+                "rev": "Revenue",
+                "cor": "Cost of delivery",
+                "sales": "Marketing"
+          }
     }
   ]
 }
