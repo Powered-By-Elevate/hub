@@ -908,8 +908,10 @@ function whoAmI() {
 function liveConnections() {
   const r = connectRoutes();
   const q = new URLSearchParams(location.search);
+  let justMade = '';
   if (q.has('connect')) {
     const v = q.get('connect');
+    if (/^[a-z-]+$/.test(v) && !['cancelled', 'failed'].includes(v)) justMade = v.replace(/-install$/, '');
     app.s.flash = v === 'cancelled' ? 'The connection was cancelled. Nothing changed.'
       : v === 'failed' ? 'That did not connect. Try again, and if it fails twice tell Elevate.'
       /* Procore lets a person sign in before their company has installed the app; reads wait on that one step */
@@ -923,7 +925,9 @@ function liveConnections() {
     .then(x => (x.ok ? x.json() : null))
     /* every page that shows a connection redraws when the answer lands: the sidebar and Start here
        too, and a page drawn before it arrived once kept Connect on software just connected (2026-12-08) */
-    .then(d => { if (d && d.connected) { app.s.live = d.connected; if (app.page) render(); } })
+    /* a connection made a moment ago counts at once: the store can take a minute to show it everywhere */
+    .then(d => { if (d && d.connected) { if (justMade && !d.connected[justMade]) d.connected[justMade] = { company: '', at: new Date().toISOString() };
+      app.s.live = d.connected; if (app.page) render(); } })
     .catch(() => { /* the page keeps what the build says */ });
 }
 
