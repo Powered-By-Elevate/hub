@@ -911,7 +911,9 @@ function liveConnections() {
   if (q.has('connect')) {
     const v = q.get('connect');
     app.s.flash = v === 'cancelled' ? 'The connection was cancelled. Nothing changed.'
-      : v === 'failed' ? 'That did not connect. Try again, and if it fails twice tell Elevate.' : '';
+      : v === 'failed' ? 'That did not connect. Try again, and if it fails twice tell Elevate.'
+      /* Procore lets a person sign in before their company has installed the app; reads wait on that one step */
+      : v === 'procore-install' ? 'Procore is connected, and your Procore admin needs to add Elevate Hub to your company once before figures can be read. In Procore: Company Admin, App Management, Install App, Install Custom App, and paste the key Elevate sends you. Use Request on Procore below and Elevate will walk them through it.' : '';
     app.subtab = 'conns'; keepTab();
     history.replaceState(null, '', location.pathname + location.hash);
   }
