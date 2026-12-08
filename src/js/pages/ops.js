@@ -677,7 +677,7 @@ function backlog(ctx) {
 
   return panel({
     col: 12, ico: 'clock', title: 'When each contract runs',
-    note: `Every open contract on one calendar. The pale bar is its schedule, the solid part is the work earned, and the line is ${esc(F.monthName(q.view.month, true))}.`,
+    note: `Every open contract on one calendar. The pale bar is its schedule, the solid part is ${ledgerless(s.industry) ? "its schedule's percent complete" : "the work earned"}, and the line is ${esc(F.monthName(q.view.month, true))}.`,
     /* ⛔ The axis, the today line and the bars must all measure from the SAME
        box. The first cut positioned the axis and the line against the whole
        row, which is wider than the bars' column by the name and percent
