@@ -62,6 +62,7 @@ async function boot() {
   try { firstVisit = !localStorage.getItem('hub.settings.v2'); } catch (err) { /* blocked store */ }
   if (!product.tenant) await Chooser.loadCards(base);
   app.s = new Settings(app.cfg).load();
+  F.setHost(app.s.tenant);
   app.s.apply();
   /* Matt, 2026-12-07: "when i refresh the settings page, it always resets back to brand and
      identity instead of resetting to where i was". The tab is kept for this browser tab. */
@@ -995,7 +996,7 @@ function liveConnections() {
     const v = q.get('connect');
     if (/^[a-z-]+$/.test(v) && !['cancelled', 'failed'].includes(v)) justMade = v.replace(/-install$/, '');
     app.s.flash = v === 'cancelled' ? 'The connection was cancelled. Nothing changed.'
-      : v === 'failed' ? 'That did not connect. Try again, and if it fails twice tell Elevate.'
+      : v === 'failed' ? `That did not connect. Try again, and if it fails twice tell ${F.host.name}.`
       /* Procore lets a person sign in before their company has installed the app; reads wait on that one step */
       : v === 'procore-install' ? 'Procore is connected, and your Procore admin needs to add Elevate Hub to your company once before figures can be read. In Procore: Company Admin, App Management, Install App, Install Custom App, and paste the key Elevate sends you. Use Request on Procore below and Elevate will walk them through it.'
       /* a company that has not approved Elevate Hub: only its Microsoft admin can, once, for everyone */
@@ -1307,8 +1308,8 @@ async function onClick(ev) {
           phone: (document.getElementById('req-phone') || {}).value || '', note: (document.getElementById('req-note') || {}).value || '' }) })
         .then(r => r.json().catch(() => ({})).then(d => ({ ok: r.ok && d.ok, why: d.why })))
         .then(d => {
-          if (!d.ok) throw new Error(d.why || 'The request could not be sent. Email hello@elevatemanagedservices.com instead.');
-          document.getElementById('req-body').innerHTML = `<div class="req-done">${icon('check', 22)}<p><b>Request sent.</b><br>Elevate will ${how === 'call' ? 'call you' : 'email you the steps'} to set up ${esc(c.name)}, usually within one business day.</p></div>`;
+          if (!d.ok) throw new Error(d.why || `The request could not be sent. Email ${F.host.help} instead.`);
+          document.getElementById('req-body').innerHTML = `<div class="req-done">${icon('check', 22)}<p><b>Request sent.</b><br>${esc(F.host.name)} will ${how === 'call' ? 'call you' : 'email you the steps'} to set up ${esc(c.name)}, usually within one business day.</p></div>`;
           document.getElementById('req-foot').innerHTML = U.btn('Done', { act: 'sheet-close', kind: 'primary' });
         })
         .catch(e => { if (err) { err.hidden = false; err.textContent = e.message; } btn.disabled = false; btn.textContent = 'Send request'; });

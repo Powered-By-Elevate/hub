@@ -236,7 +236,7 @@ function clientConns(ctx) {
       : `<p class="conn-sum">Nothing is connected yet. <button class="cm-link" data-act="connview" data-arg="add">Add a connection</button></p>`;
     const ready = mine.filter(c => s.waiting(c.id)).length;
     return tabs + flash + `<p class="conn-lede">${ready
-      ? `The software you use. ${ready === 1 ? 'One is' : `${ready} are`} ready to connect: <b>Connect</b> opens its own sign-in, <b>Request</b> asks Elevate to set it up with you, and either way its pages fill on their own.`
+      ? `The software you use. ${ready === 1 ? 'One is' : `${ready} are`} ready to connect: <b>Connect</b> opens its own sign-in, <b>Request</b> asks ${esc(F.host.name)} to set it up with you, and either way its pages fill on their own.`
       : `What ${esc(s.data.productName)} reads from. A page whose source is not connected says so rather than showing a number from nowhere.`}</p>`
       + `<div class="conn-cats">${body}</div>`;
   }
@@ -256,7 +256,7 @@ function clientConns(ctx) {
       <span class="conn-count" aria-live="polite"></span>
     </div>
     <p class="conn-none" hidden></p>`;
-  return tabs + flash + `<p class="conn-lede"><b>Connect</b> opens the software's own sign-in. <b>Request</b> asks Elevate to set it up with you.</p>`
+  return tabs + flash + `<p class="conn-lede"><b>Connect</b> opens the software's own sign-in. <b>Request</b> asks ${esc(F.host.name)} to set it up with you.</p>`
     + search + `<div class="conn-cats">${sections}</div>`;
 }
 
@@ -371,13 +371,13 @@ export function requestRoute(s) {
 export function requestSheet(c, s) {
   const keyed = !/oauth/i.test(String(c.auth || ''));
   const why = keyed
-    ? `${esc(c.name)} connects with a key from your ${esc(c.name)} account, not a sign-in. Elevate walks you through making one, so you never have to work out what to copy or where it goes.`
-    : `${esc(c.name)} is not a one-click connection yet. Elevate sets it up with you and switches it on.`;
+    ? `${esc(c.name)} connects with a key from your ${esc(c.name)} account, not a sign-in. ${esc(F.host.name)} walks you through making one, so you never have to work out what to copy or where it goes.`
+    : `${esc(c.name)} is not a one-click connection yet. ${esc(F.host.name)} sets it up with you and switches it on.`;
   return `<div class="sheet req-sheet">
     <div class="sheet-head">
       ${connTile(c)}
-      <div style="flex:1"><h3 style="font-size:17px">Request ${esc(c.name)} from Elevate</h3>
-        <div class="muted small">Elevate gets back to you, usually within one business day</div></div>
+      <div style="flex:1"><h3 style="font-size:17px">Request ${esc(c.name)} from ${esc(F.host.name)}</h3>
+        <div class="muted small">${esc(F.host.name)} gets back to you, usually within one business day</div></div>
       <button class="btn ghost sm" data-act="sheet-close" aria-label="Close">${icon('close', 15)}</button>
     </div>
     <div class="sheet-body" id="req-body">
@@ -387,9 +387,9 @@ export function requestSheet(c, s) {
         <label><input type="radio" name="req-how" value="email"> <span><b>Step by step by email</b><small>Written steps you follow in your own time</small></span></label>
       </fieldset>
       <label class="req-field" id="req-phone-row"><span>Best number to call <small>(optional)</small></span><input id="req-phone" type="tel" inputmode="tel" maxlength="40" autocomplete="tel"></label>
-      <label class="req-field"><span>Anything Elevate should know <small>(optional)</small></span><textarea id="req-note" rows="3" maxlength="1000" placeholder="For example, who manages ${esc(c.name)} at your company"></textarea></label>
+      <label class="req-field"><span>Anything ${esc(F.host.name)} should know <small>(optional)</small></span><textarea id="req-note" rows="3" maxlength="1000" placeholder="For example, who manages ${esc(c.name)} at your company"></textarea></label>
       <p class="req-err" id="req-err" hidden></p>
-      <p class="muted small" style="margin:10px 0 0">Read only, like every connection here. Never send a password or key by email: Elevate will show you where it goes.</p>
+      <p class="muted small" style="margin:10px 0 0">Read only, like every connection here. Never send a password or key by email: ${esc(F.host.name)} will show you where it goes.</p>
     </div>
     <div class="sheet-foot" id="req-foot">
       <button class="btn ghost" data-act="sheet-close">Cancel</button>
@@ -425,8 +425,8 @@ export function connectSheet(c, s) {
         background:var(--warn-tint);color:var(--warn);border-radius:9px">
         ${s.tenant
       ? (c.status === 'built'
-        ? `${esc(c.name)} is not switched on for your Hub yet. The reader for it is written and tested. Ask Elevate and we will set it up with you.`
-        : `${esc(c.name)} is not available to connect yet. We know how it connects, and the reader for it has not been written. Tell Elevate you use it and we will schedule it.`)
+        ? `${esc(c.name)} is not switched on for your Hub yet. The reader for it is written and tested. Ask ${esc(F.host.name)} and we will set it up with you.`
+        : `${esc(c.name)} is not available to connect yet. We know how it connects, and the reader for it has not been written. Tell ${esc(F.host.name)} you use it and we will schedule it.`)
       : c.status === 'built'
         ? 'The adapter for this one is written and tested against fixtures. Pointing it at a live tenant is configuration, not development.'
         : 'This one is cataloged: the API and the auth route are confirmed, the adapter is not written yet. Connecting it here switches the sample data on so you can see the shape it would take.'}
@@ -435,7 +435,7 @@ export function connectSheet(c, s) {
     <div class="sheet-foot">
       <button class="btn ghost" data-act="sheet-close">Cancel</button>
       ${s.tenant
-    ? `<a class="btn primary" href="mailto:hello@elevatemanagedservices.com?subject=${encodeURIComponent(`Connect ${c.name} for ${s.data.company}`)}">Ask Elevate to connect this</a>`
+    ? `<a class="btn primary" href="mailto:${esc(F.host.help)}?subject=${encodeURIComponent(`Connect ${c.name} for ${s.data.company}`)}">Ask ${esc(F.host.name)} to connect this</a>`
     : U.btn('Connect', { act: 'connect-go', arg: c.id, kind: 'primary', ico: 'link' })}
     </div>
   </div>`;

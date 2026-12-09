@@ -5,16 +5,17 @@
    page as it goes, then hands them back to Start here. Skippable at any step, and it never returns once
    finished or skipped, unless they ask for it again from Settings. */
 import { esc, icon } from './icons.js';
+import * as F from './fmt.js';
 
 let at = -1, api = null;
 
 function steps(company) {
   return [
-    { page: 'home', title: `Welcome to the ${company} Hub`,
+    { page: 'home', title: F.host.name === 'Elevate' ? `Welcome to the ${company} Hub` : `Welcome to your ${company} dashboard`,
       body: 'Three settings make it yours, and this walks you through them in about a minute: your software, your brand and your team.',
       next: 'Begin' },
     { page: 'settings', tab: 'conns', spot: '.conn-tabs', title: 'Connect your software',
-      body: 'The software you use is set aside under My connections. Click Connect and sign in with your own account, or Request where Elevate sets it up with you. Each one fills its pages on its own, and nothing is typed in by hand.' },
+      body: `The software you use is set aside under My connections. Click Connect and sign in with your own account, or Request where ${F.host.name} sets it up with you. Each one fills its pages on its own, and nothing is typed in by hand.` },
     { page: 'settings', tab: 'brand', spot: '.set-body', title: 'Make it yours',
       body: 'Your name, logo, colours and typefaces. Every page and every chart wears them, and a change here shows everywhere at once.' },
     { page: 'settings', tab: 'levels', spot: '.set-body', title: 'Set up your team',

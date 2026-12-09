@@ -125,3 +125,12 @@ export function slug(s) {
 }
 
 export const HIDDEN_MARK = HIDDEN;
+
+/* Who runs this Hub for the client: the name its pages use when they say who to ask, and where help goes.
+   Elevate unless a deployment's settings name another (tenant.provider, tenant.help), so a product built on
+   the Hub speaks in its own name. Set once at start (app.js). */
+export const host = { name: 'Elevate', help: 'hello@elevatemanagedservices.com' };
+export function setHost(t) {
+  if (t && typeof t.provider === 'string' && /^[A-Za-z0-9][A-Za-z0-9 &.'-]{0,39}$/.test(t.provider)) host.name = t.provider;
+  if (t && typeof t.help === 'string' && /^[^@\s<>"']+@[^@\s<>"']+\.[^@\s<>"']+$/.test(t.help) && t.provider) host.help = t.help;
+}
