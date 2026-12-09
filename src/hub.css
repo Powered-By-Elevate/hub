@@ -859,6 +859,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
   letter-spacing: -.02em;
 }
 .conn-name { font-weight: 600; font-size: 13.5px; line-height: 1.2; }
+.conn-name .conn-covers { display: block; font-size: 11.5px; font-weight: 400; color: var(--ink-2, #5b6470); margin-top: 1px; }
 .conn-name .conn-ready { display: block; font-size: 11.5px; font-weight: 500; color: var(--accent); letter-spacing: .01em; margin-top: 1px; }
 .conn[data-ready] { border-style: dashed; }
 .conn-meta { font-size: 11px; color: var(--ink-faint); }

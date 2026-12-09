@@ -211,6 +211,21 @@ function flowFor(s, c) {
 }
 function isOn(s, c) { return flowFor(s, c) && s.live ? !!s.live[c.id] : s.isOn(c.id); }
 
+/* Matt, 2026-12-09: "so why not just name it M365? that way it just connects all of it?" Software that one
+   sign-in connects together (the same flow, the same suite in the catalog) is one card under the suite's
+   name, saying what it covers. Connecting or disconnecting it does all of them, because it always did. */
+function folded(s, list) {
+  const out = [], at = {};
+  list.forEach(c => {
+    const flow = flowFor(s, c), key = flow && c.suite ? c.suite + '|' + flow : '';
+    if (!key) { out.push(c); return; }
+    if (at[key]) { at[key].suiteOf.push(c.name); at[key].api += ' ' + c.name; return; }
+    at[key] = { ...c, name: c.suite, suiteOf: [c.name], api: c.api + ' ' + c.name };
+    out.push(at[key]);
+  });
+  return out.map(c => c.suiteOf && c.suiteOf.length < 2 ? list.find(x => x.id === c.id) : c);
+}
+
 /* Matt, 2026-12-08: "having 2 tabs, one being my connectors and the other being just connectors and
    once you have connected one, it comes off the connectors list and goes onto my connectors". A
    client's Hub shows what it is connected to on one tab, and everything else it could add on the
@@ -218,12 +233,13 @@ function isOn(s, c) { return flowFor(s, c) && s.live ? !!s.live[c.id] : s.isOn(c
 function clientConns(ctx) {
   const { s, cfg } = ctx;
   const cats = cfg.connectors.categories;
-  const all = cfg.connectors.connectors;
-  const mine = all.filter(c => isOn(s, c) || s.waiting(c.id));
+  const each = cfg.connectors.connectors;
+  const mine = folded(s, each.filter(c => isOn(s, c) || s.waiting(c.id)));
+  const rest = folded(s, each.filter(c => !isOn(s, c) && !s.waiting(c.id)));
   const view = s.connView || (mine.length ? 'mine' : 'add');
   const tabs = `<div class="conn-tabs" role="tablist">
       <button role="tab" data-act="connview" data-arg="mine" aria-selected="${view === 'mine'}">My connections <span>${mine.length}</span></button>
-      <button role="tab" data-act="connview" data-arg="add" aria-selected="${view === 'add'}">Add a connection <span>${all.length - mine.length}</span></button>
+      <button role="tab" data-act="connview" data-arg="add" aria-selected="${view === 'add'}">Add a connection <span>${rest.length}</span></button>
     </div>`;
   const flash = s.flash ? `<p class="conn-flash">${esc(s.flash)}</p>` : '';
   if (view === 'mine') {
@@ -243,12 +259,12 @@ function clientConns(ctx) {
   /* software Elevate can connect in one click first, then what Elevate sets up with you */
   const order = (a, b) => (!!flowFor(s, b) - !!flowFor(s, a)) || sortConns(a, b);
   const sections = cats.map(cat => {
-    const list = all.filter(c => c.cat === cat.id && !isOn(s, c) && !s.waiting(c.id));
+    const list = rest.filter(c => c.cat === cat.id);
     return list.length ? `<section class="cat"><div class="cat-head"><h3>${esc(cat.name)}</h3></div>
       <p class="blurb">${esc(cat.blurb)}</p>
       <div class="conns">${list.sort(order).map(c => connCard(c, s)).join('')}</div></section>` : '';
   }).join('');
-  const count = all.length - mine.length;
+  const count = rest.length;
   const search = `<div class="conn-search">
       <label for="conn-q">${icon('search', 16)}</label>
       <input id="conn-q" type="search" data-bind="conn-search" autocomplete="off" spellcheck="false"
@@ -355,7 +371,7 @@ function connCard(c, s) {
           : U.btn('Connect', { act: 'connect', arg: c.id, sm: true });
   return `<article class="conn" data-on="${on}"${ready ? ' data-ready="true"' : ''} title="${esc(tip)}">
     ${connTile(c)}
-    <div class="conn-name">${esc(c.name)}${ready ? '<small class="conn-ready">Ready to connect</small>' : ''}</div>
+    <div class="conn-name">${esc(c.name)}${c.suiteOf ? `<small class="conn-covers">${esc(c.suiteOf.join(', '))}</small>` : ''}${ready ? '<small class="conn-ready">Ready to connect</small>' : ''}</div>
     <span class="conn-meta" hidden>${esc(c.api)}</span>
     ${action}
   </article>`;
