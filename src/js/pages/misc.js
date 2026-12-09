@@ -543,7 +543,11 @@ export function docs(ctx) {
     : ((q.units.find(u => u.id === id) || {}).short
       || (folders.find(f => f.unit === id) || {}).unitName || id);
 
-  const total = folders.reduce((a, f) => a + f.n, 0);
+  /* a connected document store (tenant/sources.py sets live): the folders are the ones in use lately, each
+     with its own true count, and the total is the store's, not the sum of what is shown */
+  const live = !!d.live;
+  const link = u => { try { const x = new URL(u); return x.protocol === 'https:' && /\.sharepoint\.com$/.test(x.hostname) ? x.href : ''; } catch (e) { return ''; } };
+  const total = live && d.count ? d.count : folders.reduce((a, f) => a + f.n, 0);
   /* What the two levels are, in this order. Everything below reads these
      rather than branching twice, so the two orders cannot drift apart. */
   const keyOf = f => by === 'type' ? f.disc : (f.unit || '~');
@@ -561,7 +565,7 @@ export function docs(ctx) {
       if (pick && !pick(f)) continue;
       const k = keyFn(f);
       const g = map.get(k) || { key: k, name: nameFn(k), n: 0, size: 0, updated: '' };
-      g.n += f.n; g.size += f.size;
+      g.n += f.n; g.size += f.size; if (f.atLeast) g.more = true;
       if (f.updated > g.updated) g.updated = f.updated;
       map.set(k, g);
     }
@@ -572,7 +576,7 @@ export function docs(ctx) {
     <button class="fold-item${g.key === '~' ? ' is-co' : ''}" data-act="docs-open" data-arg="${esc(href)}">
       ${icon(ico, 19)}
       <span class="fo-name">${esc(g.name)}</span>
-      <span class="fo-meta">${F.num(g.n)} documents · ${sizeOf(g.size)}</span>
+      <span class="fo-meta">${F.num(g.n)}${g.more ? '+' : ''} documents · ${sizeOf(g.size)}</span>
       <span class="fo-when">last filed ${esc(dayOf(g.updated))}</span>
     </button>`;
 
@@ -583,8 +587,8 @@ export function docs(ctx) {
       by === 'type' ? d.disciplines.indexOf(a.key) - d.disciplines.indexOf(b.key)
         : (a.key === '~' ? -1 : b.key === '~' ? 1 : b.n - a.n));
     heading = by === 'type'
-      ? `${groups.length} folders, the same ones on every ${esc(ind.unit.one)}`
-      : `${groups.length} places, ${F.num(total)} documents`;
+      ? (live ? `${groups.length} folders with something filed lately` : `${groups.length} folders, the same ones on every ${esc(ind.unit.one)}`)
+      : (live ? `${groups.length} places with something filed lately` : `${groups.length} places, ${F.num(total)} documents`);
     body = `<div class="fold">${groups.map(g =>
       card(g, g.key, by === 'type' ? 'folder' : (g.key === '~' ? 'ledger' : 'folder'))).join('')}</div>`;
   } else if (!second) {
@@ -602,11 +606,12 @@ export function docs(ctx) {
       <div class="row-item">${icon('doc', 17)}
         <span class="grow"><b>${esc(r.name)}</b>
           <div class="sub">filed ${esc(dayOf(r.when))} by ${esc(r.by)} · ${sizeOf(r.size)}</div></span>
-        <span class="btn sm ghost">${icon('link', 14)}Open</span>
+        ${link(r.url) ? `<a class="btn sm ghost" href="${esc(link(r.url))}" target="_blank" rel="noopener noreferrer">${icon('link', 14)}Open</a>` : `<span class="btn sm ghost">${icon('link', 14)}Open</span>`}
       </div>`).join('')}</div>` : '')
       + `<div class="empty">${f ? (f.n > shown.length
-        ? `${F.num(f.n - shown.length)} more documents sit in this folder. A connected
-           document store serves the whole folder; the sample set carries ${shown.length}.`
+        ? (live ? `These are the newest ${shown.length}. ${F.num(f.n - shown.length)} more sit in this folder.${link(f.url) ? ` <a href="${esc(link(f.url))}" target="_blank" rel="noopener noreferrer">Open the folder in ${esc(d.source || 'its store')}</a>` : ''}`
+          : `${F.num(f.n - shown.length)} more documents sit in this folder. A connected
+           document store serves the whole folder; the sample set carries ${shown.length}.`)
         : 'That is the whole folder.')
         : 'Nothing here.'}</div>`;
   }
@@ -627,15 +632,17 @@ export function docs(ctx) {
     body: crumbNav + body, aside: recent,
     fold: `<ol class="steps">
       <li><b>Read, never copy.</b> The index records a pointer and the file stays where it is.</li>
-      <li><b>One scheme everywhere.</b> The same ${d.disciplines.length} folders sit on every ${esc(ind.unit.one)}.</li>
+      ${live ? `<li><b>What is in use.</b> The folders here are the ones with something filed lately, each with its own full count.</li>`
+        : `<li><b>One scheme everywhere.</b> The same ${d.disciplines.length} folders sit on every ${esc(ind.unit.one)}.</li>`}
       <li><b>Either way round.</b> Look by kind of document, or ${esc(ind.unit.one)} first. It is the same filing underneath.</li>
       <li><b>The page trims itself.</b> Two people see different rows, which is a permission decision, not a filter.</li>
     </ol>`,
     foldLabel: 'How the index works',
   });
   return M.page(M.head({ eyebrow: 'Documents', title: 'Documents',
-    line: `<b>${F.num(total)}</b> documents filed under the same <b>${d.disciplines.length}</b> folders on every ${esc(ind.unit.one)}.`,
-    stamp: `${d.sizeGb}GB indexed, no copies` }) + browse);
+    line: live ? `<b>${F.num(total)}</b> documents in ${esc(d.source || 'your document store')}, read where they are.`
+      : `<b>${F.num(total)}</b> documents filed under the same <b>${d.disciplines.length}</b> folders on every ${esc(ind.unit.one)}.`,
+    stamp: live ? 'Read in place, no copies' : `${d.sizeGb}GB indexed, no copies` }) + browse);
 }
 
 function sizeOf(mb) {
