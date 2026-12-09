@@ -932,7 +932,10 @@ function liveConnections() {
     app.s.flash = v === 'cancelled' ? 'The connection was cancelled. Nothing changed.'
       : v === 'failed' ? 'That did not connect. Try again, and if it fails twice tell Elevate.'
       /* Procore lets a person sign in before their company has installed the app; reads wait on that one step */
-      : v === 'procore-install' ? 'Procore is connected, and your Procore admin needs to add Elevate Hub to your company once before figures can be read. In Procore: Company Admin, App Management, Install App, Install Custom App, and paste the key Elevate sends you. Use Request on Procore below and Elevate will walk them through it.' : '';
+      : v === 'procore-install' ? 'Procore is connected, and your Procore admin needs to add Elevate Hub to your company once before figures can be read. In Procore: Company Admin, App Management, Install App, Install Custom App, and paste the key Elevate sends you. Use Request on Procore below and Elevate will walk them through it.'
+      /* a company that has not approved Elevate Hub: only its Microsoft admin can, once, for everyone */
+      : v === 'microsoft-admin' ? 'Your Microsoft 365 needs its admin to approve Elevate Hub once before anyone can connect. Ask your Microsoft admin to click Connect on Microsoft 365 here and approve it for your organization, or use Request and Elevate will walk them through it.' : '';
+    if (v === 'microsoft-admin') justMade = '';
     app.subtab = 'conns'; keepTab();
     app.s.connView = v === 'cancelled' || v === 'failed' ? 'add' : 'mine';
     history.replaceState(null, '', location.pathname + location.hash);
@@ -944,6 +947,8 @@ function liveConnections() {
        too, and a page drawn before it arrived once kept Connect on software just connected (2026-12-08) */
     /* a connection made a moment ago counts at once: the store can take a minute to show it everywhere */
     .then(d => { if (d && d.connected) { if (justMade && !d.connected[justMade]) d.connected[justMade] = { company: '', at: new Date().toISOString() };
+      /* one Microsoft connection serves SharePoint and Outlook, which the catalog lists apart */
+      if (d.connected.microsoft) { d.connected.sharepoint ||= d.connected.microsoft; d.connected.outlook ||= d.connected.microsoft; }
       app.s.live = d.connected; if (app.page) render(); } })
     .catch(() => { /* the page keeps what the build says */ });
 }
