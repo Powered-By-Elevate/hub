@@ -99,9 +99,12 @@ export function brandMark(brand, size = 34) {
 /* A connector tile. Deterministic hue from the id, so the catalog is stable
    and nobody has to ship eighty vendor logos (and their trademarks). */
 /* a suite that one sign-in connects (cms.js folded) has no logo of its own in the catalog */
-const SUITE_MARKS = { 'Microsoft 365': { hex: '#0078D4', d: 'M0 0v11.408h11.408V0zm12.594 0v11.408H24V0zM0 12.594V24h11.408V12.594zm12.594 0V24H24V12.594z' } };
+const SUITE_FILES = { 'Microsoft 365': 'microsoft-365' };
 export function connTile(conn) {
-  const mark = (conn.suiteOf && SUITE_MARKS[conn.name]) || LOGOS[conn.id];
+  if (conn.suiteOf && SUITE_FILES[conn.name]) {
+    return `<span class="conn-logo has-mark"><img src="${(document.body.dataset.base || '')}img/logos/${SUITE_FILES[conn.name]}.png" alt="" loading="lazy"></span>`;
+  }
+  const mark = LOGOS[conn.id];
   if (mark) {
     return `<span class="conn-logo has-mark" style="color:${/^#[0-9A-Fa-f]{6}$/.test(mark.hex) ? mark.hex : '#444'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${mark.d}"/></svg></span>`;
   }

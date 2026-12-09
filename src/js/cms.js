@@ -243,12 +243,10 @@ function clientConns(ctx) {
     </div>`;
   const flash = s.flash ? `<p class="conn-flash">${esc(s.flash)}</p>` : '';
   if (view === 'mine') {
+    /* Matt, 2026-12-09: "i dont really get the point of the labels anyways". What a client is connected to is a
+       short list, so it is one grid with no category headings. The headings stay where there are 80 to browse. */
     const body = mine.length
-      ? cats.map(cat => {
-        const list = mine.filter(c => c.cat === cat.id);
-        return list.length ? `<section class="cat"><div class="cat-head"><h3>${esc(cat.name)}</h3></div>
-          <div class="conns">${list.sort(sortConns).map(c => connCard(c, s)).join('')}</div></section>` : '';
-      }).join('')
+      ? `<div class="conns">${cats.flatMap(cat => mine.filter(c => c.cat === cat.id).sort(sortConns)).map(c => connCard(c, s)).join('')}</div>`
       : `<p class="conn-sum">Nothing is connected yet. <button class="cm-link" data-act="connview" data-arg="add">Add a connection</button></p>`;
     const ready = mine.filter(c => s.waiting(c.id)).length;
     return tabs + flash + `<p class="conn-lede">${ready
@@ -371,7 +369,7 @@ function connCard(c, s) {
           : U.btn('Connect', { act: 'connect', arg: c.id, sm: true });
   return `<article class="conn" data-on="${on}"${ready ? ' data-ready="true"' : ''} title="${esc(tip)}">
     ${connTile(c)}
-    <div class="conn-name">${esc(c.name)}${c.suiteOf ? `<small class="conn-covers">${esc(c.suiteOf.join(', '))}</small>` : ''}${ready ? '<small class="conn-ready">Ready to connect</small>' : ''}</div>
+    <div class="conn-name">${esc(c.name)}${c.suiteOf ? `<small class="conn-covers">${esc(c.suiteOf.map(n => n.replace(/^Microsoft /, '')).join(', '))}</small>` : ''}${ready ? '<small class="conn-ready">Ready to connect</small>' : ''}</div>
     <span class="conn-meta" hidden>${esc(c.api)}</span>
     ${action}
   </article>`;

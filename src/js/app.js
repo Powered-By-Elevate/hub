@@ -1016,7 +1016,7 @@ function liveConnections() {
     /* a connection made a moment ago counts at once: the store can take a minute to show it everywhere */
     .then(d => { if (d && d.connected) { if (justMade && !d.connected[justMade]) d.connected[justMade] = { company: '', at: new Date().toISOString() };
       /* one Microsoft connection serves SharePoint and Outlook, which the catalog lists apart */
-      if (d.connected.microsoft) { d.connected.sharepoint ||= d.connected.microsoft; d.connected.outlook ||= d.connected.microsoft; }
+      if (d.connected.microsoft) { d.connected.sharepoint ||= d.connected.microsoft; d.connected.outlook ||= d.connected.microsoft; d.connected['ms-teams'] ||= d.connected.microsoft; }
       app.s.live = d.connected; if (app.page) render(); } })
     .catch(() => { /* the page keeps what the build says */ });
 }
