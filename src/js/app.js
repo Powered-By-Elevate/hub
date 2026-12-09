@@ -17,6 +17,7 @@ import { financePages } from './pages/finance.js';
 import { opsPages } from './pages/ops.js';
 import { miscPages } from './pages/misc.js';
 import { hrPages, HR_PAGES, payOf } from './pages/hr.js';
+import { booksPages, routes as booksRoutes } from './pages/books.js';
 import { settings as settingsPage, connectSheet, FONT_PAIRS, requestRoute } from './cms.js';
 import * as Chooser from './chooser.js';
 import * as World from './world.js';
@@ -34,7 +35,7 @@ const BASIS = [
   { id: 'ttm', name: 'TTM' }, { id: 'fy', name: 'FY' },
 ];
 
-const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, settings: settingsPage };
+const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, settings: settingsPage };
 
 const app = {
   cfg: null, s: null, q: null, data: {},
@@ -68,6 +69,7 @@ async function boot() {
   liveConnections();
   whoAmI();
   myCard();
+  booksDesk();
   /* `#/demo/<industry>` opens that industry's demo on its Start here page, so
      a website can link straight to one company (elevatemanagedservices.com's
      industry chips do). It counts as a choice, so the front door stays shut. */
@@ -110,6 +112,12 @@ async function boot() {
   });
   document.addEventListener('click', onClick);
   document.addEventListener('change', onChange);
+  document.addEventListener('change', ev => {
+    if (ev.target.id !== 'bk-file') return;
+    const drop = document.getElementById('bk-drop'), n = ev.target.files.length;
+    drop.classList.toggle('has', n > 0);
+    drop.querySelector('b').textContent = n ? (n === 1 ? ev.target.files[0].name : `${n} files chosen`) : 'Choose files';
+  });
   document.addEventListener('input', onInput);
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.person) {
@@ -350,7 +358,7 @@ function render() {
 
   const ctx = { q, s, cfg: app.cfg, arg: app.arg, subtab: app.subtab, go,
     strip: stripIds(), docsAt: app.docsAt, docsBy: app.docsBy, tasks: taskState(),
-    detailFrom: app.detailFrom, mine: app.mine };
+    detailFrom: app.detailFrom, mine: app.mine, books: app.books, booksSent: app.booksSent };
   const host = document.getElementById('page');
   let html = '';
   try {
@@ -908,6 +916,63 @@ function myCard() {
     .catch(() => { app.mine = { none: true, why: 'Your card could not be read just now.' }; if (app.page === 'fin-mycard') render(); });
 }
 
+/* The bookkeeping desk (pages/books.js): what the bookkeeper asked and what the client has sent, read
+   from the host. Read again after every answer and upload, so the page shows what the host holds. */
+function booksDesk() {
+  const r = booksRoutes(app.s);
+  if (!r) return;
+  if (r.sample) { app.books = app.books || JSON.parse(JSON.stringify(r.sample)); if (app.page === 'books-home') render(); return; }
+  fetch(r.inbox, { cache: 'no-store', credentials: 'same-origin' })
+    .then(x => (x.ok ? x.json() : { none: true }))
+    .then(d => { app.books = d && typeof d === 'object' ? d : { none: true }; if (app.page === 'books-home' || app.page === 'home') render(); })
+    .catch(() => { app.books = { none: true }; if (app.page === 'books-home') render(); });
+}
+
+function booksAnswer(id, btn) {
+  const r = booksRoutes(app.s), row = btn.closest('[data-q]');
+  if (!r || !row) return;
+  const cat = row.querySelector('[data-bk="cat"]').value, note = row.querySelector('[data-bk="note"]').value.trim();
+  if (!cat || (cat === '__other' && !note)) { row.classList.add('bad'); row.querySelector(cat ? '[data-bk="note"]' : '[data-bk="cat"]').focus(); return; }
+  if (r.sample) {
+    const x = app.books.questions.find(y => y.id === id);
+    if (x) x.answer = { category: cat === '__other' ? '' : cat, note, by: 'you' };
+    render(); return;
+  }
+  btn.disabled = true; btn.textContent = 'Saving';
+  fetch(r.answer, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, category: cat === '__other' ? '' : cat, note }) })
+    .then(x => { if (!x.ok) throw new Error(); booksDesk(); })
+    .catch(() => { btn.disabled = false; btn.textContent = 'Try again'; });
+}
+
+async function booksUpload(btn) {
+  const r = booksRoutes(app.s), box = document.getElementById('bk-file'), say = document.getElementById('bk-status');
+  if (!r || !box) return;
+  const files = [...box.files];
+  if (!files.length) { say.textContent = 'Choose a file first.'; box.focus(); return; }
+  const big = files.find(f => f.size > 20 * 1024 * 1024);
+  if (big) { say.textContent = `${big.name} is over 20 MB. Send it in parts, or email it.`; return; }
+  if (r.sample) {
+    const kind = document.getElementById('bk-kind').value, period = document.getElementById('bk-period').value;
+    app.books.files = files.map(f => ({ name: f.name, kind, period, at: new Date().toISOString(), size: f.size })).concat(app.books.files || []);
+    app.booksSent = `${files.length === 1 ? files[0].name : `${files.length} files`} would go to your bookkeeper. This is a demo, so nothing left your computer.`;
+    render(); return;
+  }
+  btn.disabled = true;
+  const meta = { kind: document.getElementById('bk-kind').value, period: document.getElementById('bk-period').value, note: document.getElementById('bk-note').value.trim() };
+  let sent = 0;
+  for (const f of files) {
+    say.textContent = `Sending ${f.name} (${sent + 1} of ${files.length})`;
+    const q = new URLSearchParams({ name: f.name, ...meta });
+    const x = await fetch(`${r.upload}?${q}`, { method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': f.type || 'application/octet-stream' }, body: f }).catch(() => null);
+    if (!x || !x.ok) { say.textContent = `${f.name} did not send. ${sent ? `${sent} went through. ` : ''}Try again.`; btn.disabled = false; return; }
+    sent++;
+  }
+  app.booksSent = `${sent === 1 ? files[0].name : `${sent} files`} sent to your bookkeeper.`;
+  booksDesk();
+}
+
 function whoAmI() {
   const me = app.s && app.s.tenant && app.s.tenant.me;
   if (typeof me !== 'string' || !/^\/[a-z0-9/_-]+$/.test(me)) return;
@@ -1216,6 +1281,8 @@ async function onClick(ev) {
       go('fin-dash'); render(); break;
     case 'settab': app.subtab = arg; keepTab(); render(); break;
     case 'tour': Tour.start(tourHooks()); break;
+    case 'books-answer': booksAnswer(arg, ev.target.closest('button')); break;
+    case 'books-upload': booksUpload(ev.target.closest('button')); break;
     case 'conn-off': {
       const off = connectRoutes().off[arg], c = app.s.connector(arg);
       if (!off || !confirm(`Disconnect ${c ? c.name : 'this'}? The Hub keeps the figures it already has and stops reading new ones.`)) break;

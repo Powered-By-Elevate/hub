@@ -235,6 +235,7 @@ function doorWhy(id, ind) {
     'ops-second': 'The operational read behind the revenue',
     'pipeline-home': 'What is coming, and what it is worth weighted',
     'docs-home': 'The paperwork behind the figures',
+    'books-home': 'Questions on your transactions, and where your statements go',
   }[id] || '';
 }
 

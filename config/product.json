@@ -98,6 +98,13 @@
       "rank": 85,
       "icon": "lock"
     },
+    "books-home": {
+      "module": "books",
+      "name": "Your bookkeeper",
+      "rank": 20,
+      "icon": "chat",
+      "requires": "books"
+    },
     "ops-home": {
       "module": "ops",
       "name": "Operations",
@@ -148,9 +155,33 @@
       "rank": 30,
       "icon": "pulse"
     },
-    "ops-hotels": { "module": "ops", "name": "Hotels & stays", "rank": 30, "icon": "gauge", "only": ["econdev"] },
-    "ops-marketing": { "module": "ops", "name": "Marketing", "rank": 30, "icon": "target", "only": ["econdev"] },
-    "ops-events": { "module": "ops", "name": "Events & programs", "rank": 30, "icon": "people", "only": ["econdev"] },
+    "ops-hotels": {
+      "module": "ops",
+      "name": "Hotels & stays",
+      "rank": 30,
+      "icon": "gauge",
+      "only": [
+        "econdev"
+      ]
+    },
+    "ops-marketing": {
+      "module": "ops",
+      "name": "Marketing",
+      "rank": 30,
+      "icon": "target",
+      "only": [
+        "econdev"
+      ]
+    },
+    "ops-events": {
+      "module": "ops",
+      "name": "Events & programs",
+      "rank": 30,
+      "icon": "people",
+      "only": [
+        "econdev"
+      ]
+    },
     "hr-home": {
       "module": "people",
       "name": "HR home",
@@ -221,6 +252,10 @@
     "finance": {
       "name": "Finance",
       "order": 2
+    },
+    "books": {
+      "name": "Bookkeeping",
+      "order": 2.5
     },
     "ops": {
       "name": "Operations",

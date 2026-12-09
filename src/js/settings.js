@@ -337,6 +337,8 @@ export class Settings {
       if (!this.data.modules[base.module]) continue;
       if (indPages[id] === false) continue;
       if (base.only && !base.only.includes(this.industry.id)) continue;   /* a page only some industries carry */
+      /* a page that exists only where the host answers for it (the bookkeeping desk needs tenant.books) */
+      if (base.requires && !(this.tenant && this.tenant[base.requires])) continue;
       const over = indPages[id] || {};
       if (role.deny && role.deny.includes(id) && !(role.allow || []).includes(id)) continue;
       /* an industry may open a page to every level (a prospect's read-only Integrations) */
