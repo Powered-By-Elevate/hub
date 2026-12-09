@@ -63,6 +63,8 @@ async function boot() {
   if (!product.tenant) await Chooser.loadCards(base);
   app.s = new Settings(app.cfg).load();
   F.setHost(app.s.tenant);
+  /* a product built on the Hub may wear its own ground instead of the sky and the trail (world.css) */
+  if (app.s.tenant && /^[a-z]{1,20}$/.test(app.s.tenant.ground || '')) document.documentElement.dataset.ground = app.s.tenant.ground;
   app.s.apply();
   /* Matt, 2026-12-07: "when i refresh the settings page, it always resets back to brand and
      identity instead of resetting to where i was". The tab is kept for this browser tab. */
