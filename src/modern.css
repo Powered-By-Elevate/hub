@@ -286,3 +286,31 @@
 :root[data-look="modern"] #bar .pill { border: 0; box-shadow: var(--m-lift); min-height: 38px; }
 :root[data-look="modern"] #bar .basis { border: 0; box-shadow: var(--m-lift); }
 :root[data-look="modern"] #bar .basis .on, :root[data-look="modern"] #bar .basis [aria-pressed="true"] { background: var(--navy); color: #fff; border-radius: 999px; }
+
+/* ---------------------------------------------------------------- a brand in motion
+   brand.motif: the client's own mark crosses each page's band, three at different depths.
+   type.caps: headlines in capitals, the page's first word ghosted behind its title. */
+:root[data-look="modern"] .m-fleet { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+:root[data-look="modern"] .m-fleet i { position: absolute; left: -24%; top: var(--y); width: var(--w); aspect-ratio: 2.6; opacity: var(--o);
+  background: var(--motif) center / contain no-repeat; animation: m-fly var(--t) linear infinite; animation-delay: var(--d); will-change: transform; }
+:root[data-look="modern"] .m-fleet i:nth-child(1) { --w: clamp(150px, 19vw, 280px); --y: 8%; --o: .2; --t: 34s; --d: -9s; }
+:root[data-look="modern"] .m-fleet i:nth-child(2) { --w: clamp(70px, 8vw, 120px); --y: 56%; --o: .13; --t: 52s; --d: -30s; }
+:root[data-look="modern"] .m-fleet i:nth-child(3) { --w: clamp(44px, 5vw, 76px); --y: 26%; --o: .09; --t: 70s; --d: -48s; }
+@keyframes m-fly {
+  0% { transform: translate3d(0, 18px, 0) rotate(-3deg) scale(.86); }
+  50% { transform: translate3d(calc(50cqw + 40vw), -6px, 0) rotate(1deg) scale(1); }
+  100% { transform: translate3d(calc(100cqw + 80vw), -30px, 0) rotate(-2deg) scale(1.12); }
+}
+:root[data-look="modern"] .m-ghost { position: absolute; z-index: -1; right: 1.5%; bottom: -.16em; pointer-events: none; white-space: nowrap;
+  font-family: var(--font-display, inherit); font-weight: 800; font-size: clamp(96px, 17vw, 250px); line-height: .8; letter-spacing: .03em; text-transform: uppercase;
+  color: rgba(255, 255, 255, .05); animation: m-ghost 1.1s var(--m-ease) backwards; }
+@keyframes m-ghost { from { transform: translate3d(6%, 0, 0); opacity: 0; } }
+:root[data-look="modern"][data-caps] :is(.cm-h1, .cm-h2, .page-title, .cm-eyebrow, .ag-heat b, table.t th) { text-transform: uppercase; }
+:root[data-look="modern"][data-caps] .cm-h1 { font-weight: 800; font-size: clamp(40px, 5.4vw, 76px); line-height: .9; letter-spacing: .02em; }
+:root[data-look="modern"][data-caps] .cm-h2 { font-weight: 800; letter-spacing: .03em; font-size: clamp(24px, 2.3vw, 32px); }
+:root[data-look="modern"][data-caps] .cm-v { font-weight: 800; letter-spacing: .01em; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="modern"] .m-fleet i { animation: none; left: auto; right: calc(6% + var(--w) * .6); }
+  :root[data-look="modern"] .m-ghost { animation: none; }
+}
+@media print { .m-fleet, .m-ghost { display: none !important; } }

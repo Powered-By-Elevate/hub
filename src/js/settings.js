@@ -72,6 +72,7 @@ export class Settings {
         logoWideOn: brand.logoWideOn || '',   /* 'accent': a white wordmark, set on the brand colour as their site header does */
         hero: brand.hero || null,
         series: brand.series || null,
+        motif: brand.motif || null,           /* the brand's mark in motion across the band (modern look) */
         watermark: brand.watermark || null,   /* a one-colour silhouette of the mark, for the brand band */
       },
       theme: 'light',
@@ -181,6 +182,8 @@ export class Settings {
     const p = brand.palette;
     root.dataset.theme = d.theme;
     root.dataset.look = brand.look || previewLook();
+    if (brand.type.caps) root.dataset.caps = '1'; else delete root.dataset.caps;
+    if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }
     /* a client's page was written before this look existed and does not name its stylesheet */
     if (root.dataset.look === 'modern' && !document.querySelector('link[href*="modern.css"]')) {
       const l = document.createElement('link'); l.rel = 'stylesheet';

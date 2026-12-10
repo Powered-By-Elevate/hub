@@ -19,6 +19,7 @@ import { miscPages } from './pages/misc.js';
 import { hrPages, HR_PAGES, payOf } from './pages/hr.js';
 import { booksPages, routes as booksRoutes } from './pages/books.js';
 import { staysPages } from './pages/stays.js';
+import { agencyPages } from './pages/agency.js';
 import { settings as settingsPage, connectSheet, FONT_PAIRS, requestRoute } from './cms.js';
 import * as Chooser from './chooser.js';
 import * as World from './world.js';
@@ -37,7 +38,7 @@ const BASIS = [
   { id: 'ttm', name: 'TTM' }, { id: 'fy', name: 'FY' },
 ];
 
-const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, ...staysPages, settings: settingsPage };
+const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, ...staysPages, ...agencyPages, settings: settingsPage };
 
 const app = {
   cfg: null, s: null, q: null, data: {},
@@ -370,7 +371,7 @@ function render() {
 
   const ctx = { q, s, cfg: app.cfg, arg: app.arg, subtab: app.subtab, go,
     strip: stripIds(), docsAt: app.docsAt, docsBy: app.docsBy, tasks: taskState(),
-    detailFrom: app.detailFrom, mine: app.mine, books: app.books, booksSent: app.booksSent, staysAt: app.staysAt };
+    detailFrom: app.detailFrom, mine: app.mine, books: app.books, booksSent: app.booksSent, staysAt: app.staysAt, agency: app.agency };
   const host = document.getElementById('page');
   /* on a phone the same company is drawn as an app: a tab bar and cards, not this page squeezed (phone.js) */
   const phone = Phone.on(s) && !Site.locked(s);
@@ -1191,6 +1192,7 @@ async function onClick(ev) {
   if (row && !el) {
     const [kind, arg] = row.dataset.click.split(':');
     if (kind === 'unit') { app.detailFrom = app.page; go('ops-detail', arg); }
+    if (kind === 'ag-client') { app.agency = { ...(app.agency || {}), at: arg }; go('ag-retainers'); }
     if (kind === 'person') { if (app.page !== 'hr-person') app.detailFrom = app.page; go('hr-person', arg); }
     return;
   }
@@ -1250,6 +1252,11 @@ async function onClick(ev) {
        config file should not remember which folder somebody had open. */
     case 'docs-open': app.docsAt = arg || ''; render(); break;
     case 'stays-pick': app.staysAt = arg || ''; render(); break;
+    /* An agency's view state: the media page cut to what needs a person, the proposals switched on in the
+       capacity what-if, the client opened from the pulse. Not saved: it is where somebody is looking. */
+    case 'ag-only': app.agency = { ...(app.agency || {}), only: !!arg }; render(); break;
+    case 'ag-sim': { const sim = { ...((app.agency || {}).sim || {}) }; if (sim[arg]) delete sim[arg]; else sim[arg] = true;
+      app.agency = { ...(app.agency || {}), sim }; render(); break; }
     case 'stays-open': app.staysAt = arg || ''; go('stay-home'); break;
     /* Which level is the root of the browser. View state, like docsAt: a
        client's saved configuration should not remember how somebody last

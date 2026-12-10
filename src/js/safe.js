@@ -58,6 +58,7 @@ export function brand(b, fallback) {
       display: fontStack(st.display, fontStack(ft.display, 'system-ui, sans-serif')),
       body: fontStack(st.body, fontStack(ft.body, 'system-ui, sans-serif')),
       google: fontSpec(st.google) || fontSpec(ft.google),
+      caps: !!(st.caps ?? ft.caps),          /* headings set in capitals, for a brand whose own headlines are */
     },
     logo: image(src.logo),
     logoDark: image(src.logoDark),
@@ -65,6 +66,7 @@ export function brand(b, fallback) {
     logoWideOn: src.logoWideOn === 'accent' ? 'accent' : '',
     hero: image(src.hero),
     watermark: image(src.watermark),
+    motif: image(src.motif),                 /* the brand's own mark, drifting across each page's band in the modern look */
     look: src.look === 'bright' ? 'bright' : src.look === 'modern' ? 'modern' : '',
     series: series && (series.light.length || series.dark.length) ? series : null,
   };

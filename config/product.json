@@ -144,6 +144,48 @@
       "icon": "check",
       "requires": "stays"
     },
+    "ag-pulse": {
+      "module": "agency",
+      "name": "Executive pulse",
+      "rank": 60,
+      "icon": "gauge",
+      "requires": "agency"
+    },
+    "ag-retainers": {
+      "module": "agency",
+      "name": "Retainers & capacity",
+      "rank": 60,
+      "icon": "clock",
+      "requires": "agency"
+    },
+    "ag-media": {
+      "module": "agency",
+      "name": "Digital & paid media",
+      "rank": 60,
+      "icon": "target",
+      "requires": "agency"
+    },
+    "ag-production": {
+      "module": "agency",
+      "name": "Production",
+      "rank": 60,
+      "icon": "grid",
+      "requires": "agency"
+    },
+    "ag-growth": {
+      "module": "agency",
+      "name": "Pipeline & growth",
+      "rank": 60,
+      "icon": "funnel",
+      "requires": "agency"
+    },
+    "ag-ai": {
+      "module": "agency",
+      "name": "AI & automation",
+      "rank": 60,
+      "icon": "bolt",
+      "requires": "agency"
+    },
     "ops-home": {
       "module": "ops",
       "name": "Operations",
@@ -299,6 +341,10 @@
     "stays": {
       "name": "Rentals",
       "order": 2.7
+    },
+    "agency": {
+      "name": "Agency",
+      "order": 1.5
     },
     "ops": {
       "name": "Operations",

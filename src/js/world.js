@@ -166,9 +166,32 @@ function count(host) {
   });
 }
 
+/* --------------------------------------------------------------------- band
+   A brand may put its own mark in motion (brand.motif) and set its headlines in capitals (type.caps). The
+   band at the top of each page then carries the mark drifting across it and the page's first word ghosted
+   behind the title, the way such a brand's own site moves. Decoration only: absolutely placed inside the
+   band, hidden from readers, still for anyone who asked for less motion. */
+function band(host) {
+  const root = document.documentElement;
+  if (root.dataset.look !== 'modern' || !(root.dataset.motif || root.dataset.caps)) return;
+  host.querySelectorAll('.cm-head, .page-head').forEach(h => {
+    if (h.querySelector('.m-fleet, .m-ghost')) return;
+    const t = h.querySelector('.cm-h1, h1');
+    if (root.dataset.caps && t) {
+      const g = document.createElement('span'); g.className = 'm-ghost'; g.setAttribute('aria-hidden', 'true');
+      g.textContent = (t.textContent.trim().split(/[\s,&]+/)[0] || '').slice(0, 14); h.appendChild(g);
+    }
+    if (root.dataset.motif) {
+      const f = document.createElement('div'); f.className = 'm-fleet'; f.setAttribute('aria-hidden', 'true');
+      f.innerHTML = '<i></i><i></i><i></i>'; h.appendChild(f);
+    }
+  });
+}
+
 /* Called by render() with the page's host element, after its markup is in. */
 export function arm(host) {
   index(host);
+  band(host);
   /* Splitting the question into words is STRUCTURE, not motion: it changes no
      geometry, and doing it for a robot too means the gate measures the same
      DOM a person gets. Only the animation is withheld. */
