@@ -377,7 +377,7 @@ function render() {
   const phone = Phone.on(s) && !Site.locked(s);
   document.documentElement.toggleAttribute('data-phone', phone);
   if (phone) {
-    try { host.innerHTML = Phone.draw(ctx, app, PAGES); }
+    try { host.innerHTML = Phone.draw(ctx, app, PAGES); Phone.arm(host); }
     catch (err) { console.error(err); host.innerHTML = `<section class="panel"><div class="empty"><b>That page could not be drawn.</b><br>${esc(err.message)}</div></section>`; }
     window.scrollTo({ top: 0 });
     return;

@@ -140,3 +140,77 @@ html[data-phone] .ph-sub0 { display: block; font-size: 12px; font-weight: 500; l
 .ph .ag-dials { grid-template-columns: repeat(3, 1fr); }
 .ph .ag-scope { max-width: 300px; }
 .ph-hero strong { overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------------ motion on a phone (phone.js arm)
+   The scene in the hero card, figures and cards arriving, the charm on a tap, on the tab that is on, and
+   under a pull at the top of the page. */
+.ph-hero { isolation: isolate; }
+.ph-hero > :not(.m-sky) { position: relative; z-index: 1; }
+html[data-phone] .ph-hero .m-sky { z-index: 0; }
+html[data-phone] .ph-hero .m-wing { right: -6%; width: 78%; }
+html[data-phone] .ph-hero .m-plane.p1 { --w: 62%; --x: 40%; --y: 4%; --o: .3; }
+html[data-phone] .ph-hero .m-plane.p2 { --w: 28%; --x: 14%; --y: 58%; --o: .2; }
+html[data-phone] .ph-hero .m-plane.p3 { --w: 18%; --x: 70%; --y: 70%; --o: .14; }
+/* a brand with a charm and no mark of its own in motion flies the charm */
+html[data-phone]:not([data-motif]) .ph-hero .m-plane { aspect-ratio: 48 / 34; }
+html[data-phone]:not([data-motif]) .ph-hero .m-plane b { background: none; }
+html[data-phone]:not([data-motif]) .ph-hero .m-plane b::before { content: ""; position: absolute; inset: 0; background: #fff; -webkit-mask: var(--charm) center / contain no-repeat; mask: var(--charm) center / contain no-repeat; }
+html[data-phone]:not([data-motif]) .ph-hero .m-plane b::after, html[data-phone]:not([data-motif]) .ph-hero .m-plane::before { display: none; }
+html[data-phone]:not([data-motif]):not([data-charm="plane"]) .ph-hero .m-plane.p1 { --w: 30%; --x: 62%; --y: 10%; }
+html[data-phone]:not([data-motif]):not([data-charm="plane"]) .ph-hero .m-plane.p2 { --w: 16%; --x: 40%; --y: 62%; }
+html[data-phone]:not([data-motif]):not([data-charm="plane"]) .ph-hero .m-plane.p3 { --w: 11%; --x: 80%; --y: 72%; }
+
+/* a view that was just opened settles in, one piece after another */
+.ph.enter > * { animation: ph-rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
+.ph.enter > :nth-child(2) { animation-delay: .04s; } .ph.enter > :nth-child(3) { animation-delay: .09s; } .ph.enter > :nth-child(4) { animation-delay: .15s; }
+.ph.enter > :nth-child(5) { animation-delay: .21s; } .ph.enter > :nth-child(6) { animation-delay: .27s; } .ph.enter > :nth-child(n+7) { animation-delay: .32s; }
+.ph.enter .ph-grid > * { animation: ph-pop .5s cubic-bezier(.2, 1.2, .3, 1) backwards; }
+.ph.enter .ph-grid > :nth-child(1) { animation-delay: .12s; } .ph.enter .ph-grid > :nth-child(2) { animation-delay: .17s; } .ph.enter .ph-grid > :nth-child(3) { animation-delay: .22s; } .ph.enter .ph-grid > :nth-child(4) { animation-delay: .27s; }
+.ph.enter .ph-bars i { transform-origin: bottom; animation: ph-grow .7s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: .3s; }
+.ph.enter .ph-meter i { transform-origin: left; animation: ph-meter .9s cubic-bezier(.2, .8, .2, 1) .25s backwards; }
+@keyframes ph-rise { from { opacity: 0; transform: translate3d(0, 18px, 0); } }
+@keyframes ph-pop { from { opacity: 0; transform: scale(.9); } }
+@keyframes ph-grow { from { transform: scaleY(0); } }
+@keyframes ph-meter { from { transform: scaleX(0); } }
+
+/* the brand's headlines in capitals */
+html[data-phone][data-caps] :is(.ph-hero strong, .ph-top b, .ph-tile > b, .ph-eyebrow) { text-transform: uppercase; }
+html[data-phone][data-caps] .ph-hero strong { font-weight: 800; letter-spacing: .01em; font-size: 54px; }
+html[data-phone][data-caps] .ph-tile > b { font-weight: 800; }
+
+/* the charm on a tap: across a tile, and in beside a row */
+html[data-phone][data-charm] .ph-tile { position: relative; overflow: hidden; }
+html[data-phone][data-charm] .ph-tile::after { content: ""; position: absolute; right: 12px; top: 10px; width: 36px; height: 24px; opacity: 0; pointer-events: none;
+  background: var(--accent-lift, var(--accent)); -webkit-mask: var(--charm) center / contain no-repeat; mask: var(--charm) center / contain no-repeat; }
+html[data-phone][data-charm="plane"] .ph-tile.tapped::after { animation: ph-fly 1.5s cubic-bezier(.2, .7, .3, 1) both; }
+html[data-phone][data-charm="turtle"] .ph-tile.tapped::after { top: auto; bottom: 8px; animation: ph-walk 1.6s steps(9) both; }
+html[data-phone][data-charm="camera"] .ph-tile.tapped::after { animation: ph-snap 1.5s cubic-bezier(.3, 1.5, .4, 1) both; }
+html[data-phone][data-charm="hardhat"] .ph-tile.tapped::after { animation: ph-drop 1.5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes ph-fly { 0% { opacity: 0; transform: translate3d(-150px, 44px, 0) rotate(-20deg) scale(.6); } 25% { opacity: 1; } 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate3d(60px, -30px, 0) rotate(-8deg) scale(1.15); } }
+@keyframes ph-walk { 0% { opacity: 1; transform: translate3d(50px, 0, 0) scaleX(-1); } 100% { opacity: 1; transform: translate3d(-150px, 0, 0) scaleX(-1); } }
+@keyframes ph-snap { 0% { opacity: 0; transform: scale(.3) rotate(-18deg); } 20% { opacity: 1; transform: scale(1.25) rotate(4deg); filter: brightness(4); } 35%, 80% { opacity: 1; transform: none; filter: none; } 100% { opacity: 0; transform: scale(.8); } }
+@keyframes ph-drop { 0% { opacity: 0; transform: translate3d(0, -40px, 0) rotate(-24deg); } 25%, 80% { opacity: 1; transform: rotate(-8deg); } 100% { opacity: 0; transform: translate3d(0, 6px, 0) rotate(-8deg); } }
+html[data-phone][data-charm] :is(.ph-list li div > b:first-child, .ph-line > span)::before { content: ""; display: inline-block; vertical-align: -2px; width: 0; height: 13px; opacity: 0;
+  background: var(--accent); -webkit-mask: var(--charm) left center / 19px 13px no-repeat; mask: var(--charm) left center / 19px 13px no-repeat; transition: width .32s cubic-bezier(.2, .8, .2, 1), margin-right .32s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+html[data-phone][data-charm] :is(.ph-list li.tapped div > b:first-child, .ph-line.tapped > span)::before { width: 19px; margin-right: 7px; opacity: 1; }
+
+/* the charm perched on the tab that is on */
+html[data-phone][data-charm] #ptabs .ph-ic { position: relative; }
+html[data-phone][data-charm] #ptabs button.on .ph-ic::after { content: ""; position: absolute; left: 62%; top: -9px; width: 20px; height: 14px; background: var(--accent);
+  -webkit-mask: var(--charm) center / contain no-repeat; mask: var(--charm) center / contain no-repeat; animation: ph-perch .6s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes ph-perch { from { opacity: 0; transform: translate3d(-16px, 10px, 0) rotate(-24deg) scale(.5); } }
+
+/* a pull at the top of the page */
+#ppull { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top)); z-index: 250; width: 54px; height: 54px; margin-left: -27px; border-radius: 50%; display: none; place-items: center;
+  background: var(--navy); box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); transform: translate3d(0, calc(var(--p, 0) * 1px - 70px), 0) rotate(calc(var(--p, 0) * 2.4deg)); opacity: calc(var(--p, 0) / 60); }
+#ppull.show { display: grid; }
+#ppull i { width: 34px; height: 22px; background: #fff; -webkit-mask: var(--charm, radial-gradient(circle, #000 30%, transparent 32%)) center / contain no-repeat; mask: var(--charm, radial-gradient(circle, #000 30%, transparent 32%)) center / contain no-repeat; }
+#ppull.ready { background: var(--accent); }
+#ppull.away { transition: transform .5s cubic-bezier(.4, 0, .9, .4), opacity .5s; transform: translate3d(70vw, -120px, 0) rotate(-20deg); opacity: 0; }
+html:not([data-phone]) #ppull { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ph.enter > *, .ph.enter .ph-grid > *, .ph.enter .ph-bars i, .ph.enter .ph-meter i, html[data-phone] #ptabs button.on .ph-ic::after { animation: none !important; }
+  html[data-phone] .ph-tile.tapped::after { animation: none !important; opacity: 1; }
+}
+@media print { #ppull, #ptabs { display: none !important; } }

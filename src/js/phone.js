@@ -13,12 +13,13 @@ import * as F from './fmt.js';
 import { esc, icon, brandMark } from './icons.js';
 import { measure, span, photo } from './pages/stays.js';
 import { agencyPhone, AG_PHONE } from './pages/agency.js';
+import { countUp } from './world.js';
 
 const DAY = 86400000;
 const D = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
 const iso = t => new Date(t).toISOString().slice(0, 10);
 const shortDay = s => new Date(D(s)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const state = { tab: 'home', ag: 'pulse' };
+const state = { tab: 'home', ag: 'pulse', fresh: true };
 
 try {
   const qs = new URLSearchParams(location.search);
@@ -57,8 +58,67 @@ function style() {
   document.head.appendChild(l);
 }
 
+/* ------------------------------------------------------------------ motion
+   Matt, 2026-12-10, asked whether the phone's movement and detail were "up to snuff". They were not: the
+   desktop had the scene, the charms and the counting, and the phone had none of it. A phone has no hover,
+   so here the same details answer a touch.
+
+   - the hero card carries the brand's scene: its mark in formation, arriving, then holding station. It
+     leans with the phone where the browser lets a page read the tilt without asking, and climbs on scroll.
+   - a figure counts up when its view opens, and a view that was just opened settles in card by card.
+   - the brand's charm answers a tap: across a tile, in beside a row, and perched on the tab that is on.
+   - pulling down at the top of a page draws the charm out, and letting go past the line plays the view in again.
+   Nothing here for anyone who asked for less motion, and never for a robot. */
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.webdriver;
+let wired = false, redraw = null;
+export function arm(host) {
+  const root = document.documentElement, has = root.dataset.motif || root.dataset.charm;
+  const hero = host.querySelector('.ph-hero');
+  if (hero && has && !hero.querySelector('.m-sky')) {
+    const sky = document.createElement('div'); sky.className = 'm-sky'; sky.setAttribute('aria-hidden', 'true');
+    sky.innerHTML = '<span class="m-cloud c1"></span><span class="m-cloud c2"></span><div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b></b></i></div>';
+    hero.appendChild(sky);
+  }
+  if (calm()) return;
+  countUp(host);
+  if (wired) return;
+  wired = true;
+  /* a tap plays the charm where the finger landed */
+  document.addEventListener('pointerdown', ev => {
+    if (!root.hasAttribute('data-phone') || !root.dataset.charm) return;
+    const el = ev.target.closest && ev.target.closest('.ph-tile, .ph-list li, .ph-line');
+    if (!el || el.classList.contains('tapped')) return;
+    el.classList.add('tapped');
+    setTimeout(() => el.classList.remove('tapped'), 1700);
+  }, { passive: true });
+  /* the scene climbs as the page scrolls, and leans with the phone where tilt is free to read */
+  const lean = (x, y) => document.querySelectorAll('.ph-hero .m-sky').forEach(k => { k.style.setProperty('--mx', x.toFixed(3)); k.style.setProperty('--my', y.toFixed(3)); });
+  addEventListener('scroll', () => { const y = Math.min(400, scrollY); document.querySelectorAll('.ph-hero .m-sky').forEach(k => k.style.setProperty('--sy', y.toFixed(0))); }, { passive: true });
+  if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+    addEventListener('deviceorientation', ev => { if (ev.gamma == null) return; lean(Math.max(-.5, Math.min(.5, ev.gamma / 50)), Math.max(-.5, Math.min(.5, (ev.beta - 40) / 60))); }, { passive: true });
+  }
+  /* pull down at the top: the charm comes out with the finger, and past the line the view plays in again */
+  let y0 = null, pull = 0, tag = null;
+  const tagEl = () => tag || (tag = Object.assign(document.createElement('div'), { id: 'ppull' }), tag.setAttribute('aria-hidden', 'true'), tag.innerHTML = '<i></i>', document.body.appendChild(tag), tag);
+  addEventListener('touchstart', ev => { y0 = root.hasAttribute('data-phone') && scrollY <= 0 && !document.getElementById('psheet') ? ev.touches[0].clientY : null; pull = 0; }, { passive: true });
+  addEventListener('touchmove', ev => {
+    if (y0 == null) return;
+    pull = Math.max(0, Math.min(120, (ev.touches[0].clientY - y0) * .55));
+    if (scrollY > 0) { pull = 0; y0 = null; }
+    const t = tagEl(); t.style.setProperty('--p', pull.toFixed(0)); t.classList.toggle('ready', pull >= 78); t.classList.toggle('show', pull > 6);
+  }, { passive: true });
+  addEventListener('touchend', () => {
+    if (y0 == null || !tag) return;
+    const go = pull >= 78; y0 = null; pull = 0;
+    tag.classList.remove('ready'); tag.classList.toggle('away', go); tag.style.setProperty('--p', 0);
+    setTimeout(() => tag && tag.classList.remove('show', 'away'), go ? 520 : 0);
+    if (go && redraw) { state.fresh = true; setTimeout(redraw, 260); }
+  }, { passive: true });
+}
+
 /* turning the phone, or dragging a window across 640px, redraws in the layout that now fits */
 export function watch(render) {
+  redraw = render;
   const mm = window.matchMedia(MQ);
   const go = () => { closeSheet(); render(); };
   if (mm.addEventListener) mm.addEventListener('change', go); else if (mm.addListener) mm.addListener(go);
@@ -285,7 +345,8 @@ export function draw(ctx, app, pages) {
   /* the chip that is on stays in sight: the row is drawn again from its start with every page */
   if (state.tab === 'agency') requestAnimationFrame(() => { const row = document.querySelector('.ph-chips'), on = row && row.querySelector('.on');
     if (on) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); });
-  return `<div class="ph" data-ptab="${state.tab}">${body}</div>`;
+  const enter = state.fresh; state.fresh = false;
+  return `<div class="ph${enter ? ' enter' : ''}" data-ptab="${state.tab}" data-pview="${state.tab}${state.tab === 'agency' ? '-' + state.ag : ''}">${body}</div>`;
 }
 
 function meSheet(ctx) {
@@ -300,8 +361,8 @@ function closeSheet() { const w = document.getElementById('psheet'); if (w) w.re
 
 /* true when the page should be drawn again */
 export function act(what, arg) {
-  if (what === 'ptab') { closeSheet(); state.tab = arg; return true; }
-  if (what === 'pag') { state.ag = AG_PHONE.some(t => t[0] === arg) ? arg : 'pulse'; return true; }
+  if (what === 'ptab') { closeSheet(); state.fresh = state.tab !== arg; state.tab = arg; return true; }
+  if (what === 'pag') { const to = AG_PHONE.some(t => t[0] === arg) ? arg : 'pulse'; state.fresh = to !== state.ag; state.ag = to; return true; }
   if (what === 'psheet-close') { closeSheet(); return false; }
   if (what === 'psheet') {
     closeSheet();

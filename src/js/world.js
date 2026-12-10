@@ -141,8 +141,8 @@ export function start() {
 const counted = new Map();
 function count(host) {
   if (document.documentElement.dataset.look !== 'modern') return;
-  const at = location.hash + '|' + (document.querySelector('#bar .basis .on, #bar .basis [aria-pressed="true"]') || {}).textContent;
-  host.querySelectorAll('.cm-v, .cm-strip .strip-value').forEach((el, i) => {
+  const at = location.hash + '|' + ((host.querySelector('.ph') || {}).dataset || {}).pview + '|' + (document.querySelector('#bar .basis .on, #bar .basis [aria-pressed="true"]') || {}).textContent;
+  host.querySelectorAll('.cm-v, .cm-strip .strip-value, .ph-hero strong, .ph-tile > b').forEach((el, i) => {
     const node = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.nodeValue));
     if (!node) return;
     const full = node.nodeValue, key = at + '#' + i;
@@ -287,6 +287,9 @@ function letterhead(host) {
   h.append(left, right);
   host.prepend(h);
 }
+
+/* the phone view counts its figures the same way (phone.js arm) */
+export function countUp(host) { if (!calmed() && !navigator.webdriver) count(host); }
 
 /* Called by render() with the page's host element, after its markup is in. */
 export function arm(host) {
