@@ -1298,6 +1298,7 @@ export function wire(root) {
     for (const dot of svg.querySelectorAll('.pt')) {
       dot.classList.toggle('on', Number(dot.dataset.i) === i);
     }
+    rider(svg, i);
   };
 
   root.addEventListener('pointermove', move, { passive: true });
@@ -1310,7 +1311,33 @@ export function wire(root) {
   addEventListener('scroll', hideTip, { passive: true });
 }
 
+/* A brand's charm rides the line (Matt, 2026-12-10, of the point marker: "it would be fun if this little
+   circle was a plane with a twirling propeller"). On a line chart of a brand with a charm, the marked point
+   carries the glyph: it glides from point to point as the pointer moves and leans with the slope it is on. */
+function rider(svg, i) {
+  if (!document.documentElement.dataset.charm) return;
+  const pts = [...svg.querySelectorAll('.pt')].filter(p => Number(p.dataset.i) === i);
+  if (!pts.length) return;
+  const at = pts[0], cx = +at.getAttribute('cx'), cy = +at.getAttribute('cy');
+  let fo = svg.querySelector('.pt-rider');
+  if (!fo) {
+    fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+    fo.setAttribute('class', 'pt-rider'); fo.setAttribute('width', '60'); fo.setAttribute('height', '44');
+    fo.setAttribute('x', '-30'); fo.setAttribute('y', '-40');
+    fo.innerHTML = '<div xmlns="http://www.w3.org/1999/xhtml" class="pt-charm"><i></i></div>';
+    svg.appendChild(fo);
+  }
+  const same = [...svg.querySelectorAll('.pt')].filter(p => p.parentNode === at.parentNode || true);
+  const near = d => same.find(p => Number(p.dataset.i) === i + d && Math.abs(+p.getAttribute('cy') - cy) < 1e6);
+  const a = near(-1) || at, b = near(1) || at;
+  const tilt = Math.max(-28, Math.min(28, Math.atan2(+b.getAttribute('cy') - +a.getAttribute('cy'), (+b.getAttribute('cx') - +a.getAttribute('cx')) || 1) * 180 / Math.PI));
+  fo.style.display = '';
+  fo.style.transform = `translate(${cx}px, ${cy}px)`;
+  fo.firstElementChild.style.setProperty('--tilt', tilt.toFixed(1) + 'deg');
+}
+
 function clearCursor(root) {
+  for (const r of root.querySelectorAll('svg .pt-rider')) r.style.display = 'none';
   for (const c of root.querySelectorAll('svg g.cursor')) c.style.display = 'none';
   for (const d of root.querySelectorAll('svg .pt.on')) d.classList.remove('on');
 }

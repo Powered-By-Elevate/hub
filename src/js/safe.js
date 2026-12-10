@@ -22,6 +22,9 @@ export const hex = (v, fallback = '#176599') => (typeof v === 'string' && HEX.te
 
 /* An image the page may draw: one embedded in the build, or a file of this site's own.
    Never another host, so a brand cannot make a viewer's browser call out anywhere. */
+/* the little brand details a client may pick (settings.js draws them) */
+export const CHARMS = ['plane', 'turtle', 'camera', 'hardhat'];
+
 export function image(v) {
   if (typeof v !== 'string' || !v) return null;
   return IMAGE.test(v) || PATH.test(v) ? v : null;
@@ -66,7 +69,8 @@ export function brand(b, fallback) {
     logoWideOn: src.logoWideOn === 'accent' ? 'accent' : '',
     hero: image(src.hero),
     watermark: image(src.watermark),
-    motif: image(src.motif),                 /* the brand's own mark, drifting across each page's band in the modern look */
+    motif: image(src.motif),
+    charm: CHARMS.includes(src.charm) ? src.charm : '',   /* a small brand detail that turns up on hover: see settings.js CHARM */                 /* the brand's own mark, drifting across each page's band in the modern look */
     look: src.look === 'bright' ? 'bright' : src.look === 'modern' ? 'modern' : '',
     series: series && (series.light.length || series.dark.length) ? series : null,
   };

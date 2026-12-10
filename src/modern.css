@@ -288,29 +288,202 @@
 :root[data-look="modern"] #bar .basis .on, :root[data-look="modern"] #bar .basis [aria-pressed="true"] { background: var(--navy); color: #fff; border-radius: 999px; }
 
 /* ---------------------------------------------------------------- a brand in motion
-   brand.motif: the client's own mark crosses each page's band, three at different depths.
-   type.caps: headlines in capitals, the page's first word ghosted behind its title. */
-:root[data-look="modern"] .m-fleet { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-:root[data-look="modern"] .m-fleet i { position: absolute; left: -24%; top: var(--y); width: var(--w); aspect-ratio: 2.6; opacity: var(--o);
-  background: var(--motif) center / contain no-repeat; animation: m-fly var(--t) linear infinite; animation-delay: var(--d); will-change: transform; }
-:root[data-look="modern"] .m-fleet i:nth-child(1) { --w: clamp(150px, 19vw, 280px); --y: 8%; --o: .2; --t: 34s; --d: -9s; }
-:root[data-look="modern"] .m-fleet i:nth-child(2) { --w: clamp(70px, 8vw, 120px); --y: 56%; --o: .13; --t: 52s; --d: -30s; }
-:root[data-look="modern"] .m-fleet i:nth-child(3) { --w: clamp(44px, 5vw, 76px); --y: 26%; --o: .09; --t: 70s; --d: -48s; }
-@keyframes m-fly {
-  0% { transform: translate3d(0, 18px, 0) rotate(-3deg) scale(.86); }
-  50% { transform: translate3d(calc(50cqw + 40vw), -6px, 0) rotate(1deg) scale(1); }
-  100% { transform: translate3d(calc(100cqw + 80vw), -30px, 0) rotate(-2deg) scale(1.12); }
-}
-:root[data-look="modern"] .m-ghost { position: absolute; z-index: -1; right: 1.5%; bottom: -.16em; pointer-events: none; white-space: nowrap;
+   brand.motif and type.caps (world.js band()): the page band as a scene in layers. Every layer moves by
+   its own depth (--z): toward the pointer (--mx, --my, each -0.5 to 0.5) and up as the page scrolls (--sy). */
+:root[data-look="modern"] .m-sky { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --mx: 0; --my: 0; --sy: 0; }
+:root[data-look="modern"] .m-sky > * { translate: calc(var(--mx) * var(--z) * -1px) calc(var(--my) * var(--z) * -1px - var(--sy) * var(--z) * .012px);
+  transition: translate .5s cubic-bezier(.2, .8, .2, 1); }
+:root[data-look="modern"] .m-cloud { position: absolute; border-radius: 50%; filter: blur(28px); background: rgba(255, 255, 255, .16); --z: 18; animation: m-cloud 38s ease-in-out infinite alternate; }
+:root[data-look="modern"] .m-cloud.c1 { width: 46%; height: 70%; left: 22%; top: -34%; }
+:root[data-look="modern"] .m-cloud.c2 { width: 34%; height: 60%; left: 58%; top: 58%; --z: 30; opacity: .7; animation-duration: 52s; animation-direction: alternate-reverse; }
+:root[data-look="modern"] .m-cloud.c3 { width: 26%; height: 46%; left: -6%; top: 50%; --z: 12; opacity: .55; animation-duration: 64s; }
+@keyframes m-cloud { to { transform: translate3d(9%, 5%, 0) scale(1.12); } }
+:root[data-look="modern"] .m-ghost { position: absolute; right: 1.5%; bottom: -.16em; white-space: nowrap; --z: 26;
   font-family: var(--font-display, inherit); font-weight: 800; font-size: clamp(96px, 17vw, 250px); line-height: .8; letter-spacing: .03em; text-transform: uppercase;
-  color: rgba(255, 255, 255, .05); animation: m-ghost 1.1s var(--m-ease) backwards; }
-@keyframes m-ghost { from { transform: translate3d(6%, 0, 0); opacity: 0; } }
+  color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, .13); background: linear-gradient(100deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 70%); -webkit-background-clip: text; background-clip: text;
+  animation: m-ghost 1.3s var(--m-ease) backwards; }
+@keyframes m-ghost { from { transform: translate3d(9%, 0, 0); opacity: 0; letter-spacing: .12em; } }
+/* the formation: three of the brand's mark, the lead nearest. Each arrives along its own path, then holds. */
+:root[data-look="modern"] .m-wing { position: absolute; right: 2%; top: 0; bottom: 0; width: min(38%, 470px); --z: 0; }
+:root[data-look="modern"] .m-plane { position: absolute; left: var(--x); top: var(--y); width: var(--w); aspect-ratio: 2.6; opacity: var(--o);
+  translate: calc(var(--mx) * var(--z) * -1px) calc(var(--my) * var(--z) * -1px - var(--sy) * var(--z) * .02px); rotate: calc(var(--mx) * var(--z) * .09deg);
+  transition: translate .45s cubic-bezier(.2, .8, .2, 1), rotate .6s cubic-bezier(.2, .8, .2, 1);
+  animation: m-arrive 1.5s cubic-bezier(.16, .84, .24, 1) backwards; animation-delay: var(--d); }
+:root[data-look="modern"] .m-plane.p1 { --w: 58%; --x: 34%; --y: 12%; --o: .5; --z: 46; --d: .1s; }
+:root[data-look="modern"] .m-plane.p2 { --w: 27%; --x: 6%; --y: 52%; --o: .3; --z: 24; --d: .32s; }
+:root[data-look="modern"] .m-plane.p3 { --w: 16%; --x: 58%; --y: 66%; --o: .2; --z: 12; --d: .5s; }
+@keyframes m-arrive { from { transform: translate3d(-130%, 70%, 0) rotate(-16deg) scale(.5); opacity: 0; } 60% { opacity: var(--o); } }
+:root[data-look="modern"] .m-plane b { position: absolute; inset: 0; background: var(--motif) center / contain no-repeat; animation: m-hold 6.5s ease-in-out infinite alternate; animation-delay: var(--d); }
+:root[data-look="modern"] .m-plane.p2 b { animation-duration: 8s; } :root[data-look="modern"] .m-plane.p3 b { animation-duration: 9.5s; }
+@keyframes m-hold { from { transform: translate3d(0, -5%, 0) rotate(-1.2deg); } to { transform: translate3d(1.5%, 6%, 0) rotate(1.4deg); } }
+/* the propeller: a disc of light turning at the nose */
+:root[data-look="modern"] .m-plane b::after { content: ""; position: absolute; left: 50.5%; top: 4%; width: 30%; aspect-ratio: 1; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0 12%, rgba(255, 255, 255, .5) 16%, rgba(255, 255, 255, 0) 22% 62%, rgba(255, 255, 255, .5) 66%, rgba(255, 255, 255, 0) 72%);
+  animation: m-prop .32s linear infinite; }
+@keyframes m-prop { to { transform: rotate(360deg); } }
+/* the vapour trail, drawn out behind once the mark has arrived */
+:root[data-look="modern"] .m-plane::before { content: ""; position: absolute; right: 62%; top: 58%; width: 190%; height: 2px; transform-origin: right center; rotate: -9deg;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .55)); animation: m-trail 2.6s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--d) + .5s); }
+@keyframes m-trail { from { transform: scaleX(0); opacity: 0; } 40% { opacity: 1; } }
 :root[data-look="modern"][data-caps] :is(.cm-h1, .cm-h2, .page-title, .cm-eyebrow, .ag-heat b, table.t th) { text-transform: uppercase; }
 :root[data-look="modern"][data-caps] .cm-h1 { font-weight: 800; font-size: clamp(40px, 5.4vw, 76px); line-height: .9; letter-spacing: .02em; }
 :root[data-look="modern"][data-caps] .cm-h2 { font-weight: 800; letter-spacing: .03em; font-size: clamp(24px, 2.3vw, 32px); }
 :root[data-look="modern"][data-caps] .cm-v { font-weight: 800; letter-spacing: .01em; }
+@media (max-width: 760px) { :root[data-look="modern"] .m-wing { width: 70%; right: -8%; opacity: .6; } }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-look="modern"] .m-fleet i { animation: none; left: auto; right: calc(6% + var(--w) * .6); }
-  :root[data-look="modern"] .m-ghost { animation: none; }
+  :root[data-look="modern"] .m-sky *, :root[data-look="modern"] .m-sky *::before, :root[data-look="modern"] .m-sky *::after { animation: none !important; transition: none !important; }
 }
-@media print { .m-fleet, .m-ghost { display: none !important; } }
+@media print { .m-sky { display: none !important; } }
+
+/* a tile's picker opens outside the tile: the clip that rounds the tile's corner glow comes off while it is
+   open (Matt, 2026-12-10: "when i click on the drop down of the kpi strip, the dropdown list doesnt show"),
+   and the list keeps its own ink on the dark first tile */
+:root[data-look="modern"] .cm-strip .strip-item.open { overflow: visible; position: relative; z-index: 6; }
+:root[data-look="modern"] .cm-strip .strip-item:first-child .fig-menu, :root[data-look="modern"] .cm-strip .strip-item:first-child .fig-menu * { color: var(--ink); }
+:root[data-look="modern"] .cm-strip .strip-item:first-child .fig-menu .fo-v { color: var(--ink-soft); }
+
+/* ---------------------------------------------------------------- brand charms
+   brand.charm: a small glyph of the client's own world that turns up where a hover has room for it. Three
+   places: the corner of a figure tile, before the name on a table row, and in a section's number badge.
+   Each charm moves its own way: a plane flies in, a turtle walks, a camera flashes, a hard hat drops. */
+:root[data-look="modern"][data-charm] :is(.cm-fig, .cm-strip .strip-item)::after { content: ""; display: block; position: absolute; right: 16px; top: 14px; width: 42px; height: 28px;
+  background: var(--accent-lift, var(--accent)); -webkit-mask: var(--charm) center / contain no-repeat; mask: var(--charm) center / contain no-repeat; opacity: 0; pointer-events: none; }
+:root[data-look="modern"][data-charm] :is(.cm-fig, .cm-strip .strip-item) { position: relative; }
+:root[data-look="modern"][data-charm="plane"] :is(.cm-fig, .cm-strip .strip-item):hover::after { animation: charm-plane .9s cubic-bezier(.16, .84, .24, 1) forwards, charm-hover 2.4s ease-in-out .9s infinite alternate; }
+:root[data-look="modern"][data-charm="turtle"] :is(.cm-fig, .cm-strip .strip-item):hover::after { animation: charm-turtle 1.6s steps(8) forwards; }
+:root[data-look="modern"][data-charm="camera"] :is(.cm-fig, .cm-strip .strip-item):hover::after { animation: charm-camera .7s cubic-bezier(.3, 1.5, .4, 1) forwards; }
+:root[data-look="modern"][data-charm="hardhat"] :is(.cm-fig, .cm-strip .strip-item):hover::after { animation: charm-hardhat .7s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+@keyframes charm-plane { from { opacity: 0; transform: translate3d(-150px, 46px, 0) rotate(-22deg) scale(.6); } 30% { opacity: 1; } to { opacity: .95; transform: none; } }
+@keyframes charm-hover { to { transform: translate3d(3px, -4px, 0) rotate(2.5deg); } }
+@keyframes charm-turtle { from { opacity: 1; transform: translate3d(70px, 0, 0) rotate(0); } 25% { transform: translate3d(52px, -2px, 0) rotate(-5deg); } 50% { transform: translate3d(34px, 0, 0) rotate(4deg); } 75% { transform: translate3d(16px, -2px, 0) rotate(-5deg); } to { opacity: 1; transform: scaleX(-1); } }
+@keyframes charm-camera { from { opacity: 0; transform: scale(.3) rotate(-18deg); filter: brightness(1); } 55% { opacity: 1; transform: scale(1.2) rotate(4deg); filter: brightness(4); } to { opacity: 1; transform: none; filter: brightness(1); } }
+@keyframes charm-hardhat { from { opacity: 0; transform: translate3d(0, -46px, 0) rotate(-24deg); } 60% { opacity: 1; } to { opacity: 1; transform: rotate(-8deg); } }
+:root[data-look="modern"][data-charm="turtle"] :is(.cm-fig, .cm-strip .strip-item)::after { top: auto; bottom: 12px; transform: scaleX(-1); }
+/* a row: the charm pulls in ahead of the name */
+:root[data-look="modern"][data-charm] table.t tbody td:first-child > b:first-child::before { content: ""; display: inline-block; vertical-align: -2px; width: 0; height: 14px; margin-right: 0; opacity: 0;
+  background: var(--accent); -webkit-mask: var(--charm) left center / 20px 14px no-repeat; mask: var(--charm) left center / 20px 14px no-repeat;
+  transition: width .32s cubic-bezier(.2, .8, .2, 1), margin-right .32s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+:root[data-look="modern"][data-charm] table.t tbody tr:hover td:first-child > b:first-child::before { width: 20px; margin-right: 7px; opacity: 1; }
+/* a section: its number turns over to show the charm */
+:root[data-look="modern"][data-charm] .cm-card:hover .cm-h2::before { content: ""; background: var(--accent) var(--charm) center / 60% auto no-repeat; animation: charm-flip .55s cubic-bezier(.2, .8, .2, 1); }
+@keyframes charm-flip { from { transform: rotateY(180deg) scale(.7); } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="modern"][data-charm] :is(.cm-fig, .cm-strip .strip-item):hover::after { animation: none; opacity: 1; }
+  :root[data-look="modern"][data-charm] .cm-card:hover .cm-h2::before { animation: none; }
+}
+@media (hover: none) { :root[data-look="modern"][data-charm] :is(.cm-fig, .cm-strip .strip-item)::after { display: none; } }
+
+/* the charm riding a line chart's marked point (chart.js rider()) */
+.pt-rider { overflow: visible; pointer-events: none; transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
+.pt-charm { position: relative; width: 60px; height: 44px; display: grid; place-items: end center; rotate: var(--tilt, 0deg); transform-origin: 50% 90%; transition: rotate .32s cubic-bezier(.2, .8, .2, 1); }
+.pt-charm i { position: relative; display: block; width: 40px; aspect-ratio: 48 / 34; margin-bottom: 6px; animation: pt-ride 1.6s ease-in-out infinite alternate; }
+.pt-charm i::before { content: ""; position: absolute; inset: 0; background: var(--ink); -webkit-mask: var(--charm) center / contain no-repeat; mask: var(--charm) center / contain no-repeat; }
+:root[data-charm="plane"] .pt-charm i::after { content: ""; position: absolute; right: -3px; top: 22%; width: 7px; height: 56%; border-radius: 50%;
+  background: repeating-linear-gradient(180deg, var(--accent) 0 3px, transparent 3px 6px); animation: pt-prop .18s linear infinite; opacity: .9; }
+/* the brand's own mark, nose on: the propeller is a disc of light turning at the nose */
+:root[data-charm="plane"][data-motif] .pt-charm i { width: 58px; aspect-ratio: 2.6; margin-bottom: 4px; }
+:root[data-charm="plane"][data-motif] .pt-charm i::after { right: auto; left: 50.5%; top: 4%; width: 30%; height: auto; aspect-ratio: 1;
+  background: conic-gradient(var(--accent) 0 10%, transparent 12% 48%, var(--accent) 50% 60%, transparent 62%); animation: pt-spin .3s linear infinite; }
+@keyframes pt-ride { from { transform: translateY(1px); } to { transform: translateY(-3px); } }
+@keyframes pt-prop { to { background-position: 0 6px; } }
+@keyframes pt-spin { to { transform: rotate(360deg); } }
+:root[data-theme="dark"] .pt-charm i::before { background: #fff; }
+@media (prefers-reduced-motion: reduce) { .pt-rider, .pt-charm { transition: none; } .pt-charm i, .pt-charm i::after { animation: none !important; } }
+
+/* ================================================================== paper
+   Matt, 2026-12-10: "we REALLY need to hone in on making sure the printed page is BEAUTIFUL. like nothing
+   messed up or messy. just real clean and good and helpful". A printed page is a report, not a screenshot:
+   a letterhead, the page's title and answer in ink, the figures in one ruled row, each section a clean
+   block that is not cut in half, colour only where colour is the information, and page numbers. Nothing
+   that belongs to the screen (rail, bars, the walkthrough, switches, hovers, motion) reaches the paper. */
+.print-head { display: none; }
+@media print {
+  @page { size: letter landscape; margin: 11mm 12mm 14mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9pt system-ui, sans-serif; color: #777; } }
+  :root[data-look="modern"], :root[data-look="modern"] body { background: #fff !important; }
+  :root[data-look="modern"] :is(#rail, #bar, #deco, #demo-note, #hub-tour, .hoverout, .ag-seg, .cm-fold > summary, .cm-fig-go, .fig-menu, .rail-switch, .tour, .sub-tabs, #sheet-wrap, #menu) { display: none !important; }
+  :root[data-look="modern"] * { animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important; }
+  :root[data-look="modern"] :is(#main, #page, .cm, #app, body) { background: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; width: auto !important; display: block !important; overflow: visible !important; height: auto !important; }
+  :root[data-look="modern"] #page { font-size: 10.5pt; color: #111; }
+  :root[data-look="modern"] :is(.ag-dot, .ag-pace, .ag-pace i, .ag-heat em, .tag, .ag-scope, .ag-approach, .ag-strip, .ag-craft, .ag-dial, .ag-key i, svg, .ag-alert, .bar-cell i, .cm-h2::before, .ag-sim-say, .row-item i) { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* the letterhead */
+  :root[data-look="modern"] .print-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 0 7px; margin: 0 0 14px; border-bottom: 2.5px solid var(--accent); font-size: 9pt; color: #555; }
+  :root[data-look="modern"] .print-head span:first-child { display: inline-flex; align-items: center; gap: 9px; }
+  :root[data-look="modern"] .print-head img { width: 26px; height: 26px; object-fit: contain; border-radius: 5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  :root[data-look="modern"] .print-head b { font: 800 13pt var(--font-display, inherit); letter-spacing: .04em; text-transform: uppercase; color: #111; }
+  :root[data-look="modern"] .print-head em { font-style: normal; letter-spacing: .12em; text-transform: uppercase; font-size: 7.5pt; }
+
+  /* the title block */
+  :root[data-look="modern"] :is(.cm-head, .page-head) { display: grid !important; grid-template-columns: 1fr auto; align-items: end; gap: 4px 18px; background: none !important; color: #111 !important; padding: 0 !important; margin: 0 0 12px !important; border-radius: 0 !important; overflow: visible !important; }
+  :root[data-look="modern"] .cm-head .cm-mark { display: none; }
+  :root[data-look="modern"] .cm-head .cm-eyebrow, :root[data-look="modern"] .page-eyebrow { background: none !important; padding: 0 !important; color: var(--accent-deep, var(--accent)) !important; font-size: 8pt; letter-spacing: .14em; }
+  :root[data-look="modern"] :is(.cm-h1, .page-title) { font-size: 26pt !important; line-height: 1 !important; margin: 2px 0 4px !important; color: #111 !important; }
+  :root[data-look="modern"] :is(.cm-h1, .page-title) * { opacity: 1 !important; transform: none !important; }
+  :root[data-look="modern"] :is(.cm-line, .page-answer) { font-size: 11pt !important; max-width: 82ch; color: #222 !important; }
+  :root[data-look="modern"] .cm-stamp { background: none !important; border: 1px solid #bbb; border-radius: 999px; padding: 3px 10px !important; font-size: 8.5pt; color: #333 !important; align-self: start; }
+
+  /* the figures: one ruled row */
+  :root[data-look="modern"] :is(.cm-figs, .st-tiles, .cm-strip .strip) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 !important; border: 1px solid #c9c9c9 !important; border-radius: 8px !important; overflow: hidden !important; margin: 0 0 14px !important; background: none !important; break-inside: avoid; }
+  :root[data-look="modern"] :is(.cm-fig, .cm-strip .strip-item) { background: none !important; border: 0 !important; border-left: 1px solid #dcdcdc !important; border-radius: 0 !important; padding: 9px 11px !important; transform: none !important; }
+  :root[data-look="modern"] :is(.cm-fig, .cm-strip .strip-item):first-child { border-left: 0 !important; border-top: 3px solid var(--accent) !important; padding-top: 6px !important; }
+  :root[data-look="modern"] :is(.cm-fig, .cm-strip .strip-item) :is(*, *::before) { color: #111 !important; }
+  :root[data-look="modern"] :is(.cm-fig, .cm-strip .strip-item)::after { display: none !important; }
+  :root[data-look="modern"] :is(.cm-fig .cm-eyebrow, .cm-strip .strip-label, .cm-strip .fig-open) { font-size: 7pt !important; letter-spacing: .1em; color: #555 !important; border: 0 !important; background: none !important; padding: 0 !important; }
+  :root[data-look="modern"] .cm-strip .fig-open svg { display: none; }
+  :root[data-look="modern"] :is(.cm-v, .cm-strip .strip-value) { font-size: 19pt !important; margin-top: 3px !important; }
+  :root[data-look="modern"] :is(.cm-sub, .cm-strip .strip-note) { font-size: 8pt !important; color: #444 !important; }
+  :root[data-look="modern"] .cm-strip .strip-item svg :is(path, polyline, line)[stroke] { stroke: #333 !important; }
+
+  /* sections: ruled blocks that stay whole where they can */
+  :root[data-look="modern"] .cm-ops-grid { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; gap: 12px !important; }
+  :root[data-look="modern"] .cm-ops-grid > * { grid-column: span 12 !important; }
+  :root[data-look="modern"] .cm-ops-grid > .cm-ops-c8 { grid-column: span 8 !important; } :root[data-look="modern"] .cm-ops-grid > .cm-ops-c7 { grid-column: span 7 !important; }
+  :root[data-look="modern"] .cm-ops-grid > .cm-ops-c6 { grid-column: span 6 !important; } :root[data-look="modern"] .cm-ops-grid > .cm-ops-c5 { grid-column: span 5 !important; }
+  :root[data-look="modern"] .cm-ops-grid > .cm-ops-c4 { grid-column: span 4 !important; }
+  :root[data-look="modern"] :is(.cm-card, .panel) { background: #fff !important; border: 1px solid #cfcfcf !important; border-radius: 8px !important; padding: 12px 14px !important; margin: 0 0 12px !important; break-inside: avoid; transform: none !important; opacity: 1 !important; }
+  :root[data-look="modern"] .cm-ops-grid :is(.cm-card, .panel) { margin: 0 !important; }
+  :root[data-look="modern"] :is(.cm-card, .panel):has(table.t tbody tr:nth-child(9)) { break-inside: auto; }
+  :root[data-look="modern"] .cm-sec-head { break-after: avoid; margin-bottom: 8px !important; }
+  :root[data-look="modern"] .cm-h2 { font-size: 13pt !important; color: #111 !important; }
+  :root[data-look="modern"] .cm-h2::before { width: 20px !important; height: 20px !important; font-size: 7.5pt !important; background: #111 !important; color: #fff !important; }
+  :root[data-look="modern"] .cm-note { font-size: 8.5pt !important; color: #444 !important; }
+  :root[data-look="modern"] .cm-from { font-size: 7pt !important; background: none !important; border: 1px solid #ccc; color: #555 !important; }
+  :root[data-look="modern"] .cm-split { gap: 14px !important; }
+  :root[data-look="modern"] .cm-aside, :root[data-look="modern"] .cm-facts { background: none !important; }
+  :root[data-look="modern"] .cm-fold[open] > .cm-fold-b, :root[data-look="modern"] .cm-fold > .cm-fold-b { display: block; }
+  :root[data-look="modern"] .scroll { overflow: visible !important; max-height: none !important; }
+
+  /* tables */
+  :root[data-look="modern"] table.t { width: 100%; font-size: 8.8pt; border-collapse: collapse; }
+  :root[data-look="modern"] table.t thead { display: table-header-group; }
+  :root[data-look="modern"] table.t th { background: none !important; border-bottom: 1.5px solid #111 !important; color: #111 !important; font-size: 7pt !important; padding: 4px 6px !important; border-radius: 0 !important; }
+  :root[data-look="modern"] table.t td { padding: 5px 6px !important; border-bottom: 1px solid #e2e2e2 !important; background: none !important; vertical-align: top; }
+  :root[data-look="modern"] table.t tr { break-inside: avoid; }
+  :root[data-look="modern"] tr.ag-at td:first-child { box-shadow: none !important; }
+  :root[data-look="modern"] :is(.ag-sub, .ag-why) { font-size: 7.5pt; }
+  :root[data-look="modern"] .tag { font-size: 7.5pt !important; padding: 1px 7px !important; }
+
+  /* agency pieces */
+  :root[data-look="modern"] .ag-heat em { padding: 7px 2px; font-size: 11pt; border-radius: 6px; }
+  :root[data-look="modern"] .ag-sim { grid-template-columns: 1fr 1.2fr !important; gap: 16px; }
+  :root[data-look="modern"] .ag-deal { padding: 5px 9px; border-radius: 6px; border-color: #d5d5d5; }
+  :root[data-look="modern"] .ag-deal > i { display: none; }
+  :root[data-look="modern"] .ag-deal.on { border-color: var(--accent); border-width: 1.5px; }
+  :root[data-look="modern"] .ag-scope { max-width: 230px; }
+  :root[data-look="modern"] .ag-scope .sweep { display: none; }
+  :root[data-look="modern"] .ag-scope .blip circle { opacity: 1 !important; }
+  :root[data-look="modern"] .ag-approach { break-inside: avoid; }
+  :root[data-look="modern"] .ag-flight, :root[data-look="modern"] .ag-trail { transform: none !important; opacity: 1; }
+  :root[data-look="modern"] .ag-dials { grid-template-columns: repeat(5, 1fr); }
+  :root[data-look="modern"] .ag-dial svg { max-width: 84px; }
+  :root[data-look="modern"] .ag-dial > b { font-size: 14pt; margin-top: -14px; }
+  :root[data-look="modern"] .ag-alerts { grid-template-columns: repeat(3, 1fr) !important; gap: 10px; }
+  :root[data-look="modern"] .ag-alert { padding: 10px; border-radius: 8px; break-inside: avoid; }
+  :root[data-look="modern"] :is(.ag-list li, .ag-cal li) { padding: 6px 0; break-inside: avoid; }
+  :root[data-look="modern"] .ag-goals { gap: 8px; }
+  :root[data-look="modern"] svg.chart { max-height: 190px; }
+  :root[data-look="modern"] .pt-rider { display: none !important; }
+  :root[data-look="modern"] a { color: inherit !important; text-decoration: none !important; }
+  :root[data-look="modern"] :is(button, .btn):not(.ag-deal):not(.fig-open) { display: none !important; }
+}
+@media print { :root[data-look="modern"] .cm-card:has(.cm-doors) { display: none !important; } }

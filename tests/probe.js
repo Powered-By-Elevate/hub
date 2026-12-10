@@ -721,6 +721,19 @@ async function main() {
   ok(modern.sheet && modern.deco && modern.ground, 'the modern look: its sheet is loaded, the dot grid steps aside, the ground is colour fields', JSON.stringify(modern));
   ok(modern.band, 'the modern look: the page head is a band in the brand\'s colours with white type', JSON.stringify(modern));
   ok(modern.lifted && modern.tile, 'the modern look: panels and figure tiles are round and lifted', JSON.stringify(modern));
+  /* a tile's picker must be reachable in the modern look: the tile clips its corner glow, and that clip hid the list (2026-12-10) */
+  const pickTile = await page.evaluate(() => {
+    const open = document.querySelector('#page .strip-item.pickable .fig-open');
+    if (!open) return { none: true };
+    open.click();
+    const opts = [...open.closest('.strip-item').querySelectorAll('.fig-opt')], last = opts[opts.length - 1];
+    last.scrollIntoView({ block: 'nearest' });
+    const r = last.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const out = { n: opts.length, hit: !!hit && (hit === last || last.contains(hit)), ink: getComputedStyle(last.querySelector('.fo-n')).color };
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); document.body.click();
+    return out;
+  });
+  ok(pickTile.none || (pickTile.hit && pickTile.ink !== 'rgb(255, 255, 255)'), 'the modern look: a tile\'s picker opens over the page and its list can be read and clicked', JSON.stringify(pickTile));
 
   /* the entrance settles: force it, let it run, assert nothing is left faded
      or displaced. A page that ends at opacity .14 is worse than no entrance. */

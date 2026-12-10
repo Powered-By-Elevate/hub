@@ -556,7 +556,7 @@ function rail(pages) {
     <div class="rail-foot">
       ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>${who.email && who.email !== who.name
     ? `<span class="rail-mail">${esc(who.email)}</span><br>` : ''}` : ''}
-      <b>${esc(s.role.name)}</b><br>
+      ${who && who.titled ? `<span class="rail-title">${esc(who.title)}</span><br>` : `<b>${esc(s.role.name)}</b><br>`}
       ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}
       ${s.tenant && s.tenant.level
     ? (who && who.admin ? `<a class="rail-switch" href="/admin/">${icon('shield', 14)} Switch company</a>` : '')
@@ -1014,7 +1014,8 @@ function whoAmI() {
     .then(d => {
       if (!d || !d.email) return;
       app.s.data.session = { kind: 'person', name: d.name || d.email, email: d.email,
-        title: app.s.role.name, named: !!d.name, admin: d.admin === true };
+        /* their own job title where the portal has one ("make his title correct and not just say owner/board") */
+        title: d.title || app.s.role.name, titled: !!d.title, named: !!d.name, admin: d.admin === true };
       render();
     })
     .catch(() => { /* the Hub still opens, unnamed */ });

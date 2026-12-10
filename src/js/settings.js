@@ -9,6 +9,19 @@
 import { brandVars } from './color.js';
 import * as Safe from './safe.js';
 
+
+/* ⚖️ Brand charms (Matt, 2026-12-10: "using planes and brand specific little niche details goes a long way.
+   when you hover and little movements or little icons in places you dont expect when hovering ... turtles on
+   my mom's stuff. a little camera on mal's stuff. a little hard hat on TNC stuff"). One small white glyph per
+   charm, used as a mask or a picture by modern.css wherever a hover has room for a wink. */
+const glyph = d => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 34" fill="#fff" fill-rule="evenodd">${d}</svg>`);
+export const CHARM = {
+  plane: glyph('<path d="M3 18 30 14c8-1 14 1 14 3s-6 3-14 3l-10 1-8 9H8l5-9-7-1-3 4H1l1-6Z"/><path d="M20 14 14 4h4l10 9Z"/>'),
+  turtle: glyph('<path d="M7 23C7 9 31 5 37 21l-1 2Z"/><circle cx="41" cy="18" r="4.4"/><rect x="11" y="22" width="6" height="8" rx="3"/><rect x="27" y="22" width="6" height="8" rx="3"/><path d="M8 21 2 23l6 2Z"/>'),
+  camera: glyph('<path d="M8 9h8l3-5h10l3 5h8a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V13a4 4 0 0 1 4-4Zm16 3.500a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/>'),
+  hardhat: glyph('<path d="M8 23C8 12 14 7 21 6v10h6V6c7 1 13 6 13 17Z"/><rect x="3" y="24" width="42" height="6" rx="3"/>'),
+};
+
 const KEY = 'hub.settings.v2';
 
 /* The modern look is every Hub's look unless its brand names another (Matt, 2026-12-10: "Make it live").
@@ -72,6 +85,7 @@ export class Settings {
         logoWideOn: brand.logoWideOn || '',   /* 'accent': a white wordmark, set on the brand colour as their site header does */
         hero: brand.hero || null,
         series: brand.series || null,
+        charm: brand.charm || '',             /* plane, turtle, camera or hardhat: a small detail that turns up on hover */
         motif: brand.motif || null,           /* the brand's mark in motion across the band (modern look) */
         watermark: brand.watermark || null,   /* a one-colour silhouette of the mark, for the brand band */
       },
@@ -183,6 +197,9 @@ export class Settings {
     root.dataset.theme = d.theme;
     root.dataset.look = brand.look || previewLook();
     if (brand.type.caps) root.dataset.caps = '1'; else delete root.dataset.caps;
+    /* the brand's charm: its own mark when it has one in motion and asked for the plane, else the drawn glyph */
+    if (brand.charm) { root.dataset.charm = brand.charm; root.style.setProperty('--charm', `url("${brand.charm === 'plane' && brand.motif ? brand.motif : CHARM[brand.charm]}")`); }
+    else { delete root.dataset.charm; root.style.removeProperty('--charm'); }
     if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }
     /* a client's page was written before this look existed and does not name its stylesheet */
     if (root.dataset.look === 'modern' && !document.querySelector('link[href*="modern.css"]')) {

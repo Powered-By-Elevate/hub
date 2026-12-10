@@ -69,6 +69,57 @@ function heat(a, extra = {}, from = 0, to = a.weeks.length) {
   <p class="ag-key"><span><i class="good"></i>Room</span><span><i class="warn"></i>Full (85% and up)</span><span><i class="bad"></i>Over 100%</span></p>`;
 }
 
+
+/* ------------------------------------------------------------- instruments
+   Three pictures the pages share. A dial for a share against its target, a scope that sweeps a roster and
+   holds the accounts in trouble near its centre, and an approach: proposals coming in to land by the days
+   left to close. Each is drawn from the same rows the tables beside it list. */
+function dial({ name, value, target, sub }) {
+  const R = 40, L = 2 * Math.PI * R * 0.75, kind = value < target - 0.05 ? 'warn' : value > 0.95 ? 'bad' : 'good';
+  const tick = -225 + 270 * target;
+  return `<figure class="ag-dial ${kind}" style="--v:${(L * Math.min(1, value)).toFixed(1)};--l:${L.toFixed(1)}">
+    <svg viewBox="0 0 100 100" role="img" aria-label="${esc(name)} ${pc(value)}, target ${pc(target)}">
+      <circle class="tr" cx="50" cy="50" r="${R}" stroke-dasharray="${L.toFixed(1)} 400" transform="rotate(135 50 50)"/>
+      <circle class="v" cx="50" cy="50" r="${R}" stroke-dasharray="${(L * Math.min(1, value)).toFixed(1)} 400" transform="rotate(135 50 50)"/>
+      <line class="t" x1="50" y1="3" x2="50" y2="17" transform="rotate(${(tick + 90).toFixed(1)} 50 50)"/>
+      <line class="n" x1="50" y1="50" x2="50" y2="20" style="--a:${(270 * Math.min(1, value) - 135).toFixed(1)}deg"/>
+      <circle class="hub" cx="50" cy="50" r="4"/>
+    </svg><b>${pc(value)}</b><figcaption>${esc(name)}<small>${sub || `target ${pc(target)}`}</small></figcaption></figure>`;
+}
+function scope(accounts, by, only) {
+  const ring = { zero: 0.2, spike: 0.3, hot: 0.4, watch: 0.66, ok: 0.88 };
+  const n = accounts.length;
+  const blips = accounts.map((x, i) => {
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2 + 0.26, r = ring[x.state] * 140;
+    const cx = 160 + Math.cos(a) * r, cy = 160 + Math.sin(a) * r;
+    const urgent = ['zero', 'spike', 'hot'].includes(x.state), kind = urgent ? 'bad' : x.state === 'watch' ? 'warn' : 'good';
+    if (only && !urgent) return `<circle class="blip off" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3"/>`;
+    const right = cx > 160;
+    return `<g class="blip ${kind}" style="--d:${(((a + Math.PI / 2) / (Math.PI * 2)) * 5).toFixed(2)}s"><title>${esc(by[x.client].name)}${x.alert ? ': ' + esc(x.alert.kind) : ': inside its limits'}</title>
+      ${urgent ? `<circle class="ping" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7"/>` : ''}<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${urgent ? 6 : 4}"/>
+      ${urgent ? `<text x="${(cx + (right ? 11 : -11)).toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}">${esc(by[x.client].name.split(' ').slice(0, 2).join(' '))}</text>` : ''}</g>`;
+  }).join('');
+  return `<div class="ag-scope"><svg viewBox="0 0 320 320" role="img" aria-label="Every account on one scope, the urgent ones nearest the centre">
+    <defs><linearGradient id="ag-sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".55"/></linearGradient></defs>
+    <circle class="dish" cx="160" cy="160" r="150"/>
+    ${[140, 92, 46].map(r => `<circle class="ring" cx="160" cy="160" r="${r}"/>`).join('')}
+    <line class="ring" x1="10" y1="160" x2="310" y2="160"/><line class="ring" x1="160" y1="10" x2="160" y2="310"/>
+    <g class="sweep"><path d="M160 160 L160 12 A148 148 0 0 1 264.6 55.4 Z" fill="url(#ag-sweep)"/><line x1="160" y1="160" x2="264.6" y2="55.4"/></g>
+    ${blips}<circle class="core" cx="160" cy="160" r="4"/></svg>
+    <p class="ag-key"><span><i class="bad"></i>Needs a person</span><span><i class="warn"></i>Watch</span><span><i></i>Inside its limits</span></p></div>`;
+}
+function approach(deals) {
+  const rows = [...deals].sort((x, y) => x.closeIn - y.closeIn);
+  const big = Math.max(...rows.map(d => d.value));
+  return `<div class="ag-approach" style="--rows:${rows.length}">
+    <div class="ag-strip"><span>Signed</span></div>
+    ${[30, 60, 90].map(d => `<i class="ag-mark" style="left:${(8 + d / 90 * 88).toFixed(1)}%"><em>${d} days</em></i>`).join('')}
+    ${rows.map((d, i) => { const stale = d.stage === 'Proposal sent' && d.age > 14, at = 8 + Math.min(90, d.closeIn) / 90 * 88; return `<div class="ag-flight${stale ? ' stale' : ''}" style="--at:${at.toFixed(1)}%;--row:${i};--s:${(0.62 + 0.5 * d.value / big).toFixed(2)};--o:${(0.4 + 0.6 * d.prob).toFixed(2)};--d:${(i * 0.09).toFixed(2)}s"
+        title="${esc(d.who)}: ${esc(d.name)}, ${F.money(d.value)} at ${pc(d.prob)}, about ${d.closeIn} days out">
+        <span class="ag-trail"></span><i class="ag-craft"></i><span class="ag-tagline${at > 62 ? ' left' : ''}"><b>${esc(d.who)}</b><small>${F.money(d.value)} · ${pc(d.prob)}${stale ? ' · quiet ' + d.age + ' days' : ''}</small></span></div>`; }).join('')}
+  </div><p class="ag-key"><span><i class="craft"></i>Bigger mark, bigger deal. Fainter mark, longer odds.</span><span><i class="bad"></i>Gone quiet</span></p>`;
+}
+
 /* ------------------------------------------------------------ 1. the pulse */
 function pulse(ctx) {
   const { a, src } = read(ctx);
@@ -103,9 +154,8 @@ function pulse(ctx) {
       body: C.stack({ rows: fc.map(f => ({ retainer: f.retainer, booked: f.booked, weighted: f.weighted })), keys: ['retainer', 'booked', 'weighted'],
         names: { retainer: 'Retainers', booked: 'Projects signed', weighted: 'Proposals, weighted' }, labels: fc.map(f => F.monthName(f.m)), fmt: v => F.money(v), height: 230 }),
       aside: M.facts(fc.map(f => ({ k: F.monthName(f.m, true), v: pc(f.capacity), sub: `of team hours booked, ${F.money(f.retainer + f.booked)} signed`, hl: f.capacity > 0.85 }))) }) +
-    panel({ col: 5, title: 'Billable time by team', src: src.time, note: 'This quarter, against each team\'s own target (the mark).',
-      body: C.hbars({ rows: a.depts.map(d => ({ name: d.name, value: d.util * 100, mark: d.target * 100,
-        color: d.util < d.target - 0.05 ? 'var(--warn)' : undefined, note: `target ${pc(d.target)}` })), fmt: v => F.pct(v, 0), max: 100 }) }) +
+    panel({ col: 5, title: 'Billable time by team', src: src.time, note: 'This quarter. The notch on each dial is that team\'s own target.',
+      body: `<div class="ag-dials">${a.depts.map(d => dial({ name: d.name, value: d.util, target: d.target })).join('')}</div>` }) +
     panel({ col: 7, title: 'Quarterly goals', note: 'Where each goal stands today.',
       body: `<div class="ag-goals">${a.goals.map(g => `<div><span class="ag-goal-n"><b>${esc(g.name)}</b><small>${esc(g.owner)} · ${esc(g.now)}</small></span>
         ${pace(g.done, 1, g.state === 'on' ? 'good' : g.state === 'risk' ? 'warn' : 'bad')}${tag(g.state === 'on' ? 'On track' : g.state === 'risk' ? 'At risk' : 'Off track', g.state === 'on' ? 'good' : g.state === 'risk' ? 'warn' : 'bad')}</div>`).join('')}</div>` }) +
@@ -176,12 +226,13 @@ function media(ctx) {
     panel({ title: view.only ? 'Needs attention' : 'Every account', src: src.ads,
       note: view.only ? `${urgent.length} of ${m.accounts.length} accounts. The rest are running inside their limits.` : 'Spend against budget and cost per lead against target, the urgent ones first.',
       right: `<div class="seg ag-seg"><button class="${view.only ? '' : 'on'}" data-act="ag-only" data-arg="">All ${m.accounts.length}</button><button class="${view.only ? 'on' : ''}" data-act="ag-only" data-arg="1">Needs attention · ${urgent.length}</button></div>`,
+      aside: scope(m.accounts, by, view.only),
       body: view.only ? `<div class="ag-alerts">${shown.map(x => `<article class="ag-alert ${kind(x)}"><header>${tag(x.alert.kind, kind(x))}<b>${esc(by[x.client].name)}</b><span class="ag-swing">${esc(x.alert.swing)}</span></header>
           <p>${esc(x.alert.text)}.</p><footer><span>Campaign</span><b>${esc(x.alert.campaign)}</b></footer></article>`).join('')}</div>`
-        : U.table({ cols: [col('Account', false, '20%'), col('Spend', true), col('Budget pace', false, '15%'), col('Cost per lead', true), col('Target', true), col('Conversions', true), col('What changed', false, '30%')],
+        : U.table({ cols: [col('Account', false, '24%'), col('Spend', true), col('Budget pace', false, '16%'), col('Cost per lead', true), col('What changed', false, '32%')],
           rows: shown.map(x => ({ cells: [`<b>${esc(by[x.client].name)}</b>`, `${F.money(x.spend)}<small class="ag-sub">of ${F.money(x.budget)}</small>`,
             pace(x.spend / x.budget, el, Math.abs(x.spend / x.budget - el) > 0.1 ? 'bad' : 'good'),
-            `<span class="${x.cpa > x.cpaTarget * 1.15 ? 'ag-hot' : ''}">${F.exact(x.cpa, 0)}</span>`, F.exact(x.cpaTarget, 0), `${F.num(x.conv)}<small class="ag-sub">goal ${F.num(x.convTarget)}</small>`,
+            `<span class="${x.cpa > x.cpaTarget * 1.15 ? 'ag-hot' : ''}">${F.exact(x.cpa, 0)}</span><small class="ag-sub">target ${F.exact(x.cpaTarget, 0)} · ${F.num(x.conv)} leads</small>`,
             x.alert ? `${tag(x.alert.kind, kind(x))}<small class="ag-sub">${esc(x.alert.campaign)}</small>` : '<span class="muted">Inside its limits</span>'] })) }) }) +
     panel({ col: 7, title: 'Where the leads come from', src: [src.ads, src.web].filter(Boolean).join(' · '), note: 'Conversions this month by channel, with what each paid lead cost.',
       body: C.hbars({ rows: m.channels.map(c => ({ name: c.name, value: c.conv, note: c.spend ? `${F.exact(c.spend / c.conv, 0)} each` : 'no ad cost' })), fmt: v => F.num(v) }),
@@ -253,6 +304,8 @@ function growth(ctx) {
         <div class="ag-sim-out"><p class="ag-sim-say ${overNow.length ? 'bad' : picked.length ? 'good' : ''}">${picked.length
           ? `${F.money(sum(picked, d => d.value))} of new work. ${overNow.length ? `<b>${overNow.map(d => esc(d.name)).join(' and ')}</b> ${overNow.length > 1 ? 'go' : 'goes'} over 100% in January.` : 'Every team still has room.'}`
           : 'Nothing switched on. This is the load already booked.'}</p>${heat(a, extra, a.simFrom)}</div></div>` }) +
+    panel({ title: 'On approach', src: src.crm, note: 'Every open proposal by the days left until it should close. The nearer the left edge, the nearer it is to signed.',
+      body: approach(g.deals) }) +
     panel({ title: 'Active proposals', src: src.crm, note: 'Everything open, oldest first. A proposal with no reply in 14 days is flagged.',
       body: U.table({ cols: [col('Prospect', false, '22%'), col('Work', false, '22%'), col('Industry'), col('Stage'), col('Value', true), col('Odds', true), col('Weighted', true), col('Age', true), col('')],
         rows: [...g.deals].sort((x, y) => y.age - x.age).map(d => ({ cells: [`<b>${esc(d.who)}</b><small class="ag-sub">${d.new ? 'New client' : 'Current client'}</small>`, esc(d.name), esc(d.industry), esc(d.stage),

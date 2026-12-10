@@ -2779,3 +2779,62 @@ tr.ag-at td:first-child { box-shadow: inset 4px 0 0 #e0a21c; }
 .ag-sim-say.good { background: var(--good-tint); } .ag-sim-say.bad { background: var(--bad-tint); color: var(--bad-on-tint, var(--bad)); }
 @media (prefers-reduced-motion: reduce) { .ag-pace i, .ag-heat em, .ag-alert, .ag-dot.bad, .ag-heat em.bad.plus { animation: none; } }
 @media print { .ag-seg, .ag-deal > i { display: none; } }
+
+/* agency instruments: dials, the scope, the approach */
+.ag-dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 18px 10px; }
+.ag-dial { margin: 0; position: relative; text-align: center; color: var(--good); }
+.ag-dial.warn { color: #d8951a; } .ag-dial.bad { color: var(--bad); }
+.ag-dial svg { display: block; width: 100%; max-width: 132px; margin: 0 auto; overflow: visible; }
+.ag-dial circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.ag-dial .tr { stroke: var(--rule-soft); }
+.ag-dial .v { stroke: currentColor; animation: ag-dial 1.3s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes ag-dial { from { stroke-dasharray: 0 400; } }
+.ag-dial .t { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.ag-dial .n { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; transform-origin: 50px 50px; transform: rotate(var(--a)); animation: ag-needle 1.5s cubic-bezier(.3, 1.4, .4, 1) backwards; }
+@keyframes ag-needle { from { transform: rotate(-135deg); } }
+.ag-dial .hub { fill: var(--ink); stroke: none; }
+.ag-dial > b { display: block; margin-top: -20px; font: 800 26px/1 var(--font-display, inherit); color: var(--ink); }
+.ag-dial figcaption { margin-top: 6px; font-weight: 600; color: var(--ink); }
+.ag-dial figcaption small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-faint); }
+.ag-scope { color: var(--accent); max-width: 360px; margin: 0 auto; }
+.ag-scope svg { display: block; width: 100%; overflow: visible; }
+.ag-scope .dish { fill: var(--navy, #1c2530); }
+.ag-scope .ring { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 1; }
+.ag-scope .sweep { transform-origin: 160px 160px; animation: ag-sweep 5s linear infinite; color: var(--accent-lift, var(--accent)); }
+.ag-scope .sweep line { stroke: currentColor; stroke-width: 1.5; opacity: .9; }
+@keyframes ag-sweep { to { transform: rotate(360deg); } }
+.ag-scope .core { fill: #fff; }
+.ag-scope .blip circle { fill: #57d39b; animation: ag-blip 5s linear infinite; animation-delay: var(--d); }
+.ag-scope .blip.warn circle { fill: #f2b840; }
+.ag-scope .blip.bad circle { fill: #ff6b5e; }
+.ag-scope .blip.off, .ag-scope circle.blip.off { fill: rgba(255, 255, 255, .16); }
+.ag-scope .blip .ping { fill: none; stroke: #ff6b5e; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: ag-ping 1.6s ease-out infinite; }
+.ag-scope .blip text { fill: #fff; font: 600 11px var(--font-body, sans-serif); letter-spacing: .02em; paint-order: stroke; stroke: var(--navy, #1c2530); stroke-width: 3px; }
+@keyframes ag-blip { 0%, 100% { opacity: .5; } 4% { opacity: 1; } 40% { opacity: .78; } }
+@keyframes ag-ping { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+.ag-scope .ag-key { justify-content: center; }
+.ag-key i.craft { border: 0; border-radius: 0; width: 22px; background: var(--accent); -webkit-mask: var(--motif, none) center / contain no-repeat; mask: var(--motif, none) center / contain no-repeat; }
+.ag-approach { position: relative; height: calc(var(--rows) * 46px + 34px); border-radius: 16px; overflow: hidden;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, var(--paper)) 0, var(--tint) 9%, var(--paper) 100%); border: 1px solid var(--rule-soft); }
+.ag-strip { position: absolute; inset: 0 auto 0 0; width: 8%; min-width: 58px; background: var(--navy, #1c2530); display: grid; place-items: center;
+  background-image: repeating-linear-gradient(180deg, transparent 0 14px, rgba(255, 255, 255, .5) 14px 30px, transparent 30px 44px); background-size: 3px 100%; background-repeat: no-repeat; background-position: calc(100% - 8px) 0; }
+.ag-strip span { writing-mode: vertical-rl; rotate: 180deg; color: #fff; font: 800 15px var(--font-display, inherit); letter-spacing: .22em; text-transform: uppercase; }
+.ag-mark { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--rule); }
+.ag-mark em { position: absolute; bottom: 6px; left: 6px; font-style: normal; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); white-space: nowrap; }
+.ag-mark:last-of-type em { left: auto; right: 6px; }
+.ag-flight { position: absolute; left: var(--at); top: calc(var(--row) * 46px + 10px); height: 38px; display: flex; align-items: center; gap: 10px;
+  animation: ag-land 1.5s cubic-bezier(.16, .84, .24, 1) backwards; animation-delay: var(--d); }
+@keyframes ag-land { from { transform: translate3d(60vw, -26px, 0); opacity: 0; } }
+.ag-craft { flex: 0 0 auto; width: calc(64px * var(--s)); aspect-ratio: 2.6; opacity: var(--o); background: var(--accent); translate: -50% 0;
+  -webkit-mask: var(--motif, radial-gradient(circle, #000 34%, transparent 36%)) center / contain no-repeat; mask: var(--motif, radial-gradient(circle, #000 34%, transparent 36%)) center / contain no-repeat;
+  scale: -1 1; transition: scale .25s, opacity .25s; }
+.ag-flight:hover .ag-craft { opacity: 1; scale: -1.18 1.18; }
+.ag-flight.stale .ag-craft { background: var(--bad); }
+.ag-trail { position: absolute; left: calc(32px * var(--s)); top: 50%; width: 30vw; height: 2px; opacity: calc(var(--o) * .5);
+  background: linear-gradient(90deg, var(--accent), transparent); transform-origin: left center; animation: ag-vapour 2s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--d) + .5s); }
+@keyframes ag-vapour { from { transform: scaleX(0); } }
+.ag-tagline { position: relative; margin-left: -22px; white-space: nowrap; background: color-mix(in srgb, var(--paper) 86%, transparent); border-radius: 8px; padding: 2px 8px; }
+.ag-tagline.left { position: absolute; right: calc(100% + 26px * var(--s) + 6px); margin: 0; text-align: right; }
+.ag-tagline b { display: block; font-size: 13.5px; } .ag-tagline small { display: block; font-size: 11.5px; color: var(--ink-faint); }
+.ag-flight.stale .ag-tagline small { color: var(--bad); }
+@media (prefers-reduced-motion: reduce) { .ag-dial .v, .ag-dial .n, .ag-scope .sweep, .ag-scope .blip circle, .ag-scope .blip .ping, .ag-flight, .ag-trail { animation: none; } .ag-scope .sweep { display: none; } }
