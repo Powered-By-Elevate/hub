@@ -667,6 +667,10 @@ async function main() {
      The entrance is skipped for a robot by design, so the checks that matter
      force it on and then assert the page SETTLES: a reader must never be left
      looking at a half-faded panel. */
+  /* The modern look is the default since 2026-12-10 and replaces this ground with its own, so the world is
+     checked in the look it belongs to (a brand may still name none), and the modern ground right after. */
+  await page.evaluate(() => { document.documentElement.dataset.look = ''; });
+  await page.waitForTimeout(150);
   const world = await page.evaluate(() => {
     const deco = document.getElementById('deco');
     const cs = n => getComputedStyle(n);
@@ -702,6 +706,21 @@ async function main() {
     document.getElementById('deco').classList.contains('is-lit'));
   ok(lit.on && lit.mx !== '', 'the pointer lights the dots around it', lit.mx);
   ok(!unlit, 'the light does not follow the pointer down the page');
+
+  await page.evaluate(() => { document.documentElement.dataset.look = 'modern'; });
+  await page.waitForTimeout(150);
+  const modern = await page.evaluate(() => {
+    const cs = n => getComputedStyle(n), head = document.querySelector('#page .cm-head, #page .page-head');
+    const panel = document.querySelector('#page .panel, #page .cm-card'), tile = document.querySelector('#page .cm-fig, #page .cm-strip .strip-item');
+    return { sheet: !!document.querySelector('link[href*="modern.css"]'), deco: cs(document.getElementById('deco')).display === 'none',
+      ground: cs(document.getElementById('main')).backgroundImage.includes('gradient'),
+      band: !!head && cs(head).backgroundImage.includes('gradient') && parseFloat(cs(head).borderTopLeftRadius) >= 24 && cs(head).color === 'rgb(255, 255, 255)',
+      lifted: !!panel && cs(panel).boxShadow !== 'none' && parseFloat(cs(panel).borderTopLeftRadius) >= 20,
+      tile: !!tile && parseFloat(cs(tile).borderTopLeftRadius) >= 18 };
+  });
+  ok(modern.sheet && modern.deco && modern.ground, 'the modern look: its sheet is loaded, the dot grid steps aside, the ground is colour fields', JSON.stringify(modern));
+  ok(modern.band, 'the modern look: the page head is a band in the brand\'s colours with white type', JSON.stringify(modern));
+  ok(modern.lifted && modern.tile, 'the modern look: panels and figure tiles are round and lifted', JSON.stringify(modern));
 
   /* the entrance settles: force it, let it run, assert nothing is left faded
      or displaced. A page that ends at opacity .14 is worse than no entrance. */

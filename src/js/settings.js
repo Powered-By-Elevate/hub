@@ -11,13 +11,14 @@ import * as Safe from './safe.js';
 
 const KEY = 'hub.settings.v2';
 
-/* `?look=modern` previews the modern look on a Hub whose brand names none, for that tab only. */
+/* The modern look is every Hub's look unless its brand names another (Matt, 2026-12-10: "Make it live").
+   `?look=classic` shows the look before it, for that tab only, and `?look=modern` puts it back. */
 function previewLook() {
   try {
     const q = new URLSearchParams(location.search);
-    if (q.has('look')) sessionStorage.setItem('hub.look', q.get('look') === 'modern' ? 'modern' : '');
-    return sessionStorage.getItem('hub.look') === 'modern' ? 'modern' : '';
-  } catch (err) { return ''; }
+    if (q.has('look')) sessionStorage.setItem('hub.look', q.get('look') === 'classic' ? 'classic' : 'modern');
+    return sessionStorage.getItem('hub.look') === 'classic' ? '' : 'modern';
+  } catch (err) { return 'modern'; }
 }
 
 export const SERIES_FALLBACK = {
