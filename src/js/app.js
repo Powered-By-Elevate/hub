@@ -559,6 +559,8 @@ function rail(pages) {
       ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}
       ${s.tenant && s.tenant.level
     ? (who && who.admin ? `<a class="rail-switch" href="/admin/">${icon('shield', 14)} Switch company</a>` : '')
+      /* the client's own status page: its connections and every outage update (Matt, 2026-12-10) */
+      + (/^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout || '') ? `<a class="rail-switch" href="/status/">${icon('pulse', 14)} System status</a>` : '')
       + (/^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout || '') ? `<a class="rail-switch" href="${esc(s.tenant.signout)}">${icon('lock', 14)} Sign out</a>` : '')
       + (/^[^@\s<>"']+@[^@\s<>"']+$/.test(s.tenant.help || '') ? `<a class="rail-help" href="mailto:${esc(s.tenant.help)}">Need help? ${esc(s.tenant.help)}</a>` : '')
       /* whose product this is, said once and quietly (Matt, 2026-12-09: the name under the logo says what it
