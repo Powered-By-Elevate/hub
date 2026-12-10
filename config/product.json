@@ -98,12 +98,51 @@
       "rank": 85,
       "icon": "lock"
     },
+    "fin-fit": {
+      "tabOf": "fin-statements",
+      "module": "finance",
+      "name": "Do the systems agree",
+      "rank": 85,
+      "icon": "check",
+      "requires": "fit"
+    },
     "books-home": {
       "module": "books",
       "name": "Your bookkeeper",
       "rank": 20,
       "icon": "chat",
       "requires": "books"
+    },
+    "stay-home": {
+      "module": "stays",
+      "name": "Rentals",
+      "rank": 20,
+      "icon": "compass",
+      "requires": "stays"
+    },
+    "stay-calendar": {
+      "tabOf": "stay-home",
+      "module": "stays",
+      "name": "Calendar",
+      "rank": 20,
+      "icon": "clock",
+      "requires": "stays"
+    },
+    "stay-bookings": {
+      "tabOf": "stay-home",
+      "module": "stays",
+      "name": "Bookings",
+      "rank": 20,
+      "icon": "list",
+      "requires": "stays"
+    },
+    "stay-books": {
+      "tabOf": "stay-home",
+      "module": "stays",
+      "name": "Books tie-out",
+      "rank": 20,
+      "icon": "check",
+      "requires": "stays"
     },
     "ops-home": {
       "module": "ops",
@@ -255,7 +294,11 @@
     },
     "books": {
       "name": "Bookkeeping",
-      "order": 2.5
+      "order": 6.8
+    },
+    "stays": {
+      "name": "Rentals",
+      "order": 2.7
     },
     "ops": {
       "name": "Operations",

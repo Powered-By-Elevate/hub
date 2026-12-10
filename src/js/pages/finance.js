@@ -44,7 +44,7 @@ export function dash(ctx) {
   const line = `${esc(basisWords(q))}, ${esc(scopeWords(q, s)).replace(/\.$/, '')}. ${bRev
     ? `${vsPlan >= 0 ? '<b class="cm-up">Ahead of plan</b>' : '<b class="cm-down">Behind plan</b>'} by ${F.money(Math.abs(vsPlan))}.`
     : 'No plan is loaded for these months.'}`;
-  const stamp = `Books as of ${month}<br>${q.view.month > q.closed ? 'Not yet signed off' : 'Signed off'}`;
+  const stamp = `Books as of ${month}<br>${q.reconClose ? (q.view.month > q.closed ? (q.openWord(q.view.month) === 'in progress' ? 'Month in progress' : 'Not reconciled yet') : 'Reconciled') : q.calendarClose ? (q.view.month > q.closed ? 'Month in progress' : 'Month complete') : q.view.month > q.closed ? 'Not yet signed off' : 'Signed off'}`;
 
   const ledger = (s.connectedIn('finance')[0] || {}).name || '';
   const figs = M.figures([
@@ -99,9 +99,10 @@ export function dash(ctx) {
       labels: last12.map(mN), fmt: v => F.money(v), height: 210, legend: false }),
     aside: M.facts([
       { k: 'Cash in the bank', v: F.money(cash), sub: `${F.num(cd.value, 0)} days of running cost`, hl: true },
-      { k: 'Owed to us', v: F.money(ar), sub: `paid in ${F.num(dso(q), 0)} days on average` },
-      { k: 'We owe', v: F.money(ap), sub: `paid in ${F.num(dpo(q), 0)} days on average` },
-      { k: net >= 0 ? 'Coming in, net' : 'Going out, net', v: F.money(Math.abs(net)) },
+      ...(Math.abs(ar) > 0.5 || Math.abs(ap) > 0.5 ? [
+        { k: 'Owed to us', v: F.money(ar), sub: `paid in ${F.num(dso(q), 0)} days on average` },
+        { k: 'We owe', v: F.money(ap), sub: `paid in ${F.num(dpo(q), 0)} days on average` },
+        { k: net >= 0 ? 'Coming in, net' : 'Going out, net', v: F.money(Math.abs(net)) }] : []),
     ]),
   });
 
@@ -445,8 +446,9 @@ export function cash(ctx) {
     aside: M.facts([
       { k: 'Cash today', v: F.money(cashNow), hl: true, sub: `${F.num(cd.value, 0)} days of running cost` },
       { k: 'Low point', v: F.money(low), sub: esc(F.monthName(lowM, true)) },
-      { k: 'Customers take', v: `${F.num(dso(q), 0)} days`, sub: `to pay ${F.money(q.bal('ar'))}` },
-      { k: 'We take', v: `${F.num(dpo(q), 0)} days`, sub: `to pay ${F.money(q.bal('ap'))}` },
+      /* a business paid at the door and paying as it goes has nothing owed either way: the rows say nothing */
+      ...(Math.abs(q.bal('ar')) > 0.5 ? [{ k: 'Customers take', v: `${F.num(dso(q), 0)} days`, sub: `to pay ${F.money(q.bal('ar'))}` }] : []),
+      ...(Math.abs(q.bal('ap')) > 0.5 ? [{ k: 'We take', v: `${F.num(dpo(q), 0)} days`, sub: `to pay ${F.money(q.bal('ap'))}` }] : []),
     ]),
   });
   const moved = M.section({
@@ -472,7 +474,9 @@ export function cash(ctx) {
   });
   return M.page(M.head({ eyebrow: 'Finance', title: 'Cash & working capital',
     line: `<b>${F.money(cashNow)}</b> on hand, <b>${F.num(cd.value, 0)} days</b> of running cost.`,
-    stamp: `As of ${esc(F.monthName(q.view.month, true))}` }) + runway + moved + wcSec);
+    stamp: `As of ${esc(F.monthName(q.view.month, true))}` }) + runway
+    /* a ledger that sends balances and no cash-flow split has nothing to draw here: three zeros are not a finding */
+    + (flows.some(r => Math.abs(r.operating || 0) + Math.abs(r.investing || 0) + Math.abs(r.financing || 0) > 0.5) ? moved : '') + wcSec);
 }
 
 /* ------------------------------------------------------------ balance sheet */
@@ -504,7 +508,9 @@ export function balance(ctx) {
       left: { name: 'Assets', parts: [{ name: 'Current assets', value: group('asset', 'current') }, { name: 'Long-term assets', value: group('asset', 'long') }] },
       right: { name: 'Liabilities & equity', parts: [{ name: 'Current liabilities', value: group('liab', 'current') },
         { name: 'Long-term liabilities', value: group('liab', 'long') }, { name: 'Equity', value: eq }] },
-      fmt: v => F.money(v), height: 320 }),
+      fmt: v => F.money(v), height: 320,
+      /* a sheet that ties with equity below zero is not "out": it owes more than it owns, and says so */
+      ...(eq < 0 && tie < 1 ? { gap: (d, long) => (long ? 'Liabilities are more than assets by ' : 'owes more than it owns by ') + F.money(-eq) + (long ? '.' : '') } : {}) }),
     aside: M.facts([
       { k: 'Assets', v: F.money(assets) },
       { k: 'Liabilities', v: F.money(liab) },
@@ -613,7 +619,13 @@ export function close(ctx) {
    The checks are the ones this page can run on the figures it holds. */
 function tenantClose(q) {
   const by = q.data.meta.closedByEntity || null;
-  const rows = by
+  /* closed means reconciled (tenant/sources.py reconciled_through): one row per bank and card account */
+  const rec = q.reconClose, meta = q.data.meta;
+  const rows = rec
+    ? (meta.reconciled || []).map(a => ({ cells: [esc(a.account), esc(F.monthName(a.through, true)),
+        a.through >= (meta.lastFull || q.closed) ? U.statusTag('Reconciled', 'good') : U.statusTag('Reconcile next', 'warn')] }))
+      .concat((meta.neverReconciled || []).map(a => ({ cells: [esc(a), 'Never', U.statusTag('Not reconciled', 'warn')] })))
+    : by
     ? q.entities.map(e => ({ cells: [esc(e.name), by[e.id] ? esc(F.monthName(by[e.id], true)) : 'No close record',
       by[e.id] ? U.statusTag('Closed', 'good') : U.statusTag('Not closed', 'warn')] }))
     : [{ cells: [q.entities.length > 1 ? 'Every company' : esc(q.entities[0].name),
@@ -625,18 +637,20 @@ function tenantClose(q) {
   const later = q.months.filter(m => m > q.closed).length;
   const checks = [
     { name: 'Assets equal liabilities plus equity', ok: gap <= 1, note: gap <= 1 ? 'Every month in the ledger' : `Out by ${F.money(gap)} at worst` },
-    { name: 'A tentative month is labelled on every page', ok: true, note: 'Header, month picker and freshness strip' },
+    { name: rec ? 'A month that is not reconciled is labelled on every page' : 'A tentative month is labelled on every page', ok: true, note: 'Header, month picker and freshness strip' },
   ];
   return U.pageHead({
     eyebrow: 'Finance',
     title: 'Close & controls',
-    answer: `Signed off through <b>${esc(F.monthName(q.closed, true))}</b>${by ? ' for the group, the earliest of its companies' : ''}.
+    answer: rec ? (q.closed ? `Reconciled through <b>${esc(F.monthName(q.closed, true))}</b>, the earliest of the accounts below.
+      ${later ? (later === 1 && q.openWord(q.months[q.months.length - 1]) === 'in progress' ? 'The month in progress comes next.' : `${later === 1 ? '1 later month is' : `${later} later months are`} not reconciled yet.`) : ''}` : 'No account is reconciled yet.')
+      : `Signed off through <b>${esc(F.monthName(q.closed, true))}</b>${by ? ' for the group, the earliest of its companies' : ''}.
       ${later ? `${later === 1 ? '1 later month is' : `${later} later months are`} tentative.` : ''}`,
   }) + `<div class="grid">` +
     U.panel({
-      col: 7, title: by ? 'By company' : 'The close', pad: false,
-      note: 'As your close record states it.',
-      body: U.table({ cols: [{ name: 'Company' }, { name: 'Signed off through', n: true }, { name: 'State' }], rows }),
+      col: 7, title: rec ? 'By account' : by ? 'By company' : 'The close', pad: false,
+      note: rec ? 'As the ledger has each bank and card account reconciled.' : 'As your close record states it.',
+      body: U.table({ cols: [{ name: rec ? 'Account' : 'Company' }, { name: rec ? 'Reconciled through' : 'Signed off through', n: true }, { name: 'State' }], rows }),
     }) +
     U.panel({
       col: 5, title: 'Checks',
@@ -682,13 +696,13 @@ function dpo(q) {
 
 function current(q) {
   const ca = ['cash', 'ar', 'inv', 'oca'].reduce((a, l) => a + q.bal(l), 0);
-  const cl = ['ap', 'accr', 'cd'].reduce((a, l) => a + q.bal(l), 0);
+  const cl = ['ap', 'accr', 'ocl', 'cd'].reduce((a, l) => a + q.bal(l), 0);   /* ocl too: a company whose only short-term debt is "other current" read a ratio of 0.00 */
   return cl ? ca / cl : 0;
 }
 
 function quick(q) {
   const ca = ['cash', 'ar'].reduce((a, l) => a + q.bal(l), 0);
-  const cl = ['ap', 'accr', 'cd'].reduce((a, l) => a + q.bal(l), 0);
+  const cl = ['ap', 'accr', 'ocl', 'cd'].reduce((a, l) => a + q.bal(l), 0);   /* ocl too: a company whose only short-term debt is "other current" read a ratio of 0.00 */
   return cl ? ca / cl : 0;
 }
 

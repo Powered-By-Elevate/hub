@@ -1,0 +1,286 @@
+/* The phone view: the same company, read on a phone as an app and not as a squeezed desktop.
+
+   Matt, 2026-12-10: "we kinda need to do a full redesign of the mobile view ... super mobile vibes and
+   just have it be pretty high level and condensed, design forward, mobile app vibes, and not be nearly
+   as intense as the desktop version". One layout for every client: a bottom tab bar, one scroll of
+   cards per tab, a sheet that slides up for the detail. What differs per client is what their data
+   carries (a host gets a Rentals tab, a client with a bookkeeping desk gets To do) and their brand.
+   Statements, tie-outs and reconciliation detail stay on the desktop, and the page says so.
+
+   It is drawn only under 640px, and only where the client's file turns it on (tenant.phone) or the
+   address carries ?phone=1, which is how a build is looked at before a client sees it. */
+import * as F from './fmt.js';
+import { esc, icon, brandMark } from './icons.js';
+import { measure, span, photo } from './pages/stays.js';
+
+const DAY = 86400000;
+const D = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const iso = t => new Date(t).toISOString().slice(0, 10);
+const shortDay = s => new Date(D(s)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const state = { tab: 'home' };
+
+try {
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('phone')) sessionStorage.setItem('hub.phone', qs.get('phone') === '0' ? '0' : '1');
+} catch (err) { /* a blocked store: the client's own setting still decides */ }
+
+export function on(s) {
+  if (!window.matchMedia('(max-width: 640px)').matches) return false;
+  let pref = null;
+  try { pref = sessionStorage.getItem('hub.phone'); } catch (err) { /* blocked store */ }
+  if (pref === '0') return false;
+  if (pref === '1') return true;
+  return !!(s && s.tenant && s.tenant.phone);
+}
+
+/* its stylesheet rides with the module, so no page shell has to name it */
+function style() {
+  if (document.getElementById('phone-css')) return;
+  const l = document.createElement('link');
+  l.id = 'phone-css'; l.rel = 'stylesheet';
+  l.href = new URL('../phone.css', import.meta.url).href + (new URL(import.meta.url).search || '');
+  document.head.appendChild(l);
+}
+
+/* turning the phone, or dragging a window across 640px, redraws in the layout that now fits */
+export function watch(render) {
+  const mm = window.matchMedia('(max-width: 640px)');
+  const go = () => { closeSheet(); render(); };
+  if (mm.addEventListener) mm.addEventListener('change', go); else if (mm.addListener) mm.addListener(go);
+}
+
+export function off() {
+  const t = document.getElementById('ptabs'); if (t) t.remove();
+  closeSheet();
+}
+
+/* ------------------------------------------------------------------ pieces */
+
+const pctWord = v => Number.isFinite(v) ? Math.round(v * 100) + '%' : '—';
+const chip = d => !Number.isFinite(d) ? '' : `<span class="ph-chip ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(0)}%</span>`;
+const tile = (label, value, sub = '') => `<div class="ph-tile"><span class="ph-l">${esc(label)}</span><b>${value}</b>${sub ? `<span class="ph-s">${sub}</span>` : ''}</div>`;
+
+function periodWord(q) {
+  const m = q.view.month;
+  return q.view.basis === 'month' ? F.monthName(m, true) : `${m.slice(0, 4)} so far`;
+}
+
+function seg(q) {
+  const b = q.view.basis === 'month' ? 'month' : 'ytd';
+  return `<div class="ph-seg" role="tablist">
+    <button class="${b === 'month' ? 'on' : ''}" data-act="basis" data-arg="month">This month</button>
+    <button class="${b === 'ytd' ? 'on' : ''}" data-act="basis" data-arg="ytd">This year</button></div>`;
+}
+
+function top(ctx, title) {
+  const s = ctx.s, brand = s.data.brand;
+  const who = s.data.session && s.data.session.named ? String(s.data.session.name).split(' ')[0] : '';
+  const h = new Date().getHours();
+  const hello = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (who ? ', ' + who : '');
+  return `<header class="ph-top"><span class="ph-mark">${brand.logo ? `<img src="${esc(brand.logo)}" alt="">` : brandMark(brand, 36)}</span>
+    <div><small>${title ? esc(brand.name || '') : esc(hello)}</small><b>${esc(title || brand.name || '')}</b></div>
+    <button class="ph-me" data-act="psheet" data-arg="me" aria-label="Your account">${icon('people', 20)}</button></header>`;
+}
+
+function bars(q) {
+  const months = q.months.slice(Math.max(0, q.months.indexOf(q.view.month) - 11), q.months.indexOf(q.view.month) + 1);
+  const vals = months.map(m => Math.max(0, q.sum('rev', [m])));
+  const max = Math.max(1, ...vals);
+  return `<div class="ph-bars">${months.map((m, i) => `<div class="ph-bar${m === q.view.month ? ' now' : ''}">
+    <i style="height:${Math.max(2, vals[i] / max * 100).toFixed(1)}%"></i><span>${F.monthName(m).slice(0, 1)}</span></div>`).join('')}</div>`;
+}
+
+function stays(ctx) {
+  const st = ctx.q.data.stays;
+  return st && Array.isArray(st.properties) && st.properties.length ? st : null;
+}
+
+function openQuestions(app) {
+  const b = app.books;
+  return b && Array.isArray(b.questions) ? b.questions.filter(x => !x.answer).length : 0;
+}
+
+/* -------------------------------------------------------------------- home */
+
+function home(ctx, app) {
+  const q = ctx.q, w = q.window();
+  const rev = q.sum('rev', w), ni = q.sum('ni', w), cost = rev - ni;
+  const ago = q.sum('rev', q.yearAgoWindow());
+  const kept = rev > 0 ? ni / rev : NaN;
+  const closed = q.data.meta.closedThrough || '';
+  const open = q.view.month > closed;
+  const line = !(rev > 0) ? 'No income has been recorded for this period yet.'
+    : ni >= 0 ? `You kept ${F.money(ni)} of the ${F.money(rev)} that came in, about ${Math.round(kept * 100)} cents of every dollar.`
+      : `You spent ${F.money(-ni)} more than the ${F.money(rev)} that came in.`;
+  const st = stays(ctx);
+  let fourth = tile('Kept per dollar', Number.isFinite(kept) ? Math.round(kept * 100) + '¢' : '—');
+  let soon = '';
+  if (st) {
+    const sp = span(ctx, st), m = measure(st, st.properties, sp.from, sp.to);
+    fourth = tile('Occupancy', pctWord(m.occ), `${F.num(m.nights)} nights`);
+    const today = st.asOf;
+    const next = st.bookings.filter(b => b.status !== 'cancelled' && b.in >= today).sort((a, b) => a.in < b.in ? -1 : 1).slice(0, 3);
+    const name = id => (st.properties.find(p => p.id === id) || {}).name || '';
+    if (next.length) soon = `<section class="ph-card"><h3>Coming up</h3><ul class="ph-list">${next.map(b => `<li>
+      <span class="ph-date"><b>${esc(shortDay(b.in).split(' ')[1])}</b>${esc(shortDay(b.in).split(' ')[0])}</span>
+      <div><b>${esc(b.guest || 'Guest')}</b><span>${esc(name(b.p))} · ${Math.max(1, Math.round((D(b.out) - D(b.in)) / DAY))} nights</span></div></li>`).join('')}</ul></section>`;
+  }
+  const todo = openQuestions(app);
+  return `${top(ctx)}${seg(q)}
+    <section class="ph-hero"><span class="ph-eyebrow">Profit · ${esc(periodWord(q))}</span>
+      <strong>${F.money(ni)}</strong><p>${line}</p>
+      ${Number.isFinite(kept) ? `<div class="ph-meter"><i style="width:${Math.max(0, Math.min(100, kept * 100)).toFixed(0)}%"></i></div>` : ''}
+      ${open ? '<span class="ph-tag">This month is still being reconciled</span>' : ''}</section>
+    <div class="ph-grid">
+      ${tile('Income', F.money(rev), q.view.basis !== 'month' && ago > 0 ? chip((rev - ago) / ago * 100) + ' vs last year' : '')}
+      ${tile('Costs', F.money(cost))}
+      ${tile('Cash in the bank', F.money(q.bal('cash')))}
+      ${fourth}
+    </div>
+    <section class="ph-card"><h3>Income by month</h3>${bars(q)}</section>
+    ${todo ? `<button class="ph-card ph-nudge" data-act="ptab" data-arg="todo"><span class="ph-dot warn"></span>
+      <div><b>${todo} ${todo === 1 ? 'question needs' : 'questions need'} your answer</b><span>It takes a minute and keeps the books moving</span></div>${icon('chevron', 18)}</button>` : ''}
+    ${closed ? `<section class="ph-card ph-status"><span class="ph-dot good"></span><div><b>Books reconciled through ${esc(F.monthName(closed, true))}</b>
+      <span>Every account checked against its statement</span></div></section>` : ''}
+    ${soon}`;
+}
+
+/* ----------------------------------------------------------------- rentals */
+
+function profitOf(st, id, w) {
+  const row = st.profit && Array.isArray(st.profit.rows) ? st.profit.rows.find(r => r.p === id) : null;
+  if (!row) return null;
+  const t = { income: 0, costs: 0, net: 0 };
+  for (const m of w) { const x = row.months[m]; if (x) { t.income += x.income || 0; t.costs += x.costs || 0; t.net += x.net || 0; } }
+  return t;
+}
+
+function nextGuest(st, id) {
+  return st.bookings.filter(b => b.status !== 'cancelled' && b.p === id && b.out > st.asOf).sort((a, b) => a.in < b.in ? -1 : 1);
+}
+
+function rentals(ctx) {
+  const st = stays(ctx), q = ctx.q, w = q.window(), sp = span(ctx, st);
+  const all = measure(st, st.properties, sp.from, sp.to);
+  const base = document.body.dataset.base || '';
+  const cards = st.properties.map(p => {
+    const m = measure(st, [p], sp.from, sp.to), pr = profitOf(st, p.id, w), ph = photo(p), ng = nextGuest(st, p.id)[0];
+    const here = ng && ng.in <= st.asOf;
+    return `<button class="ph-prop" data-act="psheet" data-arg="prop:${esc(p.id)}">
+      <div class="ph-photo"${ph ? ` style="background-image:url('${esc(ph.startsWith('data:') ? ph : base + ph)}')"` : ''}>
+        <span class="ph-occ">${pctWord(m.occ)} booked</span><h3>${esc(p.name)}</h3></div>
+      <div class="ph-nums"><div><b>${F.num(m.nights)}</b><span>Nights</span></div>
+        <div><b>${F.money(pr ? pr.income : m.gross)}</b><span>Income</span></div>
+        <div><b class="${pr && pr.net < 0 ? 'neg' : ''}">${pr ? F.money(pr.net) : '—'}</b><span>Profit</span></div></div>
+      <div class="ph-next">${ng ? `<span class="ph-dot ${here ? 'good' : ''}"></span>${here ? `${esc(ng.guest || 'A guest')} is here until ${esc(shortDay(ng.out))}` : `Next: ${esc(ng.guest || 'a guest')}, ${esc(shortDay(ng.in))}`}` : 'Nothing booked ahead'}</div>
+    </button>`;
+  }).join('');
+  return `${top(ctx, 'Rentals')}${seg(q)}
+    <div class="ph-grid three">${tile('Booked', pctWord(all.occ))}${tile('Nights', F.num(all.nights))}${tile('Per night', Number.isFinite(all.adr) ? F.exact(all.adr, 0) : '—')}</div>
+    ${cards}`;
+}
+
+function propSheet(ctx, id) {
+  const st = stays(ctx); if (!st) return '';
+  const p = st.properties.find(x => x.id === id); if (!p) return '';
+  const q = ctx.q, w = q.window(), sp = span(ctx, st), m = measure(st, [p], sp.from, sp.to), pr = profitOf(st, id, w);
+  const ahead = nextGuest(st, id).slice(0, 5);
+  const row = (a, b, cls = '') => `<div class="ph-line ${cls}"><span>${a}</span><b>${b}</b></div>`;
+  return `<h2>${esc(p.name)}</h2><p class="ph-sub">${esc(p.detail || '')} · ${esc(periodWord(q))}</p>
+    <div class="ph-grid three">${tile('Booked', pctWord(m.occ))}${tile('Nights', F.num(m.nights))}${tile('Per night', Number.isFinite(m.adr) ? F.exact(m.adr, 0) : '—')}</div>
+    ${pr ? `<div class="ph-lines">${row('Income', F.money(pr.income))}${row('Costs', F.money(pr.costs))}${row('Profit', F.money(pr.net), 'total')}</div>` : ''}
+    <h3>Booked ahead</h3>
+    ${ahead.length ? `<ul class="ph-list">${ahead.map(b => `<li><span class="ph-date"><b>${esc(shortDay(b.in).split(' ')[1])}</b>${esc(shortDay(b.in).split(' ')[0])}</span>
+      <div><b>${esc(b.guest || 'Guest')}</b><span>${Math.max(1, Math.round((D(b.out) - D(b.in)) / DAY))} nights · ${esc(b.ch || '')}</span></div></li>`).join('')}</ul>` : '<p class="ph-sub">Nothing booked ahead.</p>'}`;
+}
+
+/* ------------------------------------------------------------------- money */
+
+const LINES = [['cor', 'Direct costs'], ['labor', 'Payroll'], ['facility', 'Facilities'], ['equip', 'Equipment'], ['sales', 'Marketing'],
+  ['admin', 'Office & admin'], ['int', 'Interest'], ['dep', 'Depreciation'], ['other', 'Other']];
+
+function money(ctx) {
+  const q = ctx.q, w = q.window(), own = ctx.s.industry.lines || {};
+  const rev = q.sum('rev', w), ni = q.sum('ni', w);
+  const rows = LINES.map(([id, name]) => ({ name: own[id] || name, v: q.sum(id, w) })).filter(r => Math.abs(r.v) >= 1).sort((a, b) => b.v - a.v);
+  const max = Math.max(1, ...rows.map(r => r.v));
+  const rec = Array.isArray(q.data.meta.reconciled) ? q.data.meta.reconciled : [];
+  const fit = q.data.fit && Array.isArray(q.data.fit.checks) ? q.data.fit.checks[0] : null;
+  let agree = '';
+  if (fit && Array.isArray(fit.months)) {
+    const ms = fit.months.filter(x => w.includes(x.m)), a = ms.reduce((t, x) => t + x.a, 0), b = ms.reduce((t, x) => t + x.b, 0);
+    if (a > 0 && b > 0) {
+      const gap = Math.abs(a - b) / Math.max(a, b) * 100;
+      agree = `<section class="ph-card ph-status"><span class="ph-dot ${gap <= 5 ? 'good' : 'warn'}"></span><div><b>${esc(fit.a.source)} and ${esc(fit.b.source)} are ${gap.toFixed(1)}% apart</b>
+        <span>${esc(fit.a.label)} ${F.money(a)}, ${esc(fit.b.label.toLowerCase())} ${F.money(b)}</span></div></section>`;
+    }
+  }
+  return `${top(ctx, 'Money')}${seg(q)}
+    <section class="ph-card"><h3>Where it went · ${esc(periodWord(q))}</h3>
+      <div class="ph-line big"><span>Income</span><b>${F.money(rev)}</b></div>
+      ${rows.map(r => `<div class="ph-spend"><div class="ph-line"><span>${esc(r.name)}</span><b>${F.money(r.v)}</b></div><div class="ph-track"><i style="width:${Math.max(2, r.v / max * 100).toFixed(1)}%"></i></div></div>`).join('')}
+      <div class="ph-line total"><span>Profit</span><b class="${ni < 0 ? 'neg' : ''}">${F.money(ni)}</b></div></section>
+    <section class="ph-card"><h3>Cash</h3><div class="ph-line big"><span>In the bank today</span><b>${F.money(q.bal('cash'))}</b></div>
+      ${rec.map(r => `<div class="ph-line"><span>${esc(r.account)}</span><b>${F.exact(r.balance, 0)}</b></div>`).join('')}</section>
+    ${agree}
+    <p class="ph-foot">The full statements, the month by month detail and the account by account checks are on the desktop version.</p>
+    <button class="ph-btn" data-act="pfull">Open the full version here</button>`;
+}
+
+/* ------------------------------------------------------------------- shell */
+
+function tabsFor(ctx, app, pages) {
+  const t = [['home', 'Home', 'compass']];
+  if (stays(ctx)) t.push(['stays', (ctx.s.pages().find(p => p.id === 'stay-home') || {}).name || 'Rentals', 'store']);
+  t.push(['money', 'Money', 'wallet']);
+  if (pages['books-home'] && ctx.s.pages().find(p => p.id === 'books-home')) t.push(['todo', 'To do', 'check']);
+  return t;
+}
+
+export function draw(ctx, app, pages) {
+  style();
+  const tabs = tabsFor(ctx, app, pages);
+  if (!tabs.find(t => t[0] === state.tab)) state.tab = 'home';
+  let body;
+  if (state.tab === 'stays') body = rentals(ctx);
+  else if (state.tab === 'money') body = money(ctx);
+  else if (state.tab === 'todo') body = `${top(ctx, 'To do')}<div class="ph-desk">${pages['books-home'](ctx)}</div>`;
+  else body = home(ctx, app);
+
+  let bar = document.getElementById('ptabs');
+  if (!bar) { bar = document.createElement('nav'); bar.id = 'ptabs'; bar.setAttribute('aria-label', 'Sections'); document.body.appendChild(bar); }
+  const todo = openQuestions(app);
+  bar.innerHTML = tabs.map(([id, name, ic]) => `<button class="${id === state.tab ? 'on' : ''}" data-act="ptab" data-arg="${id}">
+    <span class="ph-ic">${icon(ic, 22)}${id === 'todo' && todo ? `<em>${todo}</em>` : ''}</span>${esc(name)}</button>`).join('');
+  state.ctx = ctx;
+  return `<div class="ph" data-ptab="${state.tab}">${body}</div>`;
+}
+
+function meSheet(ctx) {
+  const s = ctx.s, me = s.data.session || {}, out = s.tenant && s.tenant.signout;
+  const named = me.name && me.name !== me.email;
+  return `<h2>${esc(named ? me.name : 'Your account')}</h2><p class="ph-sub">${esc(me.email || s.data.brand.name || '')}</p>
+    <div class="ph-acts"><button class="ph-btn" data-act="pfull">Open the full version</button>
+    ${typeof out === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(out) ? `<a class="ph-btn" href="${esc(out)}">Sign out</a>` : '<button class="ph-btn" data-act="sign-out">Sign out</button>'}</div>
+    <p class="ph-foot">The full version has every statement and setting. It is easier to read on a computer.</p>`;
+}
+
+function closeSheet() { const w = document.getElementById('psheet'); if (w) w.remove(); }
+
+/* true when the page should be drawn again */
+export function act(what, arg) {
+  if (what === 'ptab') { closeSheet(); state.tab = arg; return true; }
+  if (what === 'psheet-close') { closeSheet(); return false; }
+  if (what === 'pfull') { closeSheet(); try { sessionStorage.setItem('hub.phone', '0'); } catch (err) { /* blocked store */ } off(); return true; }
+  if (what === 'psheet') {
+    closeSheet();
+    const [kind, id] = String(arg).split(':');
+    const html = !state.ctx ? '' : kind === 'prop' ? propSheet(state.ctx, id) : kind === 'me' ? meSheet(state.ctx) : '';
+    if (!html) return false;
+    const w = document.createElement('div');
+    w.id = 'psheet';
+    w.innerHTML = `<div class="ph-back" data-act="psheet-close"></div><div class="ph-sheet" role="dialog" aria-modal="true"><button class="ph-grab" data-act="psheet-close" aria-label="Close"></button>${html}</div>`;
+    document.body.appendChild(w);
+  }
+  return false;
+}

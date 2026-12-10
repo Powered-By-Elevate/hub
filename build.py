@@ -87,6 +87,7 @@ def build(no_data: bool = False, dist: Path = DIST,
     shutil.copy2(HERE / "src" / "world.css", DIST / "world.css")
     shutil.copy2(HERE / "src" / "calm.css", DIST / "calm.css")
     shutil.copy2(HERE / "src" / "bright.css", DIST / "bright.css")
+    shutil.copy2(HERE / "src" / "phone.css", DIST / "phone.css")
     shutil.copytree(HERE / "src" / "js", DIST / "js")
     shutil.copytree(HERE / "src" / "img", DIST / "img")
 

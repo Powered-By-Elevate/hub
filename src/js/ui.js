@@ -212,7 +212,11 @@ export function fresh(q, s) {
   const tentative = month > q.closed;
   return `<div class="fresh ${tentative ? 'stale' : ''}">
     <i class="dot"></i>
-    <span>${!q.closed ? '<b>No month is signed off yet.</b> Every figure here is tentative.' : tentative
+    <span>${q.reconClose ? (!q.closed ? '<b>No account is reconciled yet.</b>' : tentative
+      ? `<b>${F.monthName(month, true)} ${q.openWord(month) === 'in progress' ? 'is still in progress' : 'is not reconciled yet'}.</b> The books are reconciled through ${F.monthName(q.closed, true)}${q.holding.length && q.holding.length < 3 ? `, and ${q.holding.map(esc).join(' and ')} ${q.holding.length === 1 ? 'is the account' : 'are the accounts'} to reconcile next` : ''}.`
+      : `Reconciled through ${F.monthName(q.closed, true)}.`)
+      : q.calendarClose ? (tentative ? `<b>${F.monthName(month, true)} is still in progress.</b> Its figures move until the month ends.` : `Books through ${F.monthName(q.closed, true)}.`)
+      : !q.closed ? '<b>No month is signed off yet.</b> Every figure here is tentative.' : tentative
       ? `<b>${F.monthName(month, true)} is tentative.</b> ${F.monthName(q.closed, true)} is the last month signed off by both finance and the chief executive.`
       : `Signed off through ${F.monthName(q.closed, true)}.`}</span>
     <span class="muted">· ${s.connectedIn('finance').length

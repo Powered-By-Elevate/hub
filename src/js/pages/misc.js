@@ -2,6 +2,8 @@
    lands on, so it carries the industry switch, the figures that matter today,
    and a door to each place. */
 
+import { glance as stayGlance } from './stays.js';
+import { monthly as booksMonthly } from './books.js';
 import * as F from '../fmt.js';
 import * as C from '../chart.js';
 import * as U from '../ui.js';
@@ -70,7 +72,9 @@ export function start(ctx) {
   const ind = s.industry, role = s.role;
   const kpis = (ctx.strip || ind.kpis).slice(0, 4);
   const month = esc(F.monthName(q.view.month, true));
-  const status = !q.closed ? 'No month is signed off yet'
+  const status = q.reconClose ? (q.closed ? `Reconciled through ${esc(F.monthName(q.closed, true))}` : 'Not reconciled yet')
+    : q.calendarClose ? (q.view.month > q.closed ? 'Month in progress' : `Books through ${esc(F.monthName(q.closed, true))}`)
+    : !q.closed ? 'No month is signed off yet'
     : q.view.month > q.closed ? `Signed off through ${esc(F.monthName(q.closed, true))}` : 'Signed off';
 
   const head = M.head({
@@ -87,7 +91,7 @@ export function start(ctx) {
      website does, with the figures as cards over its foot. */
   const bright = s.data.brand.look === 'bright';
   const hero = bright && s.data.brand.hero;
-  const KICO = { revenue: 'wallet', grossMargin: 'scale', cashDays: 'clock', capex: 'wallet', jobs: 'people',
+  const KICO = { revenue: 'wallet', grossMargin: 'scale', cashDays: 'clock', netIncome: 'wallet', capex: 'wallet', jobs: 'people',
     activeProjects: 'target', roomNights: 'compass', hotelOcc: 'gauge', perStudent: 'scale', enrolled: 'school',
     fillRate: 'gauge', staffRatio: 'people' };
   const figs = `<div class="cm-strip${hero ? ' bx-over' : ''}">` + U.strip(kpis.map((id, slot) => {
@@ -108,7 +112,7 @@ export function start(ctx) {
   })) + `</div>`;
 
   const found = (ind.focus === 'tourism' && q.data.tourism ? tourismFlags(q) : flags(q, q.unitRows(), ind))
-    .concat(cardFlags(ctx))
+    .concat(cardFlags(ctx)).concat(workFlags(ctx))
     .sort((x, y) => (y.value || 0) - (x.value || 0));
   const row = f => `<div class="cm-task" ${f.go ? `data-act="go" data-arg="${esc(f.go)}"` : `data-click="unit:${esc(f.id)}"`} tabindex="0">
       ${U.statusTag(f.tag, f.kind)}
@@ -120,7 +124,8 @@ export function start(ctx) {
       ? (found.some(f => f.card) ? `${F.countWord(found.length, true)} ${found.length === 1 ? 'thing' : 'things'}, the most at stake first.`
         : ind.focus === 'tourism' ? `${F.countWord(found.length, true)} things across tourism, the most at stake first.`
         : `${F.countWord(found.length, true)} of your ${esc(ind.unit.many)}, the most at stake first.`)
-      : `Nothing on your ${esc(ind.unit.many)} needs attention this month.`,
+      /* a client with no operations pages has no contracts, stores or clients to speak of */
+      : s.pages().some(p => p.module === 'ops') ? `Nothing on your ${esc(ind.unit.many)} needs attention this month.` : 'Nothing needs your attention this month.',
     right: found.length && s.pages().some(p => p.id === 'ops-watch') ? U.btn('See them all', { act: 'go', arg: 'ops-watch', sm: true, ico: 'arrow' }) : '',
     body: found.length ? `<div class="cm-tasks">${found.slice(0, 5).map(row).join('')}</div>` : '',
     fold: found.length > 5 ? `<div class="cm-tasks">${found.slice(5).map(row).join('')}</div>` : '',
@@ -149,7 +154,42 @@ export function start(ctx) {
   /* the demo's way back to the other industries (the probe reopens the chooser from here) */
   const other = s.tenant ? '' : `<p class="cm-reads">The same build runs ${F.countWord(ctx.cfg.industries.industries.length)} industries. <button class="cm-link" data-act="chooser">${icon('grid', 13)} See the other industries</button></p>`;
   const top = hero ? `<section class="bx-hero" style="background-image:url('${esc(hero)}')">${head}</section>` : head;
-  return M.page(top + figs + needs + appsRow + goBand + reads + other);
+  /* ⚖️ Matt, 2026-12-09, on a host's Hub: "the start here page feels empty, it needs to basically be the dashboard
+     with her rentals on it and also some financial KPI's and important financial information", "a highlight with
+     everything someone would need in a nice quick glance", the Finance and Rentals tabs being the depth. So where
+     the client is a host, Start here is the glance: the rentals as cards, their figures, who is coming, what
+     needs them, the books in a strip and the year by month. Every piece is the Rentals or Finance page's own. */
+  const g = s.tenant && s.tenant.stays ? stayGlance(ctx) : null;
+  if (g) {
+    const can = id => s.pages().some(p => p.id === id);
+    const waiting = ctx.cfg.connectors.connectors.filter(c => s.waiting && s.waiting(c.id));
+    const todo = [
+      ...waiting.map(c => `<div class="cm-task" data-act="conns" tabindex="0">${U.statusTag('Connect', '')}<span class="t"><b>${esc(c.name)} is not connected yet</b><span>${c.cat === 'finance' ? 'Your finance figures are samples until it is.' : 'Its pages fill once it is.'}</span></span><span class="o"></span><span class="go">${icon('arrow', 14)}</span></div>`),
+      ...found.slice(0, 3).map(row),
+    ].filter(Boolean);
+    const head2 = M.head({
+      mark: s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 46),
+      eyebrow: s.data.session && s.data.session.named ? `${greeting()}, ${s.data.session.name.split(' ')[0]}` : greeting(),
+      title: s.data.company, line: g.line, stamp: `${g.stamp}<br>Books as of ${month}` });
+    /* Matt, the same day: "so you dont think a kpi strip at the top would be worth it?" It is. Six figures before
+       anything else: three from the rentals, three from the books, each saying which and opening its own tab. */
+    const ledgerWaits = waiting.some(c => c.cat === 'finance');
+    const strip = g.strip(kpis.slice(0, 3).map(id => { const k = q.kpi(id); return { from: ledgerWaits ? 'Books · sample' : 'Books', go: can('fin-dash') ? 'fin-dash' : '',
+      label: esc(k.label), value: U.display(k), sub: k.note ? esc(k.note) : '' }; }));
+    const rentals = M.section({ title: 'Your rentals', src: g.source, note: g.tonight,
+      right: can('stay-home') ? U.btn('Open rentals', { act: 'go', arg: 'stay-home', sm: true, ico: 'arrow' }) : '', body: g.cards });
+    const two = `<div class="st-two">${M.section({ title: 'This week', note: 'Check-ins and check-outs over the next seven days.',
+        right: can('stay-calendar') ? U.btn('Calendar', { act: 'go', arg: 'stay-calendar', sm: true, ico: 'arrow' }) : '', body: g.soon })}
+      ${M.section({ title: 'What needs you', note: todo.length ? '' : 'Nothing needs you right now.', body: todo.length ? `<div class="cm-tasks">${todo.join('')}</div>` : '' })}</div>`;
+    const books = M.section({ title: 'The books', src: ledgerWaits ? '' : (connected.find(c => c.cat === 'finance') || {}).name || '',
+      note: ledgerWaits ? 'Sample figures until your accounting is connected.' : `Year to date through ${month}, from your accounting.`,
+      right: can('fin-dash') ? U.btn('Open finance', { act: 'go', arg: 'fin-dash', sm: true, ico: 'arrow' }) : '', body: figs });
+    const year = M.section({ title: 'Bookings by month', note: 'By the month the nights fall in. Lighter bars are what is already booked ahead.', body: g.months });
+    const bk = booksMonthly(ctx);
+    return M.page(head2 + (bk && bk.due ? bk.strip : '') + strip + rentals + two + fitSection(ctx) + (bk && !bk.due ? bk.card : '') + books + year + reads);
+  }
+  const bkm = booksMonthly(ctx);
+  return M.page(top + (bkm && bkm.due ? bkm.strip : '') + figs + salesSection(ctx) + needs + workSection(ctx) + fitSection(ctx) + (bkm && !bkm.due ? bkm.card : '') + appsRow + goBand + reads + other);
 }
 
 /* Card spend, read off what the card program sent. One place computes it, for the home card and
@@ -236,6 +276,7 @@ function doorWhy(id, ind) {
     'pipeline-home': 'What is coming, and what it is worth weighted',
     'docs-home': 'The paperwork behind the figures',
     'books-home': 'Questions on your transactions, and where your statements go',
+    'stay-home': 'Bookings, occupancy and nightly rate, with who is checking in next',
   }[id] || '';
 }
 
@@ -273,6 +314,123 @@ function cardFlags(ctx) {
   if (f.idle >= 3) out.push({ id: 'idle-cards', card: true, go: 'fin-spend', name: 'Cards nobody is using', tag: 'Cards', kind: '',
     why: `<b>${F.num(f.idle)}</b> of <b>${F.num(f.cards)}</b> issued cards had no charge in twelve months${test}`, value: f.idle });
   return out;
+}
+
+/* The team's tasks from its task system (tenant/sources.py asana, the `work` block). A link leaves the page only
+   to the task system's own address. */
+const taskLink = u => (typeof u === 'string' && /^https:\/\/app\.asana\.com\/[\w\-./?=&%#]*$/.test(u) ? u : '');
+const dayWord = (d, today) => { const n = Math.round((Date.parse(d) - Date.parse(today)) / 86400000);
+  return n < -1 ? `${-n} days late` : n === -1 ? 'due yesterday' : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `due ${new Date(Date.parse(d)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}`; };
+
+function workFlags(ctx) {
+  const w = ctx.q.data.work;
+  if (!w || !(w.tasks || []).length) return [];
+  const late = w.tasks.filter(t => !t.done && t.due && t.due < w.asOf);
+  if (!late.length) return [];
+  const oldest = late.slice().sort((a, b) => a.due.localeCompare(b.due))[0];
+  return [{ id: 'late-tasks', card: true, go: 'home', name: `${F.num(late.length)} ${late.length === 1 ? 'task is' : 'tasks are'} past due`, tag: 'Tasks', kind: late.length > 4 ? 'bad' : 'warn',
+    why: `The oldest is <b>${esc(oldest.name)}</b>, ${esc(dayWord(oldest.due, w.asOf))}${oldest.owner ? `, with ${esc(oldest.owner)}` : ''}`, value: late.length }];
+}
+
+function workSection(ctx) {
+  const w = ctx.q.data.work;
+  if (!w || !(w.projects || []).length) return '';
+  const open = w.tasks.filter(t => !t.done), week = new Date(Date.parse(w.asOf) + 7 * 86400000).toISOString().slice(0, 10);
+  const soon = open.filter(t => t.due && t.due <= week).sort((a, b) => a.due.localeCompare(b.due));
+  const late = soon.filter(t => t.due < w.asOf).length, undated = open.filter(t => !t.due).length, done = w.tasks.length - open.length;
+  const row = t => { const u = taskLink(t.url), lateOne = t.due < w.asOf;
+    return `<${u ? `a href="${esc(u)}" target="_blank" rel="noopener"` : 'div'} class="cm-task${lateOne ? '' : ' cm-task--due'}">
+      ${U.statusTag(lateOne ? 'Late' : 'Due', lateOne ? 'bad' : '')}
+      <span class="t"><b>${esc(t.name)}</b><span>${esc(t.project)} · ${esc(dayWord(t.due, w.asOf))}</span></span>
+      <span class="o">${esc(t.owner || 'Unassigned')}</span><span class="go">${u ? icon('arrow', 14) : ''}</span></${u ? 'a' : 'div'}>`; };
+  const facts = M.facts([
+    { k: 'Open tasks', v: F.num(open.length), hl: true, sub: `across ${F.num(w.projects.length)} ${w.projects.length === 1 ? 'project' : 'projects'}` },
+    { k: 'Past due', v: F.num(late), sub: late ? 'oldest first, on the left' : 'nothing late' },
+    { k: `Finished, last ${F.num(w.doneDays || 30)} days`, v: F.num(done) },
+    ...(undated ? [{ k: 'With no due date', v: F.num(undated) }] : []),
+  ]);
+  return M.section({ title: 'The team\u2019s tasks', src: w.source || '',
+    note: soon.length ? `Due in the next seven days, and anything already late.` : 'Nothing is due in the next seven days.',
+    body: soon.length ? `<div class="cm-tasks">${soon.slice(0, 8).map(row).join('')}</div>` : '',
+    fold: soon.length > 8 ? `<div class="cm-tasks">${soon.slice(8, 60).map(row).join('')}</div>` : '', foldLabel: `${Math.min(soon.length, 60) - 8} more`,
+    aside: facts });
+}
+
+/* What the tills took (tenant/sources.py square, the `sales` block): the last thirty days by day, the week against
+   the one before, what the payment company kept, and what sold most. */
+function salesSection(ctx) {
+  const sl = ctx.q.data.sales;
+  if (!sl || !(sl.days || []).length) return '';
+  const day = n => new Date(Date.parse(sl.asOf) - n * 86400000).toISOString().slice(0, 10);
+  const sum = (from, to, k) => sl.days.filter(r => r.d > from && r.d <= to).reduce((t, r) => t + (r[k] || 0), 0);
+  const wk = sum(day(7), day(0), 'gross'), prev = sum(day(14), day(7), 'gross'), mo = sum(day(30), day(0), 'gross');
+  const n = sum(day(30), day(0), 'count'), fees = sum(day(30), day(0), 'fees'), back = sum(day(30), day(0), 'refunds'), net = sum(day(30), day(0), 'net');
+  const labels = [], vals = [];
+  for (let i = 29; i >= 0; i--) { const d = day(i); labels.push(new Date(Date.parse(d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }));
+    vals.push(sl.days.filter(r => r.d === d).reduce((t, r) => t + r.gross, 0)); }
+  const up = prev ? (wk / prev - 1) * 100 : NaN;
+  const facts = M.facts([
+    { k: 'Last 7 days', v: F.money(wk), hl: true, sub: Number.isFinite(up) ? `${up >= 0 ? 'up' : 'down'} ${Math.abs(up).toFixed(1)}% on the week before` : 'no week before to compare' },
+    { k: 'Last 30 days', v: F.money(mo), sub: `${F.num(n)} ${n === 1 ? 'sale' : 'sales'}${n ? `, ${F.exact(mo / n, 2)} each on average` : ''}` },
+    { k: `Kept by ${esc(sl.source || 'the processor')}`, v: F.money(fees), sub: mo ? `${(fees / mo * 100).toFixed(1)}% of sales` : '' },
+    ...(back ? [{ k: 'Refunded', v: F.money(back) }] : []),
+    { k: 'Reached you', v: F.money(net), sub: 'sales and tips, less fees and refunds' },
+  ]);
+  const top = (sl.items || []).slice(0, 6);
+  return M.section({ title: 'Sales', src: sl.source || '',
+    note: `Taken each day over the last thirty days${(sl.locations || []).length > 1 ? `, across ${F.num(sl.locations.length)} locations` : ''}. Revenue is the books' figure, on Finance.`,
+    body: C.line({ series: [{ name: 'Sales', values: vals }], labels, fmt: v => F.money(v), height: 210, legend: false }),
+    aside: facts,
+    fold: top.length ? U.table({ cols: [{ name: 'Item' }, { name: 'Sold', n: true }, { name: 'Sales', n: true }],
+      rows: top.map(i => ({ cells: [esc(i.name), F.num(i.qty), F.money(i.gross)] })) }) : '', foldLabel: 'What sold most' });
+}
+
+/* How the connected software agrees (tenant/harmony.py, the `fit` block). Start here carries one line per check;
+   the page under Finance carries the months and the rule each check is judged by. */
+const FIT_WORD = { agree: ['Agree', 'good'], apart: ['Apart', 'bad'], info: ['Compared', ''] };
+function fitSection(ctx) {
+  const f = ctx.q.data.fit;
+  if (!f || !(f.checks || []).length) return '';
+  const can = ctx.s.pages().some(p => p.id === 'fin-fit');
+  return M.section({ title: 'Do the systems agree', note: 'Where two of your systems describe the same money, one laid over the other.',
+    right: can ? U.btn('See the months', { act: 'go', arg: 'fin-fit', sm: true, ico: 'arrow' }) : '',
+    body: `<div class="cm-tasks">${f.checks.map(c => `<div class="cm-task${c.verdict === 'apart' ? '' : ' cm-task--due'}${can ? '' : ' is-static'}" ${can ? 'data-act="go" data-arg="fin-fit" tabindex="0"' : ''}>
+      ${U.statusTag(FIT_WORD[c.verdict][0], FIT_WORD[c.verdict][1])}
+      <span class="t"><b>${esc(c.title)}</b><span>${esc(c.line)}</span></span>
+      <span class="o">${esc(c.a.source)} · ${esc(c.b.source)}</span><span class="go">${can ? icon('arrow', 14) : ''}</span></div>`).join('')}</div>` });
+}
+
+export function fitPage(ctx) {
+  const f = ctx.q.data.fit;
+  const head = line => M.head({ eyebrow: 'Finance', title: 'Do the systems agree', line, stamp: f ? `As of ${esc(new Date(Date.parse(f.asOf)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }))}` : '' });
+  if (!f || !((f.checks || []).length || f.names)) return M.page(head('When two connected systems describe the same thing, this page lays one over the other.'));
+  const apart = (f.checks || []).filter(c => c.verdict === 'apart').length;
+  const rules = `<ol class="steps"><li><b>One owner per number.</b> Revenue, profit and cash are the books' figures. A sales system, a pipeline and a task list say what they saw and never restate them.</li>
+    <li><b>The same money in two systems is compared, by month.</b> Only months that have ended, and only where both sides sent something.</li>
+    <li><b>The same thing under two names is matched on the whole name</b>, never on part of it.</li>
+    <li><b>What cannot be shown is not claimed.</b></li></ol>`;
+  const checks = (f.checks || []).map(c => {
+    const rows = [...c.months].reverse(), ta = c.months.reduce((t, r) => t + r.a, 0), tb = c.months.reduce((t, r) => t + r.b, 0);
+    const open = c.go && ctx.s.pages().some(p => p.id === c.go) ? U.btn('Open', { act: 'go', arg: c.go, sm: true, ico: 'arrow' }) : '';
+    const say = `<p class="fit-line">${U.statusTag(FIT_WORD[c.verdict][0], FIT_WORD[c.verdict][1])} <span>${esc(c.line)}</span></p>`;
+    /* a check of one list against another has no months: it names what one side has and the other does not */
+    if (!rows.length) return M.section({ title: esc(c.title), src: `${c.a.source} · ${c.b.source}`, note: esc(c.rule), right: open,
+      body: say + ((c.items || []).length ? `<span class="cm-eyebrow">${esc(c.itemsTitle || 'Not matched')}</span><ul class="fit-items">${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '') });
+    return M.section({ title: esc(c.title), src: `${c.a.source} · ${c.b.source}`, note: esc(c.rule), right: open,
+      body: say + U.table({
+        cols: [{ name: 'Month' }, { name: `${c.a.label} (${c.a.source})`, n: true }, { name: `${c.b.label} (${c.b.source})`, n: true }, { name: c.id === 'won' ? 'Won per dollar earned' : 'Share', n: true }],
+        rows: rows.map(r => ({ cells: [esc(F.monthName(r.m, true)), F.money(r.a), F.money(r.b), r.b ? (c.id === 'won' ? (r.a / r.b).toFixed(2) : F.pct(r.a / r.b * 100, 0)) : '—'] })),
+        foot: `<tr><td><b>All of them</b></td><td class="n"><b>${F.money(ta)}</b></td><td class="n"><b>${F.money(tb)}</b></td><td class="n"><b>${tb ? (c.id === 'won' ? (ta / tb).toFixed(2) : F.pct(ta / tb * 100, 0)) : '—'}</b></td></tr>` }) });
+  }).join('');
+  const nm = f.names;
+  const names = nm ? M.section({ title: 'The same thing in more than one system', note: `Looked for across your ${esc(nm.sources.join(', '))}.`,
+    body: nm.matches.length ? U.table({ cols: [{ name: 'Name' }, { name: 'Found in' }],
+      rows: nm.matches.map(m => ({ cells: [`<b>${esc(m.name)}</b>`, esc(m.in.join(', '))] })) })
+      : '<p class="cm-quiet">Nothing carries the same name in two systems yet. When a deal, a job and a project of tasks are named alike, they are joined here.</p>' }) : '';
+  return M.page(head(!(f.checks || []).length ? 'No two connected systems describe the same money yet.'
+    : apart ? `<b>${F.num(apart)}</b> of <b>${F.num(f.checks.length)}</b> ${f.checks.length === 1 ? 'check is' : 'checks are'} apart.`
+    : `${f.checks.length === 1 ? 'The one check' : `All ${F.num(f.checks.length)} checks`} made between your systems ${f.checks.length === 1 ? 'holds' : 'hold'}.`)
+    + checks + names + M.section({ title: 'The rules these are judged by', body: rules }));
 }
 
 function greeting() {
@@ -433,7 +591,8 @@ export function pipeline(ctx) {
   /* a profile may name where its pipeline lives (a tourism office's group
      leads are in its sales CRM, not the first marketing tool in the list) */
   const ps = s.industry.pipelineSource && s.connector(s.industry.pipelineSource);
-  const crm = (ps && s.isOn(ps.id) ? ps : s.connectedIn('crm')[0] || {}).name || '';
+  /* the pipeline's own word for where it came from wins: a sample says it is one */
+  const crm = p.source || (ps && s.isOn(ps.id) ? ps : s.connectedIn('crm')[0] || {}).name || '';
   const lostRows = (() => {
     const why = {};
     for (const c of closed.filter(c => !c.won)) why[c.why] = (why[c.why] || 0) + c.value;
@@ -449,8 +608,8 @@ export function pipeline(ctx) {
   const figs = M.figures([
     { label: 'Open opportunity', value: F.money(total), sub: `<b>${p.rows.length}</b> ${noun.many}` },
     { label: 'Weighted', value: F.money(weighted), sub: 'by stage' },
-    { label: 'Coverage', value: coverage === null ? 'Covered' : `${coverage.toFixed(1)}×`,
-      sub: coverage === null ? (named ? `plan for new ${noun.many} already met` : 'plan already covered by booked work') : thin ? '<b class="cm-down">thin</b>, under the usual 3×' : 'at or above the usual 3×' },
+    { label: 'Coverage', value: !target ? '—' : coverage === null ? 'Covered' : `${coverage.toFixed(1)}×`,
+      sub: !target ? 'no plan is set for the year' : coverage === null ? (named ? `plan for new ${noun.many} already met` : 'plan already covered by booked work') : thin ? '<b class="cm-down">thin</b>, under the usual 3×' : 'at or above the usual 3×' },
     { label: 'Win rate', value: winRate === null ? 'n/a' : F.pct(winRate, 0), sub: `<b>${won.length}</b> of ${closed.length} closed` },
   ]);
   const funnel = M.section({
@@ -467,10 +626,10 @@ export function pipeline(ctx) {
           : `<i class="${drop > 55 ? 'down' : ''}">${drop > 0 ? '−' : '+'}${Math.abs(drop).toFixed(0)}%</i>`}</span></div>`;
     }).join('')}</div>`,
     aside: M.facts([
-      { k: named ? 'New business plan' : 'Plan for the year', v: F.money(target), sub: named ? 'for the year, not total revenue' : '' },
+      { k: named ? 'New business plan' : 'Plan for the year', v: target ? F.money(target) : 'Not set', sub: named ? 'for the year, not total revenue' : '' },
       { k: named ? 'Won so far' : 'Booked so far', v: F.money(booked), sub: q.data.cohorts ? 'booked as new ARR on Operations' : '' },
-      { k: 'Gap to plan', v: F.money(gap), hl: true },
-      { k: 'Open against the gap', v: coverage === null ? 'Covered' : `${coverage.toFixed(1)}×`, sub: 'a pipeline usually needs 3×' },
+      { k: 'Gap to plan', v: target ? F.money(gap) : '—', hl: true },
+      { k: 'Open against the gap', v: !target ? '—' : coverage === null ? 'Covered' : `${coverage.toFixed(1)}×`, sub: !target ? 'set a plan to measure against' : 'a pipeline usually needs 3×' },
     ]),
   });
   const stuck = M.section({
@@ -503,7 +662,9 @@ export function pipeline(ctx) {
     foldLabel: `Every ${noun.one} (${p.rows.length})`,
   });
   return M.page(M.head({ eyebrow: 'Pipeline', title,
-    line: coverage === null ? (named ? `The plan for new ${noun.many} is already met, so everything open is upside.` : 'The plan is already covered by booked work, so the pipeline is upside.')
+    /* with no plan there is nothing to be covered against: saying "covered" was a claim nobody made */
+    line: !target ? `<b>${F.money(total)}</b> is open across <b>${F.num(p.rows.length)}</b> ${noun.many}, worth <b>${F.money(weighted)}</b> weighted by stage. No plan is set for the year, so there is no gap to measure it against.`
+      : coverage === null ? (named ? `The plan for new ${noun.many} is already met, so everything open is upside.` : 'The plan is already covered by booked work, so the pipeline is upside.')
       : `<b>${F.money(total)}</b> open against a <b>${F.money(gap)}</b> gap to plan, ${thin ? '<b class="cm-down">thin</b>' : 'enough'} at <b>${coverage.toFixed(1)}×</b>.`,
     stamp: `As of ${esc(F.monthName(q.view.month, true))}` }) + figs + funnel + stuck + owners + lands);
 }
@@ -662,5 +823,5 @@ function connectorNote(s, cat, fallback) {
 }
 
 export const miscPages = {
-  home: start, 'pipeline-home': pipeline, 'docs-home': docs,
+  home: start, 'fin-fit': fitPage, 'pipeline-home': pipeline, 'docs-home': docs,
 };

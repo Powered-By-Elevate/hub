@@ -201,3 +201,38 @@ one (`POST /orgs/{org}/repos` returns 403 for an integration token, and
 Powered-By-Elevate is a user account rather than an organisation, so the user
 route is closed too), so the repository is created by hand once and the session
 pushes to it from then on.
+
+## The console (2026-12-09)
+
+Matt: *"we just need to have an admin login that take you to a console with a company picker and i can just choose
+whatever company i want and view the dashboard"*. An administrator is a person whose entry in the store carries
+`"admin": true` (`user:<email>`, set by Elevate, never by a page). Signing in lands them on `/admin/`, a page of
+every client with a search box. Opening one sets a twelve-hour cookie and from then on they are that client's
+owner: they see what the client sees and every route answers for that client, so a change they make there is a
+change for the client. The rail carries **Switch company** back to the console. Anyone else gets 404 on `/admin/`
+and their cookie is never read (`tenant/portal/functions/admin/`, `whoIs` in `_lib.js`).
+
+## Adding a sign-in connection (2026-12-09)
+
+A vendor that connects by OAuth is one entry in `tenant/portal/functions/_oauth.js` `VENDORS` (where to send the
+person, where to trade the code, how the app's secret is sent, the read-only scopes, how to name the account). The
+routes are shared: `/connect/<id>/start`, `/callback`, `/disconnect`, and `/machine/<id>/token` for the refresh. A
+vendor is live the moment `HUB_<ID>_CLIENT_ID` and `HUB_<ID>_CLIENT_SECRET` exist on the Pages project: `connect/status`
+then lists it under `ready` and every client's card for it turns from Request to Connect, with no per-client setting.
+Its redirect address is `https://portal.elevatemanagedservices.com/connect/<id>/callback`.
+
+First entries: Xero, HubSpot, Square, Smartsheet, Asana. ⚠️ Written from each vendor's documentation and proven only
+against made-up answers (`node tenant/portal/test_oauth.mjs`, 40 checks). The first real connection of each is its
+test. ⚠️ A connection is not a page: nothing reads these five into the Hub yet, so a client who connects one sees
+"Connected" and no new figures until its reader is written in `tenant/sources.py`. The four hand-written
+connections (QuickBooks, Procore, Ramp, Microsoft) and OwnerRez keep their own files. How every other vendor in the
+catalog grants access is in `DEVELOPER-ACCESS.md`.
+
+## The phone view (first cut, 2026-12-10)
+
+`src/js/phone.js` and `src/phone.css` draw the same company as an app on a phone: a bottom tab bar, one scroll
+of cards per tab, a sheet for a rental's detail. Tabs come from what the client's data carries (Home and Money
+always, Rentals for a host, To do where there is a bookkeeping desk), and colours from the client's brand.
+It draws only under 640px, and only when the client's file sets `tenant.phone` or the address carries
+`?phone=1` (`?phone=0` puts the full version back). No client has `tenant.phone` yet, so today it is a preview.
+Gate: `node tests/probe_phone.js` (every tab, period, card, sheet and the way out, in every industry at every level, four widths, light and dark; add `--site <dir>` for a client's own build).

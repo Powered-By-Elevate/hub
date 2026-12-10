@@ -18,12 +18,14 @@ import { opsPages } from './pages/ops.js';
 import { miscPages } from './pages/misc.js';
 import { hrPages, HR_PAGES, payOf } from './pages/hr.js';
 import { booksPages, routes as booksRoutes } from './pages/books.js';
+import { staysPages } from './pages/stays.js';
 import { settings as settingsPage, connectSheet, FONT_PAIRS, requestRoute } from './cms.js';
 import * as Chooser from './chooser.js';
 import * as World from './world.js';
 import * as Gate from './gate.js';
 import * as Site from './site.js';
 import * as Tour from './tour.js';
+import * as Phone from './phone.js';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -35,7 +37,7 @@ const BASIS = [
   { id: 'ttm', name: 'TTM' }, { id: 'fy', name: 'FY' },
 ];
 
-const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, settings: settingsPage };
+const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, ...staysPages, settings: settingsPage };
 
 const app = {
   cfg: null, s: null, q: null, data: {},
@@ -103,6 +105,7 @@ async function boot() {
     balanceFrame = requestAnimationFrame(() => { balanceFrame = 0; balanceRows(); });
   }, { passive: true });
   window.addEventListener('hashchange', async () => {
+    closeRail();
     const demo = demoHash();
     if (demo) {
       if (demo !== app.s.data.industry) { app.s.useIndustry(demo); await useIndustry(demo); } else app.s.save();
@@ -137,10 +140,12 @@ async function boot() {
   render();
   await reveal();
   window.__hub = api();
+  Phone.watch(() => { if (app.s && app.q) render(); });
   /* A sign-in or console link opens on that screen and never on the front
      door: someone sent a client's sign-in should land on it. */
   if (gate) await openGate(gate.kind, gate.arg);
-  else if (product.tenant && product.tenant.level) Tour.maybeStart(tourHooks());
+  /* the walkthrough opens settings pages the phone view does not draw, so it waits for a desktop visit */
+  else if (product.tenant && product.tenant.level && !Phone.on(app.s)) Tour.maybeStart(tourHooks());
   else if (firstVisit || location.hash === '#/choose') openChooser(firstVisit);
 }
 
@@ -323,7 +328,11 @@ function tourHooks() {
     go: (page, tab) => { if (tab) { app.subtab = tab; keepTab(); } if (PAGES[page]) go(page); } };
 }
 
+function closeRail() { const r = document.getElementById('rail'); if (r) r.classList.remove('open'); }
+
+/* On a phone the side menu covers the page, so picking a page puts it away. */
 function go(page, arg = null) {
+  closeRail();
   app.page = page; app.arg = arg;
   const hash = `#/${page}${arg ? '/' + encodeURIComponent(arg) : ''}`;
   if (location.hash !== hash) location.hash = hash; else render();
@@ -361,8 +370,18 @@ function render() {
 
   const ctx = { q, s, cfg: app.cfg, arg: app.arg, subtab: app.subtab, go,
     strip: stripIds(), docsAt: app.docsAt, docsBy: app.docsBy, tasks: taskState(),
-    detailFrom: app.detailFrom, mine: app.mine, books: app.books, booksSent: app.booksSent };
+    detailFrom: app.detailFrom, mine: app.mine, books: app.books, booksSent: app.booksSent, staysAt: app.staysAt };
   const host = document.getElementById('page');
+  /* on a phone the same company is drawn as an app: a tab bar and cards, not this page squeezed (phone.js) */
+  const phone = Phone.on(s) && !Site.locked(s);
+  document.documentElement.toggleAttribute('data-phone', phone);
+  if (phone) {
+    try { host.innerHTML = Phone.draw(ctx, app, PAGES); }
+    catch (err) { console.error(err); host.innerHTML = `<section class="panel"><div class="empty"><b>That page could not be drawn.</b><br>${esc(err.message)}</div></section>`; }
+    window.scrollTo({ top: 0 });
+    return;
+  }
+  Phone.off();
   let html = '';
   try {
     const gap = unconnected(app.page);
@@ -415,7 +434,7 @@ function sourceLine(page) {
   /* card spend is read from the card program, never the ledger the rest of Finance reads */
   if (page === 'fin-spend' || page === 'fin-mycard') {
     const from = app.q.data.spend && app.q.data.spend.source;
-    return from ? `Read from ${esc(String(from))}. Nothing on this page is typed in.` : '';
+    return from ? `Read from ${esc(String(from))}.` : '';
   }
   if (mod === 'people') {
     const on = app.s.connectedIn('people').map(k => k.name);
@@ -432,7 +451,7 @@ function sourceLine(page) {
   if (!cats) return '';
   const names = [...new Set(cats.flatMap(c => app.s.connectedIn(c).map(k => k.name)))];
   if (!names.length) return '';
-  return `Read from ${esc(names.join(' · '))}. Nothing on this page is typed in.`;
+  return `Read from ${esc(names.join(' · '))}.`;
 }
 
 function withSource(html) {
@@ -514,7 +533,7 @@ function rail(pages) {
     : (app.page === 'ops-detail' ? 'ops' : app.page === 'hr-person' ? 'people' : 'start');
   const wide = s.data.brand.look === 'bright' && s.data.brand.logoWide;
   return `${wide ? `<div class="rail-head is-wide${s.data.brand.logoWideOn === 'accent' ? ' on-accent' : ''}"><img class="rail-logo" src="${esc(s.data.brand.logoWide)}"
-      alt="${esc(s.data.company)}"><div class="rail-sub">${esc(s.data.productName)}</div></div>` : `<div class="rail-head">
+      alt="${esc(s.data.company)}"><div class="rail-sub${String(s.data.productName).length > 16 ? ' is-long' : ''}">${esc(s.data.productName)}</div></div>` : `<div class="rail-head">
       <span class="rail-mark">${s.data.brand.logo
       ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 34)}</span>
       <div><div class="rail-name">${esc(s.data.company)}</div>
@@ -539,8 +558,12 @@ function rail(pages) {
       <b>${esc(s.role.name)}</b><br>
       ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}
       ${s.tenant && s.tenant.level
-    ? (/^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout || '') ? `<a class="rail-switch" href="${esc(s.tenant.signout)}">${icon('lock', 14)} Sign out</a>` : '')
+    ? (who && who.admin ? `<a class="rail-switch" href="/admin/">${icon('shield', 14)} Switch company</a>` : '')
+      + (/^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout || '') ? `<a class="rail-switch" href="${esc(s.tenant.signout)}">${icon('lock', 14)} Sign out</a>` : '')
       + (/^[^@\s<>"']+@[^@\s<>"']+$/.test(s.tenant.help || '') ? `<a class="rail-help" href="mailto:${esc(s.tenant.help)}">Need help? ${esc(s.tenant.help)}</a>` : '')
+      /* whose product this is, said once and quietly (Matt, 2026-12-09: the name under the logo says what it
+         is, "and then some copyright in ... one of the corners that says something about Knowles Collective") */
+      + `<span class="rail-credit">© ${new Date().getFullYear()} ${esc(F.host.name)}</span>`
     : `<button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
         ${icon(who && who.kind === 'staff' ? 'shield' : 'lock', 14)}
         ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>`}
@@ -612,7 +635,7 @@ function bar() {
     </button>`}
     <button class="pill" ${off} data-act="menu" data-arg="month" aria-expanded="${app.menu === 'month'}">
       <span class="pill-label">As of</span><b>${esc(F.monthName(s.data.month, true))}</b>
-      ${s.data.month > q.closed ? `<span class="tag warn" style="padding:1px 7px">tentative</span>` : ''}
+      ${s.data.month > q.closed ? `<span class="tag warn" style="padding:1px 7px">${q.openWord(s.data.month)}</span>` : ''}
       ${caret()}
     </button>
     <div class="basis" role="group" aria-label="Basis" ${off}>
@@ -927,8 +950,12 @@ function booksDesk() {
   if (r.sample) { app.books = app.books || JSON.parse(JSON.stringify(r.sample)); if (app.page === 'books-home') render(); return; }
   fetch(r.inbox, { cache: 'no-store', credentials: 'same-origin' })
     .then(x => (x.ok ? x.json() : { none: true }))
-    .then(d => { app.books = d && typeof d === 'object' ? d : { none: true }; if (app.page === 'books-home' || app.page === 'home') render(); })
-    .catch(() => { app.books = { none: true }; if (app.page === 'books-home') render(); });
+    .then(d => { app.books = d && typeof d === 'object' ? d : { none: true }; })
+    .catch(() => { app.books = { none: true }; })
+    /* drawn apart from the read: an answer that lands before the first draw used to throw inside the read's own
+       chain and be recorded as "the desk could not be read" (seen on a phone, one load in two, 2026-12-10) */
+    .then(() => { if (app.s && app.q && (app.page === 'books-home' || app.page === 'home')) render(); })
+    .catch(err => console.error(err));
 }
 
 function booksAnswer(id, btn) {
@@ -984,7 +1011,7 @@ function whoAmI() {
     .then(d => {
       if (!d || !d.email) return;
       app.s.data.session = { kind: 'person', name: d.name || d.email, email: d.email,
-        title: app.s.role.name, named: !!d.name };
+        title: app.s.role.name, named: !!d.name, admin: d.admin === true };
       render();
     })
     .catch(() => { /* the Hub still opens, unnamed */ });
@@ -1016,7 +1043,14 @@ function liveConnections() {
     /* a connection made a moment ago counts at once: the store can take a minute to show it everywhere */
     .then(d => { if (d && d.connected) { if (justMade && !d.connected[justMade]) d.connected[justMade] = { company: '', at: new Date().toISOString() };
       /* one Microsoft connection serves SharePoint and Outlook, which the catalog lists apart */
-      if (d.connected.microsoft) { d.connected.sharepoint ||= d.connected.microsoft; d.connected.outlook ||= d.connected.microsoft; d.connected['ms-teams'] ||= d.connected.microsoft; }
+      if (d.connected.microsoft) { d.connected.sharepoint ||= d.connected.microsoft; d.connected.outlook ||= d.connected.microsoft; d.connected['ms-teams'] ||= d.connected.microsoft; d.connected['ms-planner'] ||= d.connected.microsoft; }
+      /* software the portal can connect by itself (connect/status `ready`) gets its Connect button with no
+         per-client setting: the address is the same for every vendor */
+      const cn = app.s.tenant.connect;
+      (Array.isArray(d.ready) ? d.ready : []).filter(id => /^[a-z0-9-]{1,40}$/.test(id)).forEach(id => {
+        cn.flows = cn.flows || {}; cn.off = cn.off || {};
+        const v = d.via && /^[a-z0-9-]{1,40}$/.test(d.via[id] || '') ? d.via[id] : id;
+        cn.flows[id] = cn.flows[id] || `/connect/${v}/start`; cn.off[id] = cn.off[id] || `/connect/${v}/disconnect`; });
       app.s.live = d.connected; if (app.page) render(); } })
     .catch(() => { /* the page keeps what the build says */ });
 }
@@ -1038,7 +1072,8 @@ function addPerson(roleId) {
 function stripIds() {
   const q = app.q, ok = new Set(q.kpiIds());
   const want = (app.s.data.kpiStrip || []).filter(id => ok.has(id));
-  const fill = (app.q.ind.kpis || []).filter(id => ok.has(id) && !want.includes(id));
+  /* in the order kpiIds() gives, which already stands net income where a gross margin would say nothing */
+  const fill = [...ok].filter(id => !want.includes(id) && ((app.q.ind.kpis || []).includes(id) || id === 'netIncome'));
   return [...want, ...fill].slice(0, 5);
 }
 
@@ -1089,7 +1124,7 @@ function menuBody(kind) {
       out += `<button class="menu-item tight" data-act="pick-month" data-arg="${m}"
         aria-selected="${s.data.month === m}">
         <span class="mi-n">${esc(F.monthName(m, true).replace(` ${y}`, ''))}</span>
-        <span class="mi-tag${open ? ' warn' : ''}">${open ? 'tentative' : 'signed off'}</span>
+        <span class="mi-tag${open ? ' warn' : ''}">${open ? q.openWord(m) : q.reconClose ? 'reconciled' : q.calendarClose ? '' : 'signed off'}</span>
       </button>`;
     }
     return out;
@@ -1144,6 +1179,7 @@ async function onClick(ev) {
   const row = ev.target.closest('[data-click]');
   const el = ev.target.closest('[data-act]');
 
+  if (!ev.target.closest('#rail') && !ev.target.closest('.menu-toggle')) closeRail();
   if (!el && !row) {
     if (app.menu && !ev.target.closest('#menu')) closeMenu();
     if (ev.target.id === 'sheet-wrap') closeSheet();
@@ -1184,7 +1220,7 @@ async function onClick(ev) {
       break;
     }
     case 'sign-out':
-      delete app.s.data.session; app.s.save(); closeMenu();
+      delete app.s.data.session; app.s.save(); closeMenu(); Phone.off();
       toGate('signin', app.s.data.industry); break;
     /* Clicking the control that opened a menu CLOSES it. Matt: *"when i click
        this dropdown, reclicking the line doesnt collapse it....and it should"*.
@@ -1195,6 +1231,7 @@ async function onClick(ev) {
     case 'menu':
       if (app.menu === arg) { closeMenu(); document.getElementById('bar').innerHTML = bar(); break; }
       openMenu(arg, el); break;
+    case 'ptab': case 'psheet': case 'psheet-close': case 'pfull': if (Phone.act(act, arg)) render(); break;
     case 'rail-toggle': document.getElementById('rail').classList.toggle('open'); break;
     case 'pick-entity': app.s.data.entity = arg; app.s.save(); closeMenu(); render(); break;
     case 'pick-month': app.s.data.month = arg; app.s.save(); closeMenu(); render(); break;
@@ -1210,6 +1247,8 @@ async function onClick(ev) {
        so it lives on the app rather than in the saved deployment: a client's
        config file should not remember which folder somebody had open. */
     case 'docs-open': app.docsAt = arg || ''; render(); break;
+    case 'stays-pick': app.staysAt = arg || ''; render(); break;
+    case 'stays-open': app.staysAt = arg || ''; go('stay-home'); break;
     /* Which level is the root of the browser. View state, like docsAt: a
        client's saved configuration should not remember how somebody last
        sorted their folders. Changing the order returns to the root, because a

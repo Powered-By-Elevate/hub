@@ -566,3 +566,12 @@ a.rail-switch { text-decoration: none; }
 .bk-wide { grid-column: 1 / -1; }
 .bk-status { font-size: 13px; color: var(--ink-soft); margin-right: auto; }
 @media (max-width: 760px) { .bk-ans { grid-template-columns: 1fr; } .bk-upfields { grid-template-columns: 1fr; } .bk-q { grid-template-columns: 1fr; } .bk-amt { text-align: left; } }
+
+/* a task from the team's task system (pages/misc.js workSection): a link out, and one that is only due is not a warning */
+a.cm-task { color: inherit; text-decoration: none; }
+.cm-task--due::before { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* the line that says what a check found (pages/misc.js fitPage) */
+.fit-line { display: flex; gap: 10px; align-items: baseline; margin: 0 0 14px; font-size: 15px; }
+.fit-items { margin: 8px 0 0; padding: 0; list-style: none; columns: 2 320px; column-gap: 28px; }
+.fit-items li { padding: 7px 0; border-bottom: 1px solid var(--rule); break-inside: avoid; font-size: 14px; }

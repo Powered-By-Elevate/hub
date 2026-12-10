@@ -15,6 +15,14 @@ export class Q {
     this.months = data.meta.months;
     /* '' when nothing is signed off yet, so every month reads tentative */
     this.closed = data.meta.closedThrough || '';
+    /* a client with no sign-off of its own: a month is final once it has ended (tenant/sources.py), so the
+       words are about the calendar, never about signatures nobody gives */
+    this.calendarClose = data.meta.closeBy === 'calendar';
+    /* closed means reconciled: the month every bank and card account is reconciled through in the ledger */
+    this.reconClose = data.meta.closeBy === 'reconciled';
+    /* the month still running cannot be reconciled yet: it is in progress, which is not a finding */
+    this.openWord = m => (this.reconClose ? (data.meta.lastFull && m > data.meta.lastFull ? 'in progress' : 'not reconciled') : this.calendarClose ? 'in progress' : 'tentative');
+    this.holding = this.reconClose ? (data.meta.reconciled || []).filter(a => a.through === this.closed).map(a => a.account) : [];
     this.entities = data.entities;
     this.allUnits = data.units;
 
@@ -100,7 +108,7 @@ export class Q {
        windows, every HR page among them. The gate now runs that sweep. */
     const fixed = ['fin-balance', 'fin-close', 'fin-statements', 'docs-home', 'settings', 'pipeline-home',
       'ops-watch', 'ops-units', 'ops-grid', 'ops-season',
-      'hr-home', 'hr-people', 'hr-time', 'hr-hiring', 'hr-compliance'];
+      'hr-home', 'hr-people', 'hr-time', 'hr-hiring', 'hr-compliance', 'stay-calendar', 'stay-books', 'fin-fit'];
     /* ponytail: the second operations page is a different page in each industry, and in
        these three it is a schedule. A page function could declare it if a fourth joins. */
     if (page === 'ops-second') return !['construction', 'industrial', 'tech'].includes(this.ind.id);
@@ -221,11 +229,15 @@ export class Q {
      has. A picker offers exactly this and nothing else, so a client cannot
      choose a figure that would render as a dash. */
   kpiIds() {
-    const universal = ['revenue', 'grossMargin', 'cashDays'];
+    const universal = ['revenue', 'grossMargin', 'netIncome', 'cashDays'];
+    /* a company that books no direct cost (a landlord, a host) has a gross margin of exactly 100%, which says
+       nothing: its figure is what is left after everything, so net income stands in gross margin's place */
+    const direct = this.months.some(m => Math.abs(this.cost([m])) > 0.005);
     /* days of cash needs a cash balance. A view cut without one would read a confident 0 days */
     const hasCash = (this.data.bs || []).some(r => r.l === 'cash');
-    return [...new Set([...(this.ind.kpis || []), ...universal])].filter(id => {
+    return [...new Set([...(this.ind.kpis || []).flatMap(id => (id === 'grossMargin' && !direct ? ['netIncome'] : [id])), ...universal])].filter(id => {
       if (id === 'cashDays' && !hasCash) return false;
+      if (id === 'grossMargin' && !direct) return false;
       try { const k = this.kpi(id); return k && Number.isFinite(k.value); }
       catch (err) { return false; }
     });
@@ -254,6 +266,12 @@ export class Q {
         return K('Gross margin', v, 'pct', { delta: v - pvv, deltaUnit: 'pp',
           note: 'Of each dollar earned, what is left after direct cost', sparkOf: 'Margin by month', sparkDisplay: 'pct',
           spark: this.months.slice(-12).map(m => { const mr = this.revenue([m]); return mr ? (mr - this.cost([m])) / mr * 100 : 0; }) });
+      }
+      case 'netIncome': {
+        const v = this.sum('ni', w), pv = this.sum('ni', p), r = this.revenue(w);
+        return K('Net income', v, 'usd', { delta: pv ? pct(v, pv) : NaN, spark: this.series('ni', this.months.slice(-12)),
+          sparkOf: 'Net income by month', sparkDisplay: 'usd',
+          note: r ? `${(v / r * 100).toFixed(1)}% of revenue, after every cost` : 'What is left after every cost' });
       }
       case 'cashDays': {
         const cash = this.bal('cash', month);

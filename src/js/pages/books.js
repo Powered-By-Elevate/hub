@@ -44,6 +44,30 @@ function question(x, cats) {
     </div></li>`;
 }
 
+/* What the books themselves still need, read off the same figures the pages show: for whoever keeps them.
+   Matt, 2026-12-09: "those bookkeeper items need to be in the dashboard". Each one names the account or the
+   amount and where to look, and goes away by itself when the ledger no longer shows it. */
+export function findings(ctx) {
+  const { q } = ctx, meta = q.data.meta || {}, out = [];
+  const mon = m => F.monthName(m, true);
+  if (q.reconClose) {
+    const want = meta.lastFull || '';
+    for (const a of meta.reconciled || []) {
+      if (want && a.through < want) out.push({ tone: 'warn', what: `${a.account} is reconciled through ${mon(a.through)}`,
+        why: `${a.after ? `${F.num(a.after)} ${a.after === 1 ? 'transaction' : 'transactions'} after ${day(a.last)} ${a.after === 1 ? 'is' : 'are'} not reconciled. ` : ''}${a.through === q.closed ? `This is the account holding the whole dashboard at ${mon(q.closed)}.` : ''}`, go: 'fin-close' });
+    }
+    for (const a of meta.never || []) out.push({ tone: a.balance < 0 ? 'bad' : 'warn', what: `${a.account} has never been reconciled`,
+      why: `${F.num(a.count)} ${a.count === 1 ? 'transaction' : 'transactions'} on it and a balance of ${money(a.balance)}${a.balance < 0 ? ', which is below zero for a bank account' : ''}.`, go: 'fin-close' });
+  }
+  const month = q.view.month, bal = l => q.bal(l, month);
+  const eq = ['cap', 're', 'cy'].reduce((t, l) => t + bal(l), 0), debt = bal('ltd') + bal('cd'), fixed = bal('fa');
+  if (eq < 0 && debt > 0 && fixed < debt / 2) out.push({ tone: 'warn', what: `Equity is ${F.money(eq)}`,
+    why: `The books carry ${F.money(debt)} of loans against ${F.money(fixed)} of property and equipment. If the loans bought property, the property is not on the books.`, go: 'fin-balance' });
+  /* payouts that match no single booking are on the tie-out page and not here: a ledger that books by payout
+     date holds several bookings in one payout by design (the bookkeeper's answer, 2026-12-09) */
+  return out;
+}
+
 export function desk(ctx) {
   const { s } = ctx;
   const b = ctx.books;
@@ -84,7 +108,38 @@ export function desk(ctx) {
       </div>`,
     aside: files.length ? `<span class="cm-eyebrow">Sent so far</span>` + M.facts(files.slice(0, 8).map(f => ({
       k: f.name, sub: `${esc(kindName(f.kind))}${f.period ? ` · ${esc(F.monthName(f.period, true))}` : ''}`, v: esc(day((f.at || '').slice(0, 10))) }))) : '' });
-  return M.page(head(line, `${who}${b.through ? `Books kept through ${esc(F.monthName(b.through, true))}` : ''}`) + figs + ask + send);
+  /* the bookkeeper's own list: shown to whoever opens this company from the console, never to the client */
+  const found = (s.data.session || {}).admin ? findings(ctx) : [];
+  const keep = found.length ? M.section({ title: 'What the books still need', id: 'bk-needs',
+    note: 'Only you see this, as the bookkeeper. Read from the ledger each refresh, so a line leaves when it is fixed.',
+    body: `<ul class="bk-needs">${found.map(f => `<li class="${f.tone}"><i class="dot"></i><div><b>${esc(f.what)}</b><span>${esc(f.why)}</span></div>${f.go ? U.btn('Open', { act: 'go', arg: f.go, sm: true }) : ''}</li>`).join('')}</ul>` }) : '';
+  return M.page(head(line, `${who}${b.through ? `Books kept through ${esc(F.monthName(b.through, true))}` : ''}`) + keep + figs + ask + send);
+}
+
+/* Start here's word on the books (pages/misc.js). Matt, 2026-12-09: "an object on the Start Here tab about uncats
+   and about uploading documents that become an alert strip at the start of each month until you have received the
+   statements and reconciled their books". Each month the month before it has three things to finish: the statements
+   sent, the bookkeeper's questions answered, the books reconciled through it (the desk's `through`). Until the third
+   is done the object is the strip at the top of the page. After that it is a quiet card further down. */
+export function monthly(ctx) {
+  const { s } = ctx, b = ctx.books;
+  if (!routes(s) || !b || b.none) return null;
+  const now = new Date(), prev = new Date(Date.UTC(now.getFullYear(), now.getMonth() - 1, 1)).toISOString().slice(0, 7);
+  const name = F.monthName(prev, true).replace(/\s*\d{4}$/, '');
+  const files = b.files || [], open = (b.questions || []).filter(x => !x.answer).length;
+  const sent = files.filter(f => (f.period || '') === prev && ['bank', 'card'].includes(f.kind)).length;
+  const closed = !!b.through && String(b.through).slice(0, 7) >= prev;
+  const step = (ok, text) => `<li class="${ok ? 'ok' : ''}">${icon(ok ? 'check' : 'clock', 14)}<span>${text}</span></li>`;
+  const steps = `<ul class="bk-steps">${step(sent > 0, sent ? `${name} statements received (${sent} ${sent === 1 ? 'file' : 'files'})` : `Send your ${name} bank and card statements`)}
+    ${step(!open, open ? `${open} ${open === 1 ? 'charge needs' : 'charges need'} a word from you` : 'No charges are waiting on you')}
+    ${step(closed, closed ? `${name} is reconciled` : `${name} is not reconciled yet. That part is ours, once the first two are done.`)}</ul>`;
+  const btns = `<div class="bk-acts">${U.btn(sent ? 'Send another document' : 'Send statements', { act: 'go', arg: 'books-home', kind: sent ? '' : 'primary', sm: true, ico: 'download' })}
+    ${open ? U.btn(`Answer ${open === 1 ? 'the charge' : `${open} charges`}`, { act: 'go', arg: 'books-home', kind: sent ? 'primary' : '', sm: true, ico: 'chat' }) : ''}</div>`;
+  const done = [sent > 0, !open, closed].filter(Boolean).length;
+  return { due: !closed, open, sent,
+    strip: `<section class="bk-alert" role="status"><div class="bk-alert-h"><span class="cm-eyebrow">Your books for ${esc(name)}</span><b>${done} of 3 done</b></div>${steps}${btns}</section>`,
+    card: M.section({ title: 'Your bookkeeper', note: `${esc(name)} is reconciled. Nothing is due until next month.`,
+      right: U.btn('Open bookkeeping', { act: 'go', arg: 'books-home', sm: true, ico: 'arrow' }), body: steps + btns }) };
 }
 
 export const booksPages = { 'books-home': desk };
