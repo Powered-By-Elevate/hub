@@ -79,6 +79,17 @@ function periodWord(q) {
   return q.view.basis === 'month' ? F.monthName(m, true) : `${m.slice(0, 4)} so far`;
 }
 
+/* Matt, 2026-12-10: "have a last month trump a this month, when this month is 0 but also have a small
+   subscript showing 'this month: $0'". Early in a month nothing is in the books yet, and a page of
+   zeros reads as broken. So an empty month shows the last month that has figures, and says so. */
+function period(q) {
+  const w = q.window(), m = q.view.month;
+  if (q.view.basis !== 'month' || Math.abs(q.sum('rev', w)) >= 1 || Math.abs(q.sum('ni', w)) >= 1) return { w, month: m, label: periodWord(q), note: '' };
+  const last = q.months.filter(x => x < m).reverse().find(x => Math.abs(q.sum('rev', [x])) >= 1 || Math.abs(q.sum('ni', [x])) >= 1);
+  if (!last) return { w, month: m, label: periodWord(q), note: '' };
+  return { w: [last], month: last, label: F.monthName(last, true), note: `This month: ${F.money(0)}` };
+}
+
 function seg(q) {
   const b = q.view.basis === 'month' ? 'month' : 'ytd';
   return `<div class="ph-seg" role="tablist">
@@ -117,12 +128,12 @@ function openQuestions(app) {
 /* -------------------------------------------------------------------- home */
 
 function home(ctx, app) {
-  const q = ctx.q, w = q.window();
+  const q = ctx.q, per = period(q), w = per.w;
   const rev = q.sum('rev', w), ni = q.sum('ni', w), cost = rev - ni;
   const ago = q.sum('rev', q.yearAgoWindow());
   const kept = rev > 0 ? ni / rev : NaN;
   const closed = q.data.meta.closedThrough || '';
-  const open = q.view.month > closed;
+  const open = per.month > closed;
   const line = !(rev > 0) ? 'No income has been recorded for this period yet.'
     : ni >= 0 ? `You kept ${F.money(ni)} of the ${F.money(rev)} that came in, about ${Math.round(kept * 100)} cents of every dollar.`
       : `You spent ${F.money(-ni)} more than the ${F.money(rev)} that came in.`;
@@ -141,10 +152,10 @@ function home(ctx, app) {
   }
   const todo = openQuestions(app);
   return `${top(ctx)}${seg(q)}
-    <section class="ph-hero"><span class="ph-eyebrow">Profit · ${esc(periodWord(q))}</span>
-      <strong>${F.money(ni)}</strong><p>${line}</p>
+    <section class="ph-hero"><span class="ph-eyebrow">Profit · ${esc(per.label)}</span>
+      <strong>${F.money(ni)}</strong>${per.note ? `<sub class="ph-sub0">${esc(per.note)}</sub>` : ''}<p>${line}</p>
       ${Number.isFinite(kept) ? `<div class="ph-meter"><i style="width:${Math.max(0, Math.min(100, kept * 100)).toFixed(0)}%"></i></div>` : ''}
-      ${open ? '<span class="ph-tag">This month is still being reconciled</span>' : ''}</section>
+      ${open ? `<span class="ph-tag">${per.note ? esc(F.monthName(per.month)) : 'This month'} is still being reconciled</span>` : ''}</section>
     <div class="ph-grid">
       ${tile('Income', F.money(rev), q.view.basis !== 'month' && ago > 0 ? chip((rev - ago) / ago * 100) + ' vs last year' : '')}
       ${tile('Costs', F.money(cost))}
@@ -214,7 +225,7 @@ const LINES = [['cor', 'Direct costs'], ['labor', 'Payroll'], ['facility', 'Faci
   ['admin', 'Office & admin'], ['int', 'Interest'], ['dep', 'Depreciation'], ['other', 'Other']];
 
 function money(ctx) {
-  const q = ctx.q, w = q.window(), own = ctx.s.industry.lines || {};
+  const q = ctx.q, per = period(q), w = per.w, own = ctx.s.industry.lines || {};
   const rev = q.sum('rev', w), ni = q.sum('ni', w);
   const rows = LINES.map(([id, name]) => ({ name: own[id] || name, v: q.sum(id, w) })).filter(r => Math.abs(r.v) >= 1).sort((a, b) => b.v - a.v);
   const max = Math.max(1, ...rows.map(r => r.v));
@@ -230,7 +241,7 @@ function money(ctx) {
     }
   }
   return `${top(ctx, 'Money')}${seg(q)}
-    <section class="ph-card"><h3>Where it went · ${esc(periodWord(q))}</h3>
+    <section class="ph-card"><h3>Where it went · ${esc(per.label)}</h3>${per.note ? `<sub class="ph-sub0">${esc(per.note)}</sub>` : ''}
       <div class="ph-line big"><span>Income</span><b>${F.money(rev)}</b></div>
       ${rows.map(r => `<div class="ph-spend"><div class="ph-line"><span>${esc(r.name)}</span><b>${F.money(r.v)}</b></div><div class="ph-track"><i style="width:${Math.max(2, r.v / max * 100).toFixed(1)}%"></i></div></div>`).join('')}
       <div class="ph-line total"><span>Profit</span><b class="${ni < 0 ? 'neg' : ''}">${F.money(ni)}</b></div></section>
