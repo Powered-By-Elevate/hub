@@ -42,7 +42,9 @@ export function on(s) {
   try { pref = sessionStorage.getItem('hub.phone'); } catch (err) { /* blocked store */ }
   if (pref === 'off') return false;
   if (pref === '1') return true;
-  return !!(s && s.tenant && s.tenant.phone);
+  /* Matt, 2026-12-10: "phone view for all clients". Every client's Hub gets it, and a client's
+     file can still say phone: false. The public demo has no client, so it stays a preview. */
+  return !!(s && s.tenant && s.tenant.phone !== false);
 }
 
 /* its stylesheet rides with the module, so no page shell has to name it */
