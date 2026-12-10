@@ -1,0 +1,104 @@
+/* The modern look (brand `look: "modern"`, or `?look=modern` to preview it on any Hub).
+   Matt, 2026-12-10, on the TNC and TNK12 pipeline documents: "those designs and styles should be
+   our new standard going forward", then of the dashboards: "i feel like we can bring them more
+   into the modern world". What that standard is, carried onto the page: a bright band in the
+   client's own colours at the top, figures as separate round tiles, round panels lifted on a soft
+   shadow, pills, and a clean ground with no ruled lines and no dot grid.
+   Every rule is scoped to :root[data-look="modern"], so a Hub without the flag is untouched, and
+   every colour still derives from the client's brand. Text on the band is white on a mix that is
+   never lighter than the brand's dark colour allows (the band stops short of the bare accent,
+   which for a light brand colour would not carry white text). */
+
+/* --- the ground ------------------------------------------------------------ */
+:root[data-look="modern"] #deco { display: none; }
+:root[data-look="modern"]:not([data-theme="dark"]) body,
+:root[data-look="modern"][data-ground="ledger"]:not([data-theme="dark"]) body { background: color-mix(in srgb, var(--tint) 38%, #f3f4f6); }
+:root[data-look="modern"] { --m-r: 22px; --m-band-a: var(--navy); --m-band-b: color-mix(in srgb, var(--accent) 62%, var(--navy));
+  --m-lift: 0 1px 2px color-mix(in srgb, var(--navy) 6%, transparent), 0 14px 34px -14px color-mix(in srgb, var(--navy) 22%, transparent); }
+
+/* --- the band: the page's head, in the client's colours --------------------- */
+:root[data-look="modern"] .cm-head,
+:root[data-look="modern"] .page-head {
+  position: relative; overflow: hidden; isolation: isolate; border: 0; border-radius: 26px;
+  padding: clamp(22px, 3vw, 34px) clamp(22px, 3.2vw, 38px); margin: 4px 0 0; color: #fff;
+  background: linear-gradient(115deg, var(--m-band-a) 0%, color-mix(in srgb, var(--m-band-a) 55%, var(--m-band-b)) 46%, var(--m-band-b) 100%);
+  box-shadow: var(--m-lift);
+}
+:root[data-look="modern"] .page-head { margin: 8px 0 18px; }
+:root[data-look="modern"] .cm-head::after,
+:root[data-look="modern"] .page-head::after { content: ""; position: absolute; z-index: -1; inset: auto; right: -70px; top: -150px; left: auto; bottom: auto;
+  width: 320px; height: 320px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .08); opacity: 1; }
+:root[data-look="modern"] .cm-head::before,
+:root[data-look="modern"] .page-head::before { content: ""; position: absolute; z-index: -1; right: 170px; bottom: -120px;
+  width: 160px; height: 160px; border-radius: 50%; background: var(--accent-lift, var(--accent)); opacity: .85; }
+:root[data-look="modern"] .cm-h1,
+:root[data-look="modern"] .page-title { color: #fff; }
+:root[data-look="modern"] .cm-h1 { font-size: clamp(28px, 3.4vw, 42px); }
+:root[data-look="modern"] .cm-line,
+:root[data-look="modern"] .page-answer { color: rgba(255, 255, 255, .92); }
+:root[data-look="modern"] .cm-line b, :root[data-look="modern"] .page-answer b { color: #fff; }
+:root[data-look="modern"] .cm-line .cm-up, :root[data-look="modern"] .cm-line .cm-down { color: #fff; }
+:root[data-look="modern"] .cm-head .cm-eyebrow,
+:root[data-look="modern"] .page-eyebrow,
+:root[data-look="modern"] .cm-stamp,
+:root[data-look="modern"] .cm-src { color: rgba(255, 255, 255, .84); }
+:root[data-look="modern"] .cm-head a, :root[data-look="modern"] .page-head a { color: #fff; }
+:root[data-look="modern"] .cm-mark { width: 64px; height: 64px; background: #fff; border-radius: 18px; padding: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+:root[data-look="modern"] .cm-src .dot { box-shadow: 0 0 0 3px rgba(255, 255, 255, .22); }
+
+/* --- figures: separate round tiles, the first in the brand's dark colour ---- */
+:root[data-look="modern"] .cm-figs,
+:root[data-look="modern"] .st-tiles { gap: 12px; background: none; border: 0; box-shadow: none; overflow: visible; border-radius: 0; }
+:root[data-look="modern"] .cm-fig { border-radius: 20px; box-shadow: var(--m-lift); padding: 20px 20px 18px; }
+:root[data-look="modern"] .cm-fig::before { display: none; }
+:root[data-look="modern"] .cm-figs > .cm-fig:first-child,
+:root[data-look="modern"] .st-tiles > .cm-fig:first-child { background: var(--navy); color: #fff; }
+:root[data-look="modern"] .cm-figs > .cm-fig:first-child :is(.cm-v, .cm-eyebrow, .cm-sub, .cm-sub b, .st-from, .st-d),
+:root[data-look="modern"] .st-tiles > .cm-fig:first-child :is(.cm-v, .cm-eyebrow, .cm-sub, .cm-sub b, .st-from, .st-d) { color: #fff; }
+:root[data-look="modern"] .cm-figs > .cm-fig:first-child :is(.cm-eyebrow, .cm-sub, .st-from),
+:root[data-look="modern"] .st-tiles > .cm-fig:first-child :is(.cm-eyebrow, .cm-sub, .st-from) { opacity: .86; }
+:root[data-look="modern"]:not([data-theme="dark"]) .cm-figs > .cm-fig:nth-child(2),
+:root[data-look="modern"]:not([data-theme="dark"]) .st-tiles > .cm-fig:nth-child(2) { background: color-mix(in srgb, var(--accent) 11%, var(--paper)); }
+:root[data-look="modern"] .cm-fig:has(.cm-fig-go):hover,
+:root[data-look="modern"] .st-tiles .cm-fig[data-act]:hover { transform: translateY(-2px); }
+:root[data-look="modern"] .cm-fig { transition: transform .18s cubic-bezier(.2, .7, .2, 1), background .18s ease; }
+:root[data-look="modern"] .cm-figs > .cm-fig:first-child:hover,
+:root[data-look="modern"] .st-tiles > .cm-fig:first-child:hover { background: color-mix(in srgb, var(--navy) 88%, #fff); }
+:root[data-look="modern"] .cm-figs > .cm-fig:first-child:has(.cm-fig-go)::after { color: #fff; border-color: rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .12); }
+@media (max-width: 900px) { :root[data-look="modern"] .st-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* --- panels and cards: round, lifted, no hairline box ----------------------- */
+:root[data-look="modern"] .cm-card,
+:root[data-look="modern"] .panel { border: 0; border-radius: var(--m-r); box-shadow: var(--m-lift); }
+:root[data-look="modern"] .cm-h2::before { border-radius: 999px; }
+:root[data-look="modern"] .btn, :root[data-look="modern"] .pill { border-radius: 999px; }
+:root[data-look="modern"] .cm-card .pf-row, :root[data-look="modern"] .cm-card .tk, :root[data-look="modern"] .cm-card .fold-item { border-radius: 16px; }
+
+/* --- notices take the brand's colour, not amber ----------------------------- */
+:root[data-look="modern"] .bk-alert { border-radius: 20px; border: 0; background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  box-shadow: inset 5px 0 0 var(--accent), var(--m-lift); }
+:root[data-look="modern"] .bk-steps li svg { color: var(--accent-ink, var(--accent)); }
+:root[data-look="modern"] #demo-note { border-radius: 16px; background: color-mix(in srgb, var(--accent) 10%, var(--paper)); color: var(--ink); }
+
+/* --- paper: the band prints as plain ink ------------------------------------ */
+@media print {
+  :root[data-look="modern"] .cm-head, :root[data-look="modern"] .page-head { background: none; color: #000; box-shadow: none; padding: 0; border-radius: 0; }
+  :root[data-look="modern"] .cm-head::before, :root[data-look="modern"] .cm-head::after, :root[data-look="modern"] .page-head::before, :root[data-look="modern"] .page-head::after { display: none; }
+  :root[data-look="modern"] :is(.cm-h1, .page-title, .cm-line, .page-answer, .cm-line b, .cm-eyebrow, .page-eyebrow, .cm-stamp, .cm-src) { color: #000 !important; }
+  :root[data-look="modern"] .cm-figs > .cm-fig:first-child, :root[data-look="modern"] .st-tiles > .cm-fig:first-child { background: none; }
+  :root[data-look="modern"] .cm-figs > .cm-fig:first-child *, :root[data-look="modern"] .st-tiles > .cm-fig:first-child * { color: #000 !important; }
+}
+
+/* --- the standard home's figure strip, the same tiles ------------------------ */
+:root[data-look="modern"] .cm-strip .strip { gap: 12px; background: none; border: 0; box-shadow: none; overflow: visible; border-radius: 0; }
+:root[data-look="modern"] .cm-strip .strip-item { border-radius: 20px; box-shadow: var(--m-lift); transition: transform .18s cubic-bezier(.2, .7, .2, 1); }
+:root[data-look="modern"] .cm-strip .strip-item.pickable:hover { transform: translateY(-2px); }
+:root[data-look="modern"] .cm-strip .strip-item:first-child { background: var(--navy); color: #fff; }
+:root[data-look="modern"] .cm-strip .strip-item:first-child, :root[data-look="modern"] .cm-strip .strip-item:first-child * { color: #fff; }
+:root[data-look="modern"] .cm-strip .strip-item:first-child > :not(.strip-value):not(.fig-open):not(.strip-label) { border-color: rgba(255, 255, 255, .25); }
+:root[data-look="modern"] .cm-strip .strip-item:first-child .fig-open { border-color: rgba(255, 255, 255, .4); background: rgba(255, 255, 255, .1); }
+:root[data-look="modern"] .cm-strip .strip-item:first-child .strip-note { opacity: .88; }
+:root[data-look="modern"] .cm-strip .strip-item:first-child svg :is(path, polyline, line)[stroke] { stroke: #fff; }
+:root[data-look="modern"]:not([data-theme="dark"]) .cm-strip .strip-item:nth-child(2) { background: color-mix(in srgb, var(--accent) 11%, var(--paper)); }
+@media (max-width: 900px) { :root[data-look="modern"] .cm-strip .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media print { :root[data-look="modern"] .cm-strip .strip-item:first-child { background: none; } :root[data-look="modern"] .cm-strip .strip-item:first-child * { color: #000 !important; } }

@@ -65,7 +65,7 @@ export function brand(b, fallback) {
     logoWideOn: src.logoWideOn === 'accent' ? 'accent' : '',
     hero: image(src.hero),
     watermark: image(src.watermark),
-    look: src.look === 'bright' ? 'bright' : '',
+    look: src.look === 'bright' ? 'bright' : src.look === 'modern' ? 'modern' : '',
     series: series && (series.light.length || series.dark.length) ? series : null,
   };
 }

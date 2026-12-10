@@ -11,6 +11,15 @@ import * as Safe from './safe.js';
 
 const KEY = 'hub.settings.v2';
 
+/* `?look=modern` previews the modern look on a Hub whose brand names none, for that tab only. */
+function previewLook() {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has('look')) sessionStorage.setItem('hub.look', q.get('look') === 'modern' ? 'modern' : '');
+    return sessionStorage.getItem('hub.look') === 'modern' ? 'modern' : '';
+  } catch (err) { return ''; }
+}
+
 export const SERIES_FALLBACK = {
   light: ['#2B7CC4', '#B87D0C', '#0093A1', '#8B5CD6', '#C2408B', '#A2551F'],
   dark: ['#4A93D6', '#C08611', '#00A8BA', '#8A63D4', '#D9548C', '#B8642A'],
@@ -170,7 +179,13 @@ export class Settings {
     const root = document.documentElement;
     const p = brand.palette;
     root.dataset.theme = d.theme;
-    root.dataset.look = brand.look || '';
+    root.dataset.look = brand.look || previewLook();
+    /* a client's page was written before this look existed and does not name its stylesheet */
+    if (root.dataset.look === 'modern' && !document.querySelector('link[href*="modern.css"]')) {
+      const l = document.createElement('link'); l.rel = 'stylesheet';
+      l.href = new URL('../modern.css', import.meta.url).href + (new URL(import.meta.url).search || '');
+      document.head.appendChild(l);
+    }
     root.style.setProperty('--accent', p.accent);
     root.style.setProperty('--accent-deep', p.accentDeep);
     root.style.setProperty('--accent-lift', p.accentLift);
