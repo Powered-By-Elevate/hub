@@ -21,14 +21,26 @@ const state = { tab: 'home' };
 
 try {
   const qs = new URLSearchParams(location.search);
-  if (qs.has('phone')) sessionStorage.setItem('hub.phone', qs.get('phone') === '0' ? '0' : '1');
+  if (qs.has('phone')) sessionStorage.setItem('hub.phone', qs.get('phone') === '0' ? 'off' : '1');
 } catch (err) { /* a blocked store: the client's own setting still decides */ }
 
+/* Beth, 2026-12-10, still saw "the web looking thing" from an old home screen shortcut. Matt the
+   same day: "i dont think there should be a 'full version' button". So a phone always gets the
+   phone view, and a touch screen whose short side is a phone's is a phone whichever way it is
+   held and whatever width a browser set to "desktop site" claims. */
+const MQ = '(max-width: 640px)';
+function narrow() {
+  if (window.matchMedia(MQ).matches) return true;
+  const sc = window.screen || {};
+  const side = Math.min(sc.width || 9999, sc.height || 9999);
+  return (navigator.maxTouchPoints || 0) > 0 && side <= 640;
+}
+
 export function on(s) {
-  if (!window.matchMedia('(max-width: 640px)').matches) return false;
+  if (!narrow()) return false;
   let pref = null;
   try { pref = sessionStorage.getItem('hub.phone'); } catch (err) { /* blocked store */ }
-  if (pref === '0') return false;
+  if (pref === 'off') return false;
   if (pref === '1') return true;
   return !!(s && s.tenant && s.tenant.phone);
 }
@@ -44,7 +56,7 @@ function style() {
 
 /* turning the phone, or dragging a window across 640px, redraws in the layout that now fits */
 export function watch(render) {
-  const mm = window.matchMedia('(max-width: 640px)');
+  const mm = window.matchMedia(MQ);
   const go = () => { closeSheet(); render(); };
   if (mm.addEventListener) mm.addEventListener('change', go); else if (mm.addListener) mm.addListener(go);
 }
@@ -223,8 +235,7 @@ function money(ctx) {
     <section class="ph-card"><h3>Cash</h3><div class="ph-line big"><span>In the bank today</span><b>${F.money(q.bal('cash'))}</b></div>
       ${rec.map(r => `<div class="ph-line"><span>${esc(r.account)}</span><b>${F.exact(r.balance, 0)}</b></div>`).join('')}</section>
     ${agree}
-    <p class="ph-foot">The full statements, the month by month detail and the account by account checks are on the desktop version.</p>
-    <button class="ph-btn" data-act="pfull">Open the full version here</button>`;
+    <p class="ph-foot">The full statements, the month by month detail and the account by account checks are there when you open this on a computer.</p>`;
 }
 
 /* ------------------------------------------------------------------- shell */
@@ -260,9 +271,8 @@ function meSheet(ctx) {
   const s = ctx.s, me = s.data.session || {}, out = s.tenant && s.tenant.signout;
   const named = me.name && me.name !== me.email;
   return `<h2>${esc(named ? me.name : 'Your account')}</h2><p class="ph-sub">${esc(me.email || s.data.brand.name || '')}</p>
-    <div class="ph-acts"><button class="ph-btn" data-act="pfull">Open the full version</button>
-    ${typeof out === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(out) ? `<a class="ph-btn" href="${esc(out)}">Sign out</a>` : '<button class="ph-btn" data-act="sign-out">Sign out</button>'}</div>
-    <p class="ph-foot">The full version has every statement and setting. It is easier to read on a computer.</p>`;
+    <div class="ph-acts">${typeof out === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(out) ? `<a class="ph-btn" href="${esc(out)}">Sign out</a>` : '<button class="ph-btn" data-act="sign-out">Sign out</button>'}</div>
+    <p class="ph-foot">Every statement and setting is there when you open this on a computer.</p>`;
 }
 
 function closeSheet() { const w = document.getElementById('psheet'); if (w) w.remove(); }
@@ -271,7 +281,6 @@ function closeSheet() { const w = document.getElementById('psheet'); if (w) w.re
 export function act(what, arg) {
   if (what === 'ptab') { closeSheet(); state.tab = arg; return true; }
   if (what === 'psheet-close') { closeSheet(); return false; }
-  if (what === 'pfull') { closeSheet(); try { sessionStorage.setItem('hub.phone', '0'); } catch (err) { /* blocked store */ } off(); return true; }
   if (what === 'psheet') {
     closeSheet();
     const [kind, id] = String(arg).split(':');

@@ -234,5 +234,5 @@ catalog grants access is in `DEVELOPER-ACCESS.md`.
 of cards per tab, a sheet for a rental's detail. Tabs come from what the client's data carries (Home and Money
 always, Rentals for a host, To do where there is a bookkeeping desk), and colours from the client's brand.
 It draws only under 640px, and only when the client's file sets `tenant.phone` or the address carries
-`?phone=1` (`?phone=0` puts the full version back). No client has `tenant.phone` yet, so today it is a preview.
+`?phone=1` (`?phone=0` turns the preview off; there is no full version button, a phone always gets the phone view). No client has `tenant.phone` yet, so today it is a preview.
 Gate: `node tests/probe_phone.js` (every tab, period, card, sheet and the way out, in every industry at every level, four widths, light and dark; add `--site <dir>` for a client's own build).

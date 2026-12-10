@@ -151,12 +151,10 @@ async function walk(page, label, { deep = false } = {}) {
   /* the account sheet, the way out and the way back */
   await page.click('#ptabs [data-arg="home"]');
   await page.click('.ph-me'); await page.waitForTimeout(400);
-  ok(await page.evaluate(() => { const s = document.querySelector('.ph-sheet'); return !!s && /Sign out/.test(s.innerText) && /full version/.test(s.innerText); }), `${label}: account sheet`);
+  ok(await page.evaluate(() => { const s = document.querySelector('.ph-sheet'); return !!s && /Sign out/.test(s.innerText) ; }), `${label}: account sheet`);
   await audit(page, `${label}: account sheet`);
-  await page.click('.ph-sheet [data-act="pfull"]'); await page.waitForTimeout(300);
-  ok(await page.evaluate(() => !document.documentElement.hasAttribute('data-phone') && !document.getElementById('ptabs') && !document.getElementById('psheet')
-    && document.getElementById('page').innerText.length > 80 && !document.querySelector('.ph')), `${label}: full version opens`);
-  await page.evaluate(() => { sessionStorage.setItem('hub.phone', '1'); window.__hub.render(); });
+  ok(await page.evaluate(() => !document.querySelector('[data-act="pfull"]')), `${label}: no full version button`);
+  await page.click('.ph-grab'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => document.documentElement.hasAttribute('data-phone') && !!document.querySelector('.ph')), `${label}: phone view comes back`);
   const nudge = await page.$('.ph-nudge');
   if (nudge) { await nudge.click(); ok(await page.evaluate(() => document.querySelector('.ph').dataset.ptab === 'todo'), `${label}: the nudge opens To do`); await page.click('#ptabs [data-arg="home"]'); }
@@ -178,7 +176,8 @@ async function stress(page, label) {
 
 async function turn(page, label, [w, h]) {
   await page.setViewportSize({ width: h, height: w }); await page.waitForTimeout(250);
-  ok(await page.evaluate(() => window.innerWidth <= 640 || (!document.documentElement.hasAttribute('data-phone') && !document.getElementById('ptabs') && document.getElementById('page').innerText.length > 80)), `${label}: on its side, the full layout`);
+  ok(await page.evaluate(() => document.documentElement.hasAttribute('data-phone') && !!document.getElementById('ptabs')
+    && document.documentElement.scrollWidth <= window.innerWidth + 1), `${label}: on its side, still the phone layout and no sideways scroll`);
   await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
   ok(await page.evaluate(() => document.documentElement.hasAttribute('data-phone') && !!document.getElementById('ptabs')), `${label}: upright again, the phone layout`);
 }
