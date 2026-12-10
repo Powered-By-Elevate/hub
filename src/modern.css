@@ -49,7 +49,7 @@
 /* --- figures: separate round tiles, the first in the brand's dark colour ---- */
 :root[data-look="modern"] .cm-figs,
 :root[data-look="modern"] .st-tiles { gap: 12px; background: none; border: 0; box-shadow: none; overflow: visible; border-radius: 0; }
-:root[data-look="modern"] .cm-fig { border-radius: 20px; box-shadow: var(--m-lift); padding: 20px 20px 18px; }
+:root[data-look="modern"] .cm-fig { border-radius: 20px; box-shadow: var(--m-lift); }
 :root[data-look="modern"] .cm-fig::before { display: none; }
 :root[data-look="modern"] .cm-figs > .cm-fig:first-child,
 :root[data-look="modern"] .st-tiles > .cm-fig:first-child { background: var(--navy); color: #fff; }
@@ -102,3 +102,187 @@
 :root[data-look="modern"]:not([data-theme="dark"]) .cm-strip .strip-item:nth-child(2) { background: color-mix(in srgb, var(--accent) 11%, var(--paper)); }
 @media (max-width: 900px) { :root[data-look="modern"] .cm-strip .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media print { :root[data-look="modern"] .cm-strip .strip-item:first-child { background: none; } :root[data-look="modern"] .cm-strip .strip-item:first-child * { color: #000 !important; } }
+
+/* ===========================================================================
+   Round two (Matt, 2026-12-10): "how can we take that and make it across every object and how those
+   objects interact and mouse hover and pip data and just making it feel really modern and interactive".
+   The Hub already answers a hover with figures (chart.js, the readout) and settles sections on scroll
+   (world.js). This makes those answers look and move like the rest of the look, and gives the same
+   response to every object that can be opened. Motion is transform and opacity only, so nothing here
+   moves content, and all of it stops for a reader who asks for reduced motion.
+   ========================================================================== */
+:root[data-look="modern"] { --m-ease: cubic-bezier(.2, .7, .2, 1); }
+
+/* --- the readout: a dark glass card that follows the cursor ------------------ */
+:root[data-look="modern"] .hoverout { padding: 12px 14px; border-radius: 16px; min-width: 170px;
+  background: color-mix(in srgb, var(--navy) 90%, transparent); color: #fff;
+  -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3);
+  box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--navy) 60%, transparent), inset 0 0 0 1px rgba(255, 255, 255, .1);
+  animation: m-pop .14s var(--m-ease) both; transition: left .06s linear, top .06s linear; }
+:root[data-look="modern"] .hoverout > b { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .78); font-weight: 600; }
+:root[data-look="modern"] .hoverout .ro-rows > div, :root[data-look="modern"] .hoverout .ro-row > span { color: rgba(255, 255, 255, .86); }
+:root[data-look="modern"] .hoverout .ro-row > em { color: #fff; font-size: 14px; }
+:root[data-look="modern"] .hoverout .ro-row > i { border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .25); }
+:root[data-look="modern"] .hoverout, :root[data-look="modern"] .hoverout * { color-scheme: dark; }
+@keyframes m-pop { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* --- charts: the mark under the cursor stands out, its neighbours step back --- */
+:root[data-look="modern"] svg [data-r] { transition: opacity .14s ease, filter .14s ease; }
+:root[data-look="modern"] svg g:has(> [data-r]:hover) > [data-r]:not(:hover) { opacity: .38; }
+:root[data-look="modern"] svg [data-r]:hover { filter: brightness(1.08) saturate(1.15); }
+:root[data-look="modern"] .hover-line { stroke: var(--accent); stroke-dasharray: none; stroke-width: 1.5; opacity: .55; }
+:root[data-look="modern"] svg .pt { transition: r .12s var(--m-ease); }
+:root[data-look="modern"] .cm-card svg rect:not(.hit) { rx: 5px; }
+
+/* --- every object that opens answers the same way: it lifts and its arrow moves --- */
+:root[data-look="modern"] :is(.cm-task, .cm-door, .cm-card .pf-row, .cm-card .fold-item, .cm-card .org-card, .st-card, .row-item[data-click]) {
+  transition: transform .2s var(--m-ease), box-shadow .2s var(--m-ease), border-color .16s ease, background .16s ease; }
+:root[data-look="modern"] :is(.cm-task:not(.is-static):not(.is-still), .cm-door, .cm-card .pf-row, .cm-card .org-card, .st-card, .row-item[data-click]):hover {
+  transform: translateY(-2px); box-shadow: var(--m-lift); }
+:root[data-look="modern"] :is(.cm-task, .cm-door, .cm-card .pf-row, .cm-card .tk) { border-radius: 16px; }
+:root[data-look="modern"] .cm-task .go, :root[data-look="modern"] .cm-door::after, :root[data-look="modern"] .cm-card .pf-row::after { border-radius: 999px; transition: transform .2s var(--m-ease), background .16s ease, color .16s ease; }
+:root[data-look="modern"] .cm-task:hover .go { transform: translateX(3px); }
+:root[data-look="modern"] .cm-door:hover::after { transform: translateX(3px); }
+:root[data-look="modern"] .cm-card .t tbody tr { transition: background .14s ease; }
+:root[data-look="modern"] .cm-card .t tr[data-click]:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+:root[data-look="modern"] .cm-card .t tr[data-click] td:last-child::after { display: inline-block; transition: transform .2s var(--m-ease); }
+:root[data-look="modern"] .cm-card .t tr[data-click]:hover td:last-child::after { transform: translateX(4px); }
+:root[data-look="modern"] .tag { border-radius: 999px; }
+
+/* --- the rail: the open place is a pill with the brand's light on its edge ---- */
+:root[data-look="modern"] #rail .place { border-radius: 14px; transition: background .18s ease, transform .18s var(--m-ease), color .16s ease; }
+:root[data-look="modern"] #rail .place:hover { transform: translateX(2px); }
+:root[data-look="modern"] #rail .place[aria-current="true"] { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+:root[data-look="modern"] #rail .place .place-ico { transition: transform .22s var(--m-ease); }
+:root[data-look="modern"] #rail .place:hover .place-ico { transform: scale(1.12); }
+:root[data-look="modern"] #rail .rail-mark { border-radius: 14px; }
+:root[data-look="modern"] #rail .rail-switch { border-radius: 999px; transition: background .16s ease, transform .18s var(--m-ease); }
+:root[data-look="modern"] #rail .rail-switch:hover { transform: translateY(-1px); }
+
+/* --- the top bar: pills that answer the pointer ------------------------------- */
+:root[data-look="modern"] #bar .pill, :root[data-look="modern"] #bar .basis { transition: transform .18s var(--m-ease), box-shadow .18s ease, border-color .16s ease; }
+:root[data-look="modern"] #bar .pill:not(.pill-still):hover { transform: translateY(-1px); }
+:root[data-look="modern"] #bar .basis { border-radius: 999px; overflow: hidden; }
+:root[data-look="modern"] #bar .basis button { transition: background .18s ease, color .16s ease; }
+:root[data-look="modern"] .btn { transition: transform .16s var(--m-ease), box-shadow .16s ease, background .16s ease; }
+:root[data-look="modern"] .btn:not([disabled]):hover { transform: translateY(-1px); }
+:root[data-look="modern"] .btn:not([disabled]):active { transform: translateY(1px) scale(.98); }
+:root[data-look="modern"] .menu { border-radius: 18px; animation: m-pop .16s var(--m-ease) both; transform-origin: top left; }
+:root[data-look="modern"] .menu :is(button, a) { border-radius: 10px; }
+
+/* --- arriving: the band slides in, the tiles rise one after another ------------ */
+:root[data-look="modern"] #page.enter :is(.cm-head, .page-head) { animation: m-band .5s var(--m-ease) backwards; }
+:root[data-look="modern"] #page.enter :is(.cm-figs, .st-tiles) > .cm-fig,
+:root[data-look="modern"] #page.enter .cm-strip .strip-item { animation: m-rise .46s var(--m-ease) backwards; animation-delay: calc(60ms * var(--mi, 0) + 90ms); }
+:root[data-look="modern"] #page.enter .cm-card { animation: m-rise .5s var(--m-ease) backwards; animation-delay: calc(70ms * var(--mc, 0) + 220ms); }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(1), :root[data-look="modern"] .strip-item:nth-child(1) { --mi: 0; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(2), :root[data-look="modern"] .strip-item:nth-child(2) { --mi: 1; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(3), :root[data-look="modern"] .strip-item:nth-child(3) { --mi: 2; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(4), :root[data-look="modern"] .strip-item:nth-child(4) { --mi: 3; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(5) { --mi: 4; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(6) { --mi: 5; }
+:root[data-look="modern"] .cm > .cm-card:nth-of-type(1) { --mc: 0; } :root[data-look="modern"] .cm > .cm-card:nth-of-type(2) { --mc: 1; }
+:root[data-look="modern"] .cm > .cm-card:nth-of-type(3) { --mc: 2; } :root[data-look="modern"] .cm > .cm-card:nth-of-type(n+4) { --mc: 3; }
+@keyframes m-band { from { opacity: 0; transform: translateY(-10px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes m-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* a figure that is counting up keeps its width, so the tile beside it does not shift */
+:root[data-look="modern"] [data-counting] { font-variant-numeric: tabular-nums lining-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-look="modern"] *, :root[data-look="modern"] *::before, :root[data-look="modern"] *::after { animation: none !important; transition: none !important; }
+  :root[data-look="modern"] :is(.cm-task, .cm-door, .pf-row, .org-card, .st-card, .row-item, .btn, .pill, .place, .cm-fig, .strip-item):hover { transform: none !important; }
+}
+@media print { :root[data-look="modern"] * { animation: none !important; } }
+
+/* ===========================================================================
+   Round three (Matt, 2026-12-10): "make sure that you are making every object feel more modern, more
+   design forward, less analytical and more new age graphic design. i think you can take this so much
+   more forward". Bigger type, colour as shape, soft gradients, round everything, and charts drawn as
+   graphics: fat round bars, thick lines, no ruled grid.
+   ========================================================================== */
+
+/* --- the ground: soft colour fields behind the page, in the client's own colours --- */
+:root[data-look="modern"]:not([data-theme="dark"]) #main { background:
+  radial-gradient(900px 520px at 100% -8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+  radial-gradient(720px 460px at -6% 38%, color-mix(in srgb, var(--accent-lift, var(--accent)) 13%, transparent), transparent 72%),
+  radial-gradient(800px 520px at 88% 96%, color-mix(in srgb, var(--navy) 9%, transparent), transparent 70%); }
+:root[data-look="modern"][data-theme="dark"] #main { background:
+  radial-gradient(900px 520px at 100% -8%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+  radial-gradient(720px 460px at -6% 40%, color-mix(in srgb, var(--accent-lift, var(--accent)) 12%, transparent), transparent 72%); }
+
+/* --- the rail: a colour field of its own, with a soft shape in it --------------- */
+:root[data-look="modern"] #rail { background: linear-gradient(170deg, var(--navy) 0%, color-mix(in srgb, var(--navy) 78%, var(--accent)) 100%); overflow: hidden; }
+:root[data-look="modern"] #rail::before { display: block; content: ""; position: absolute; inset: auto; left: -90px; bottom: 90px; width: 260px; height: 260px; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-lift, var(--accent)) 26%, transparent); filter: blur(6px); opacity: .5; pointer-events: none; }
+:root[data-look="modern"] #rail > * { position: relative; }
+:root[data-look="modern"] #rail .place { padding-top: 11px; padding-bottom: 11px; font-size: 14.5px; }
+:root[data-look="modern"] #rail .place[aria-current="true"] { background: #fff; color: var(--navy); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .45); }
+:root[data-look="modern"] #rail .place[aria-current="true"] .place-count { color: color-mix(in srgb, var(--navy) 60%, transparent); }
+:root[data-look="modern"] #rail .place[aria-current="true"]::before { display: none; }
+:root[data-look="modern"] #rail .place-sub { border-left: 0; margin-left: 12px; }
+:root[data-look="modern"] #rail .place-sub :is(a, button)[aria-current="true"] { background: rgba(255, 255, 255, .16); border-radius: 12px; }
+
+/* --- the band: larger, with a second colour running through it ------------------- */
+:root[data-look="modern"] .cm-head, :root[data-look="modern"] .page-head { border-radius: 30px; padding: clamp(26px, 3.4vw, 44px) clamp(24px, 3.4vw, 44px);
+  background: radial-gradient(520px 320px at 78% 120%, color-mix(in srgb, var(--accent-lift, var(--accent)) 55%, transparent), transparent 70%),
+    linear-gradient(115deg, var(--m-band-a) 0%, color-mix(in srgb, var(--m-band-a) 55%, var(--m-band-b)) 46%, var(--m-band-b) 100%); }
+:root[data-look="modern"] .cm-h1, :root[data-look="modern"] .page-title { font-size: clamp(32px, 4.2vw, 54px); line-height: 1.02; letter-spacing: -.025em; font-weight: 700; }
+:root[data-look="modern"] .cm-line, :root[data-look="modern"] .page-answer { font-size: clamp(15px, 1.25vw, 18.5px); }
+:root[data-look="modern"] .cm-head .cm-eyebrow, :root[data-look="modern"] .page-eyebrow { display: inline-block; justify-self: start; background: rgba(255, 255, 255, .16); border-radius: 999px; padding: 6px 13px; color: #fff; font-size: 10.5px; letter-spacing: .14em; }
+:root[data-look="modern"] .cm-stamp { background: rgba(255, 255, 255, .12); border-radius: 16px; padding: 10px 14px; color: #fff; }
+
+/* --- figures: big numbers, each tile its own colour ------------------------------- */
+:root[data-look="modern"] .cm-v, :root[data-look="modern"] .cm-strip .strip-value { font-size: clamp(32px, 3.3vw, 46px); font-weight: 700; letter-spacing: -.03em; }
+:root[data-look="modern"] .st-tiles .cm-v { font-size: clamp(24px, 2.4vw, 34px); }
+:root[data-look="modern"] .cm-fig, :root[data-look="modern"] .cm-strip .strip-item { border-radius: 26px; overflow: hidden; }
+:root[data-look="modern"] .cm-fig .cm-eyebrow, :root[data-look="modern"] .cm-strip .fig-open, :root[data-look="modern"] .cm-strip .strip-label { font-weight: 600; letter-spacing: .1em; }
+:root[data-look="modern"] :is(.cm-figs, .st-tiles) > .cm-fig:first-child, :root[data-look="modern"] .cm-strip .strip-item:first-child {
+  background: radial-gradient(240px 180px at 105% 0%, color-mix(in srgb, var(--accent) 75%, transparent), transparent 70%), var(--navy); }
+:root[data-look="modern"]:not([data-theme="dark"]) :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(2), :root[data-look="modern"]:not([data-theme="dark"]) .cm-strip .strip-item:nth-child(2) { background: color-mix(in srgb, var(--accent) 16%, var(--paper)); }
+:root[data-look="modern"]:not([data-theme="dark"]) :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(3), :root[data-look="modern"]:not([data-theme="dark"]) .cm-strip .strip-item:nth-child(3) { background: color-mix(in srgb, var(--accent-lift, var(--accent)) 20%, var(--paper)); }
+:root[data-look="modern"]:not([data-theme="dark"]) :is(.cm-figs, .st-tiles) > .cm-fig:nth-child(4), :root[data-look="modern"]:not([data-theme="dark"]) .cm-strip .strip-item:nth-child(4) { background: color-mix(in srgb, var(--navy) 9%, var(--paper)); }
+:root[data-look="modern"] .cm-fig:has(.cm-fig-go)::after { border-radius: 999px; font-weight: 600; }
+
+/* --- cards: rounder, a headline you can read from across the room ----------------- */
+:root[data-look="modern"] { --m-r: 28px; }
+:root[data-look="modern"] .cm-card { padding: clamp(22px, 2.4vw, 34px); }
+:root[data-look="modern"] .cm-h2 { font-size: clamp(22px, 2vw, 30px); letter-spacing: -.02em; font-weight: 700; }
+:root[data-look="modern"] .cm-h2::before { background: var(--navy); color: #fff; width: 34px; height: 34px; display: inline-grid; place-items: center; border-radius: 50%; font-size: 12px; letter-spacing: 0; margin-right: 12px; vertical-align: middle; box-shadow: none; padding: 0; }
+:root[data-look="modern"] .cm-sec-head { border-bottom: 0; padding-bottom: 0; }
+:root[data-look="modern"] .cm-from { background: color-mix(in srgb, var(--accent) 10%, var(--paper)); border-radius: 999px; padding: 6px 12px; }
+:root[data-look="modern"] .panel-foot { background: color-mix(in srgb, var(--accent) 8%, var(--paper)); border-top: 0; }
+
+/* --- charts as graphics: fat round bars, thick lines, no ruled grid ----------------- */
+:root[data-look="modern"] .chart .axis line, :root[data-look="modern"] .chart .axis path { stroke: transparent; }
+:root[data-look="modern"] .chart line.zero, :root[data-look="modern"] .chart .zero { stroke: color-mix(in srgb, var(--ink) 18%, transparent); }
+:root[data-look="modern"] .chart text { font-weight: 500; fill: var(--ink-faint); }
+:root[data-look="modern"] .cm-card svg rect:not(.hit) { rx: 9px; }
+:root[data-look="modern"] .chart path[fill="none"], :root[data-look="modern"] .chart polyline { stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-look="modern"] .chart .pt { stroke: var(--paper); stroke-width: 2.5; }
+:root[data-look="modern"] .chart-legend span { background: color-mix(in srgb, var(--navy) 6%, var(--paper)); border-radius: 999px; padding: 5px 12px; font-weight: 500; }
+:root[data-look="modern"] .chart-legend i { border-radius: 50%; }
+
+/* --- lists and tables: rows as soft blocks, not ruled lines -------------------------- */
+:root[data-look="modern"] .cm-card .rows > .row-item { border: 0; border-radius: 16px; background: color-mix(in srgb, var(--navy) 4%, var(--paper)); margin-bottom: 6px; padding: 13px 16px; }
+:root[data-look="modern"] .cm-card .rows > .row-item:not([data-click]) { border-bottom: 0; border-radius: 16px; background: color-mix(in srgb, var(--navy) 4%, var(--paper)); padding: 13px 16px; }
+:root[data-look="modern"] .cm-card .rows > .row-item.is-key, :root[data-look="modern"] .cm-card .rows > .row-item[aria-current], :root[data-look="modern"] .cm-card .rows > .row-item.on { background: var(--navy); color: #fff; box-shadow: none; }
+:root[data-look="modern"] .cm-card .rows > .row-item.on * , :root[data-look="modern"] .cm-card .rows > .row-item.is-key * { color: #fff; }
+:root[data-look="modern"] .cm-card .t th { border-bottom: 0; background: color-mix(in srgb, var(--navy) 6%, var(--paper)); padding-top: 10px; padding-bottom: 10px; }
+:root[data-look="modern"] .cm-card .t th:first-child { border-radius: 12px 0 0 12px; } :root[data-look="modern"] .cm-card .t th:last-child { border-radius: 0 12px 12px 0; }
+:root[data-look="modern"] .cm-card .t td { border-bottom-color: color-mix(in srgb, var(--navy) 6%, transparent); padding-top: 13px; padding-bottom: 13px; }
+:root[data-look="modern"] .cm-card .t tr.total td { border-top: 0; background: color-mix(in srgb, var(--accent) 9%, var(--paper)); font-weight: 700; }
+:root[data-look="modern"] .cm-card .t tr.total td:first-child { border-radius: 12px 0 0 12px; } :root[data-look="modern"] .cm-card .t tr.total td:last-child { border-radius: 0 12px 12px 0; }
+:root[data-look="modern"] .cm-task { border: 0; background: color-mix(in srgb, var(--navy) 4%, var(--paper)); border-radius: 18px; padding-top: 16px; padding-bottom: 16px; }
+:root[data-look="modern"] .cm-task:hover { background: var(--paper); }
+:root[data-look="modern"] .cm-task::before { width: 5px; border-radius: 5px; top: 14px; bottom: 14px; }
+:root[data-look="modern"] .cm-task .t b { font-size: 15.5px; }
+:root[data-look="modern"] .tag { font-weight: 600; padding: 5px 11px; }
+
+/* --- buttons: one bold shape ---------------------------------------------------------- */
+:root[data-look="modern"] .btn.primary { background: linear-gradient(110deg, var(--navy), color-mix(in srgb, var(--accent) 70%, var(--navy))); border: 0; color: #fff; box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--navy) 70%, transparent); }
+:root[data-look="modern"] .btn:not(.sm) { height: 40px; padding: 0 18px; font-weight: 600; }
+:root[data-look="modern"] .cm-right .btn, :root[data-look="modern"] .cm-sec-head .btn { height: 36px; padding: 0 16px; font-weight: 600; border-color: transparent; background: color-mix(in srgb, var(--navy) 7%, var(--paper)); }
+:root[data-look="modern"] .cm-right .btn:hover, :root[data-look="modern"] .cm-sec-head .btn:hover { background: var(--navy); color: #fff; }
+:root[data-look="modern"] #bar .pill { border: 0; box-shadow: var(--m-lift); min-height: 38px; }
+:root[data-look="modern"] #bar .basis { border: 0; box-shadow: var(--m-lift); }
+:root[data-look="modern"] #bar .basis .on, :root[data-look="modern"] #bar .basis [aria-pressed="true"] { background: var(--navy); color: #fff; border-radius: 999px; }

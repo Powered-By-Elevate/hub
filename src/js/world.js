@@ -133,6 +133,39 @@ export function start() {
   }
 }
 
+/* ------------------------------------------------------------------ counting
+   The modern look's figures count up to their value when a page arrives (Matt, 2026-12-10: "making it
+   feel really modern and interactive"). Only the number's own text is touched and the tile's width is
+   held, so nothing reflows. A figure that has not changed since it was last counted is left alone, so
+   an ordinary repaint does not set every number spinning again. */
+const counted = new Map();
+function count(host) {
+  if (document.documentElement.dataset.look !== 'modern') return;
+  const at = location.hash + '|' + (document.querySelector('#bar .basis .on, #bar .basis [aria-pressed="true"]') || {}).textContent;
+  host.querySelectorAll('.cm-v, .cm-strip .strip-value').forEach((el, i) => {
+    const node = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.nodeValue));
+    if (!node) return;
+    const full = node.nodeValue, key = at + '#' + i;
+    if (counted.get(key) === full) return;
+    const m = full.match(/^(\D*?)(\d[\d,]*)(\.\d+)?(.*)$/s);
+    if (!m) return;
+    const target = parseFloat((m[2] + (m[3] || '')).replace(/,/g, '')), dec = m[3] ? m[3].length - 1 : 0, comma = m[2].includes(',');
+    if (!isFinite(target) || target === 0) return;
+    el.style.minWidth = el.getBoundingClientRect().width + 'px'; el.dataset.counting = '1';
+    const t0 = performance.now(), dur = 720;
+    const fmt = v => { const s = v.toFixed(dec); return comma ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : s; };
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      /* repainted while counting: the new paint starts its own count, and only a count that finished is remembered */
+      if (!node.isConnected) return;
+      if (k >= 1) counted.set(key, full);
+      node.nodeValue = k >= 1 ? full : m[1] + fmt(target * e) + m[4];
+      if (k < 1) requestAnimationFrame(step); else { el.style.minWidth = ''; delete el.dataset.counting; }
+    };
+    requestAnimationFrame(step);
+  });
+}
+
 /* Called by render() with the page's host element, after its markup is in. */
 export function arm(host) {
   index(host);
@@ -147,4 +180,5 @@ export function arm(host) {
   void host.offsetWidth;
   host.classList.add('enter');
   watch(host);
+  count(host);
 }
