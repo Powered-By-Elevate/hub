@@ -1236,7 +1236,7 @@ async function onClick(ev) {
     case 'menu':
       if (app.menu === arg) { closeMenu(); document.getElementById('bar').innerHTML = bar(); break; }
       openMenu(arg, el); break;
-    case 'ptab': case 'psheet': case 'psheet-close': if (Phone.act(act, arg)) render(); break;
+    case 'ptab': case 'pag': case 'psheet': case 'psheet-close': if (Phone.act(act, arg)) render(); break;
     case 'rail-toggle': document.getElementById('rail').classList.toggle('open'); break;
     case 'pick-entity': app.s.data.entity = arg; app.s.save(); closeMenu(); render(); break;
     case 'pick-month': app.s.data.month = arg; app.s.save(); closeMenu(); render(); break;

@@ -12,12 +12,13 @@
 import * as F from './fmt.js';
 import { esc, icon, brandMark } from './icons.js';
 import { measure, span, photo } from './pages/stays.js';
+import { agencyPhone, AG_PHONE } from './pages/agency.js';
 
 const DAY = 86400000;
 const D = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
 const iso = t => new Date(t).toISOString().slice(0, 10);
 const shortDay = s => new Date(D(s)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const state = { tab: 'home' };
+const state = { tab: 'home', ag: 'pulse' };
 
 try {
   const qs = new URLSearchParams(location.search);
@@ -256,6 +257,8 @@ function money(ctx) {
 function tabsFor(ctx, app, pages) {
   const t = [['home', 'Home', 'compass']];
   if (stays(ctx)) t.push(['stays', (ctx.s.pages().find(p => p.id === 'stay-home') || {}).name || 'Rentals', 'store']);
+  /* an agency: its six chairs behind one tab, picked from a row of chips */
+  if (ctx.q.data.agency && ctx.s.pages().find(p => p.id === 'ag-pulse')) t.push(['agency', 'Agency', 'gauge']);
   t.push(['money', 'Money', 'wallet']);
   if (pages['books-home'] && ctx.s.pages().find(p => p.id === 'books-home')) t.push(['todo', 'To do', 'check']);
   return t;
@@ -267,6 +270,8 @@ export function draw(ctx, app, pages) {
   if (!tabs.find(t => t[0] === state.tab)) state.tab = 'home';
   let body;
   if (state.tab === 'stays') body = rentals(ctx);
+  else if (state.tab === 'agency') body = `${top(ctx, 'Agency')}<div class="ph-chips" role="tablist">${AG_PHONE.map(([id, name]) =>
+    `<button class="${id === state.ag ? 'on' : ''}" data-act="pag" data-arg="${id}" role="tab" aria-selected="${id === state.ag}">${esc(name)}</button>`).join('')}</div>${agencyPhone(ctx, state.ag)}`;
   else if (state.tab === 'money') body = money(ctx);
   else if (state.tab === 'todo') body = `${top(ctx, 'To do')}<div class="ph-desk">${pages['books-home'](ctx)}</div>`;
   else body = home(ctx, app);
@@ -277,6 +282,9 @@ export function draw(ctx, app, pages) {
   bar.innerHTML = tabs.map(([id, name, ic]) => `<button class="${id === state.tab ? 'on' : ''}" data-act="ptab" data-arg="${id}">
     <span class="ph-ic">${icon(ic, 22)}${id === 'todo' && todo ? `<em>${todo}</em>` : ''}</span>${esc(name)}</button>`).join('');
   state.ctx = ctx;
+  /* the chip that is on stays in sight: the row is drawn again from its start with every page */
+  if (state.tab === 'agency') requestAnimationFrame(() => { const row = document.querySelector('.ph-chips'), on = row && row.querySelector('.on');
+    if (on) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); });
   return `<div class="ph" data-ptab="${state.tab}">${body}</div>`;
 }
 
@@ -293,6 +301,7 @@ function closeSheet() { const w = document.getElementById('psheet'); if (w) w.re
 /* true when the page should be drawn again */
 export function act(what, arg) {
   if (what === 'ptab') { closeSheet(); state.tab = arg; return true; }
+  if (what === 'pag') { state.ag = AG_PHONE.some(t => t[0] === arg) ? arg : 'pulse'; return true; }
   if (what === 'psheet-close') { closeSheet(); return false; }
   if (what === 'psheet') {
     closeSheet();

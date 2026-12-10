@@ -487,3 +487,8 @@
   :root[data-look="modern"] :is(button, .btn):not(.ag-deal):not(.fig-open) { display: none !important; }
 }
 @media print { :root[data-look="modern"] .cm-card:has(.cm-doors) { display: none !important; } }
+
+/* the charm sits in a tile's top right corner on every kind of tile: the strip's own ::after (a rule along
+   its left edge in the older look) had left it over the label (Matt, 2026-12-10) */
+:root[data-look="modern"][data-charm] .cm-strip .strip-item::after { left: auto; bottom: auto; right: 16px; top: 14px; inset-inline-start: auto; border: 0; border-radius: 0; transform-origin: center; }
+:root[data-look="modern"][data-charm="turtle"] .cm-strip .strip-item::after { top: auto; bottom: 12px; }
