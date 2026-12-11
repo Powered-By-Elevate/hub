@@ -414,8 +414,12 @@ export function draw(ctx, app, pages) {
 function meSheet(ctx) {
   const s = ctx.s, me = s.data.session || {}, out = s.tenant && s.tenant.signout;
   const named = me.name && me.name !== me.email;
+  /* served by the portal (it has a sign-out address): the two places the desktop rail links to are here too
+     (Matt, 2026-12-11: "a way for me to get back to the admin console from mobile", "a way to get to the system status page") */
+  const portal = typeof out === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(out);
   return `<h2>${esc(named ? me.name : 'Your account')}</h2><p class="ph-sub">${esc(me.email || s.data.brand.name || '')}</p>
-    <div class="ph-acts">${typeof out === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(out) ? `<a class="ph-btn" href="${esc(out)}">Sign out</a>` : '<button class="ph-btn" data-act="sign-out">Sign out</button>'}</div>
+    ${portal ? `<div class="ph-links">${me.admin ? '<a class="ph-link" href="/admin/"><b>Admin console</b><span>Switch company</span></a>' : ''}<a class="ph-link" href="/status/"><b>System status</b><span>Every connection, up or down</span></a></div>` : ''}
+    <div class="ph-acts">${portal ? `<a class="ph-btn" href="${esc(out)}">Sign out</a>` : '<button class="ph-btn" data-act="sign-out">Sign out</button>'}</div>
     <p class="ph-foot">Every statement and setting is there when you open this on a computer.</p>`;
 }
 
