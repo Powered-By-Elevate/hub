@@ -70,7 +70,8 @@ export function brand(b, fallback) {
     hero: image(src.hero),
     watermark: image(src.watermark),
     motif: image(src.motif),
-    charm: CHARMS.includes(src.charm) ? src.charm : '',   /* a small brand detail that turns up on hover: see settings.js CHARM */                 /* the brand's own mark, drifting across each page's band in the modern look */
+    charm: CHARMS.includes(src.charm) ? src.charm : '',
+    rider: !!src.rider,                      /* the charm also rides the marked point of a line chart: only for a brand that asks */   /* a small brand detail that turns up on hover: see settings.js CHARM */                 /* the brand's own mark, drifting across each page's band in the modern look */
     look: src.look === 'bright' ? 'bright' : src.look === 'modern' ? 'modern' : '',
     series: series && (series.light.length || series.dark.length) ? series : null,
   };

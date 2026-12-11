@@ -373,22 +373,23 @@
 }
 @media (hover: none) { :root[data-look="modern"][data-charm] :is(.cm-fig, .cm-strip .strip-item)::after { display: none; } }
 
-/* the charm riding a line chart's marked point (chart.js rider()) */
-.pt-rider { overflow: visible; pointer-events: none; transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
-.pt-charm { position: relative; width: 60px; height: 44px; display: grid; place-items: end center; rotate: var(--tilt, 0deg); transform-origin: 50% 90%; transition: rotate .32s cubic-bezier(.2, .8, .2, 1); }
-.pt-charm i { position: relative; display: block; width: 40px; aspect-ratio: 48 / 34; margin-bottom: 6px; animation: pt-ride 1.6s ease-in-out infinite alternate; }
+/* the charm riding a line chart's marked point (chart.js rider()): one element of the page, its top left
+   corner set on the dot, the glyph standing on that point */
+#pt-rider { position: fixed; left: 0; top: 0; z-index: 240; width: 0; height: 0; pointer-events: none; display: none; transition: transform .28s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+.pt-charm { position: absolute; left: -30px; top: -42px; width: 60px; height: 40px; display: grid; place-items: end center; rotate: var(--tilt, 0deg); transform-origin: 50% 100%; transition: rotate .28s cubic-bezier(.2, .8, .2, 1); }
+.pt-charm i { position: relative; display: block; width: 40px; aspect-ratio: 48 / 34; animation: pt-ride 1.6s ease-in-out infinite alternate; }
 .pt-charm i::before { content: ""; position: absolute; inset: 0; background: var(--ink); -webkit-mask: var(--charm) center / contain no-repeat; mask: var(--charm) center / contain no-repeat; }
 :root[data-charm="plane"] .pt-charm i::after { content: ""; position: absolute; right: -3px; top: 22%; width: 7px; height: 56%; border-radius: 50%;
   background: repeating-linear-gradient(180deg, var(--accent) 0 3px, transparent 3px 6px); animation: pt-prop .18s linear infinite; opacity: .9; }
 /* the brand's own mark, nose on: the propeller is a disc of light turning at the nose */
-:root[data-charm="plane"][data-motif] .pt-charm i { width: 58px; aspect-ratio: 2.6; margin-bottom: 4px; }
+:root[data-charm="plane"][data-motif] .pt-charm i { width: 58px; aspect-ratio: 2.6; }
 :root[data-charm="plane"][data-motif] .pt-charm i::after { right: auto; left: 50.5%; top: 4%; width: 30%; height: auto; aspect-ratio: 1;
   background: conic-gradient(var(--accent) 0 10%, transparent 12% 48%, var(--accent) 50% 60%, transparent 62%); animation: pt-spin .3s linear infinite; }
 @keyframes pt-ride { from { transform: translateY(1px); } to { transform: translateY(-3px); } }
 @keyframes pt-prop { to { background-position: 0 6px; } }
 @keyframes pt-spin { to { transform: rotate(360deg); } }
 :root[data-theme="dark"] .pt-charm i::before { background: #fff; }
-@media (prefers-reduced-motion: reduce) { .pt-rider, .pt-charm { transition: none; } .pt-charm i, .pt-charm i::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { #pt-rider, .pt-charm { transition: none; } .pt-charm i, .pt-charm i::after { animation: none !important; } }
 
 /* ================================================================== paper
    Matt, 2026-12-10: "we REALLY need to hone in on making sure the printed page is BEAUTIFUL. like nothing
@@ -482,7 +483,7 @@
   :root[data-look="modern"] :is(.ag-list li, .ag-cal li) { padding: 6px 0; break-inside: avoid; }
   :root[data-look="modern"] .ag-goals { gap: 8px; }
   :root[data-look="modern"] svg.chart { max-height: 190px; }
-  :root[data-look="modern"] .pt-rider { display: none !important; }
+  #pt-rider { display: none !important; }
   :root[data-look="modern"] a { color: inherit !important; text-decoration: none !important; }
   :root[data-look="modern"] :is(button, .btn):not(.ag-deal):not(.fig-open) { display: none !important; }
 }

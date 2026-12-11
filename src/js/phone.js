@@ -72,7 +72,8 @@ function style() {
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.webdriver;
 let wired = false, redraw = null;
 export function arm(host) {
-  const root = document.documentElement, has = root.dataset.motif || root.dataset.charm;
+  /* the scene is for a brand with its own mark in motion (brand.motif): a charm alone does not float in the header */
+  const root = document.documentElement, has = root.dataset.motif;
   const hero = host.querySelector('.ph-hero');
   if (hero && has && !hero.querySelector('.m-sky')) {
     const sky = document.createElement('div'); sky.className = 'm-sky'; sky.setAttribute('aria-hidden', 'true');

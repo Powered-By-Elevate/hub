@@ -85,6 +85,7 @@ export class Settings {
         logoWideOn: brand.logoWideOn || '',   /* 'accent': a white wordmark, set on the brand colour as their site header does */
         hero: brand.hero || null,
         series: brand.series || null,
+        rider: !!brand.rider,                 /* the charm on line charts: off unless the brand asks */
         charm: brand.charm || '',             /* plane, turtle, camera or hardhat: a small detail that turns up on hover */
         motif: brand.motif || null,           /* the brand's mark in motion across the band (modern look) */
         watermark: brand.watermark || null,   /* a one-colour silhouette of the mark, for the brand band */
@@ -200,6 +201,10 @@ export class Settings {
     /* the brand's charm: its own mark when it has one in motion and asked for the plane, else the drawn glyph */
     if (brand.charm) { root.dataset.charm = brand.charm; root.style.setProperty('--charm', `url("${brand.charm === 'plane' && brand.motif ? brand.motif : CHARM[brand.charm]}")`); }
     else { delete root.dataset.charm; root.style.removeProperty('--charm'); }
+    /* ⚖️ Matt, 2026-12-11: the trinket on line charts and the marks afloat in the page band are one brand's own
+       (the agency they were made for). Every other brand keeps the quiet details (the badge that turns over,
+       the charm beside a hovered row, the tab icon) and gets these two only when he says so: brand.rider and brand.motif. */
+    if (brand.rider && brand.charm) root.dataset.rider = '1'; else delete root.dataset.rider;
     if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }
     /* a client's page was written before this look existed and does not name its stylesheet */
     if (root.dataset.look === 'modern' && !document.querySelector('link[href*="modern.css"]')) {

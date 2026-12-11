@@ -1308,36 +1308,48 @@ export function wire(root) {
   root.addEventListener('pointerdown', ev => {
     if (ev.pointerType === 'touch') move(ev);
   }, { passive: true });
-  addEventListener('scroll', hideTip, { passive: true });
+  addEventListener('scroll', () => { hideTip(); hideRider(); }, { passive: true, capture: true });
 }
 
 /* A brand's charm rides the line (Matt, 2026-12-10, of the point marker: "it would be fun if this little
-   circle was a plane with a twirling propeller"). On a line chart of a brand with a charm, the marked point
-   carries the glyph: it glides from point to point as the pointer moves and leans with the slope it is on. */
+   circle was a plane with a twirling propeller"). Only for a brand that asks for it (brand.rider), on a
+   line chart: the marked point carries the glyph, which glides from point to point as the pointer moves
+   and leans with the slope it is on.
+
+   ⛔ It is an ordinary element of the page, placed from where the dot really is on screen. The first cut
+   was an element inside the chart's own drawing, moved with a transform, and browsers do not agree on
+   where that lands: it tracked in Chromium and sat off the dot elsewhere (Matt, 2026-12-11: "it pops up
+   on the far left and then just moves as you move, but it doesn't track the exact dot"). */
+let riderEl = null;
 function rider(svg, i) {
-  if (!document.documentElement.dataset.charm) return;
-  const pts = [...svg.querySelectorAll('.pt')].filter(p => Number(p.dataset.i) === i);
-  if (!pts.length) return;
-  const at = pts[0], cx = +at.getAttribute('cx'), cy = +at.getAttribute('cy');
-  let fo = svg.querySelector('.pt-rider');
-  if (!fo) {
-    fo = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
-    fo.setAttribute('class', 'pt-rider'); fo.setAttribute('width', '60'); fo.setAttribute('height', '44');
-    fo.setAttribute('x', '-30'); fo.setAttribute('y', '-40');
-    fo.innerHTML = '<div xmlns="http://www.w3.org/1999/xhtml" class="pt-charm"><i></i></div>';
-    svg.appendChild(fo);
+  if (!document.documentElement.dataset.rider) return;
+  const pts = [...svg.querySelectorAll('.pt')];
+  const at = pts.find(p => Number(p.dataset.i) === i);
+  if (!at) { hideRider(); return; }
+  if (!riderEl) {
+    riderEl = document.createElement('div'); riderEl.id = 'pt-rider'; riderEl.setAttribute('aria-hidden', 'true');
+    riderEl.innerHTML = '<div class="pt-charm"><i></i></div>';
+    document.body.appendChild(riderEl);
   }
-  const same = [...svg.querySelectorAll('.pt')].filter(p => p.parentNode === at.parentNode || true);
-  const near = d => same.find(p => Number(p.dataset.i) === i + d && Math.abs(+p.getAttribute('cy') - cy) < 1e6);
-  const a = near(-1) || at, b = near(1) || at;
-  const tilt = Math.max(-28, Math.min(28, Math.atan2(+b.getAttribute('cy') - +a.getAttribute('cy'), (+b.getAttribute('cx') - +a.getAttribute('cx')) || 1) * 180 / Math.PI));
-  fo.style.display = '';
-  fo.style.transform = `translate(${cx}px, ${cy}px)`;
-  fo.firstElementChild.style.setProperty('--tilt', tilt.toFixed(1) + 'deg');
+  const same = pts.filter(p => p.parentNode === at.parentNode && p.getAttribute('fill') === at.getAttribute('fill') && p.getAttribute('stroke') === at.getAttribute('stroke'));
+  const box = p => { const r = p.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  const here = box(at), a = same.find(p => Number(p.dataset.i) === i - 1), b = same.find(p => Number(p.dataset.i) === i + 1);
+  const pa = a ? box(a) : here, pb = b ? box(b) : here;
+  const tilt = Math.max(-28, Math.min(28, Math.atan2(pb.y - pa.y, (pb.x - pa.x) || 1) * 180 / Math.PI));
+  /* the first showing lands on the dot at once: gliding in from wherever it last stood reads as a miss */
+  const fresh = riderEl.style.display === 'none' || !riderEl.dataset.on;
+  if (fresh) riderEl.style.transition = 'none';
+  riderEl.style.display = 'block'; riderEl.dataset.on = '1';
+  /* a page drawn at a zoom of its own measures in one scale and places in another: divide it out */
+  const k = (document.body.offsetWidth && document.body.getBoundingClientRect().width / document.body.offsetWidth) || 1;
+  riderEl.style.transform = `translate3d(${(here.x / k).toFixed(1)}px, ${(here.y / k).toFixed(1)}px, 0)`;
+  riderEl.firstElementChild.style.setProperty('--tilt', tilt.toFixed(1) + 'deg');
+  if (fresh) { void riderEl.offsetWidth; riderEl.style.transition = ''; }
 }
+function hideRider() { if (riderEl) { riderEl.style.display = 'none'; delete riderEl.dataset.on; } }
 
 function clearCursor(root) {
-  for (const r of root.querySelectorAll('svg .pt-rider')) r.style.display = 'none';
+  hideRider();
   for (const c of root.querySelectorAll('svg g.cursor')) c.style.display = 'none';
   for (const d of root.querySelectorAll('svg .pt.on')) d.classList.remove('on');
 }
