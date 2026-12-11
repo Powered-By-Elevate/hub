@@ -2,16 +2,16 @@
    when it draws the phone layout, so the desktop and the tablet are untouched. Colours come from the
    client's brand variables, so each client's phone wears their own colours. */
 html[data-phone] #rail, html[data-phone] #tabs, html[data-phone] #bar { display: none !important; }
-html[data-phone] #page { padding: 0 16px calc(96px + env(safe-area-inset-bottom)); max-width: none; }
+html[data-phone] { --gut: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); -webkit-text-size-adjust: 100%; overscroll-behavior-y: contain; }
+html[data-phone] #page { padding: 0 var(--gut) calc(96px + env(safe-area-inset-bottom, 0px)); max-width: none; }
+html[data-phone] :is(button, a, [data-act], [role="button"]) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+html[data-phone] .ph { touch-action: pan-y; }
 html[data-phone] body { background: var(--ground); }
 
 .ph { display: flex; flex-direction: column; gap: 14px; padding-top: calc(14px + env(safe-area-inset-top)); font-family: var(--font-body); color: var(--ink); }
-.ph > * { animation: ph-in .42s cubic-bezier(.2, .7, .2, 1) both; }
-.ph > *:nth-child(2) { animation-delay: .04s; } .ph > *:nth-child(3) { animation-delay: .08s; }
-.ph > *:nth-child(4) { animation-delay: .12s; } .ph > *:nth-child(5) { animation-delay: .16s; }
-.ph > *:nth-child(n+6) { animation-delay: .2s; }
+/* nothing moves on a plain redraw: only a view that was just opened plays in (.ph.enter, further down) */
 @keyframes ph-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ph > *, .ph-sheet, .ph-back { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ph-sheet, .ph-back { animation: none !important; } }
 
 .ph-top { display: flex; align-items: center; gap: 12px; padding: 4px 2px 0; }
 .ph-mark { width: 42px; height: 42px; border-radius: 12px; background: var(--paper); box-shadow: var(--shadow-sm); display: grid; place-items: center; overflow: hidden; flex: none; }
@@ -99,20 +99,29 @@ a.ph-btn { display: block; text-align: center; text-decoration: none; }
 .ph-desk .btn { padding-left: 16px; padding-right: 16px; font-size: 15px; }
 .ph-desk .page-head, .ph-desk .page-title { display: none; }
 
-#ptabs { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 300; display: flex; background: color-mix(in srgb, var(--paper) 90%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border-radius: 24px; box-shadow: var(--shadow-lg); padding: 6px; border: 1px solid var(--rule-soft); }
+#ptabs { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 300; display: flex; background: color-mix(in srgb, var(--paper) 90%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border-radius: 24px; box-shadow: var(--shadow-lg); padding: 6px; border: 1px solid var(--rule-soft); }
 #ptabs button { flex: 1; border: 0; background: none; font: 600 11.5px var(--font-body); color: var(--ink-faint); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 7px; border-radius: 18px; min-height: 52px; }
 #ptabs button.on { color: var(--ink); background: var(--tint); }
 #ptabs button.on svg { color: var(--accent); }
 .ph-ic { position: relative; display: block; height: 22px; }
 .ph-ic em { position: absolute; top: -5px; right: -11px; min-width: 17px; height: 17px; border-radius: 9px; background: #b3261e; color: #fff; font: 700 10.5px/17px var(--font-body); text-align: center; padding: 0 4px; font-style: normal; }
 
-#psheet { position: fixed; inset: 0; z-index: 400; }
-.ph-back { position: absolute; inset: 0; background: rgba(8, 14, 24, .5); animation: ph-fade .22s ease both; }
-.ph-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: var(--paper); color: var(--ink); border-radius: 26px 26px 0 0; padding: 8px 18px calc(28px + env(safe-area-inset-bottom)); animation: ph-up .32s cubic-bezier(.2, .8, .2, 1) both; font-family: var(--font-body); }
-.ph-sheet h2 { margin: 6px 0 2px; font-family: var(--font-display); font-weight: 600; font-size: 26px; letter-spacing: -.01em; }
+.psheet { position: fixed; inset: 0; z-index: 400; }
+.ph-back { position: absolute; inset: 0; background: rgba(8, 14, 24, .5); animation: ph-fade .22s ease backwards; transition: opacity .26s ease; touch-action: none; }
+.ph-sheet { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; max-height: 88vh; max-height: min(90dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 14px)); background: var(--paper); color: var(--ink); border-radius: 26px 26px 0 0;
+  animation: ph-up .34s cubic-bezier(.2, .8, .2, 1) backwards; transition: transform .3s cubic-bezier(.2, .8, .2, 1); will-change: transform; font-family: var(--font-body); box-shadow: 0 -18px 40px -22px rgba(0, 0, 0, .45); }
+/* the sheet's own colour runs on below it, so a pull up never shows the page through the bottom edge */
+.ph-sheet::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 60vh; background: inherit; }
+.ph-sbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 0 max(18px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); }
+.psheet.drag .ph-sheet, .psheet.drag .ph-back { transition: none; }
+.psheet.out { pointer-events: none; }
+.psheet.out .ph-sheet { transition: transform .26s cubic-bezier(.4, 0, 1, 1); transform: translate3d(0, 105%, 0) !important; }
+.psheet.out .ph-back { opacity: 0 !important; }
+.ph-sheet h2 { margin: 2px 0 2px; font-family: var(--font-display); font-weight: 600; font-size: 26px; letter-spacing: -.01em; }
 .ph-sub { margin: 0 0 14px; font-size: 14px; color: var(--ink-faint); }
 .ph-sheet .ph-tile { background: var(--ground); box-shadow: none; }
-.ph-grab { display: block; width: 100%; height: 44px; border: 0; background: none; position: relative; }
+.ph-grab { flex: none; display: block; width: 100%; height: 44px; border: 0; background: none; position: relative; touch-action: none; }
 .ph-grab::after { content: ""; position: absolute; left: 50%; top: 10px; width: 42px; height: 5px; margin-left: -21px; border-radius: 5px; background: var(--rule); }
 @keyframes ph-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes ph-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -121,7 +130,7 @@ a.ph-btn { display: block; text-align: center; text-decoration: none; }
 html[data-phone] .ph-sub0 { display: block; font-size: 12px; font-weight: 500; line-height: 1.3; opacity: .8; margin: 2px 0 6px; vertical-align: baseline; }
 
 /* an agency on a phone: the six chairs as chips, and the lists they open (pages/agency.js agencyPhone) */
-.ph-chips { position: relative; display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+.ph-chips { position: relative; display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding: 0 var(--gut); margin: 0 calc(-1 * var(--gut)); padding: 2px var(--gut) 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
 .ph-chips::-webkit-scrollbar { display: none; }
 .ph-chips button { flex: 0 0 auto; scroll-snap-align: start; border: 0; border-radius: 999px; padding: 0 16px; min-height: 44px; font: inherit; font-size: 14px; font-weight: 600; background: var(--paper); color: var(--ink-soft); box-shadow: var(--shadow-sm); }
 .ph-chips button.on { background: var(--navy); color: #fff; }
@@ -261,3 +270,91 @@ html:not([data-phone]) #ppull { display: none !important; }
 .ph-sheet .ag-alert { margin: 0 0 4px; }
 @media (prefers-reduced-motion: reduce) { .ph.enter .ag-stack { animation: none !important; } }
 .ag-plist li[data-act] { min-height: 48px; }
+
+
+/* ------------------------------------------------------------ turning between views
+   A finger across the page leans it (phone.js pager), and the view that arrives comes in from the side it
+   was pulled from. The header and the row of chips hold still: they are the frame, not the page. */
+.ph.swipe > :not(.ph-top):not(.ph-chips):not(.mast) { transform: translate3d(var(--dx, 0), 0, 0); }
+.ph.swipe > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { transform: translate3d(var(--dx, 0), 0, 0); }
+.ph.enter:is(.dir-next, .dir-prev) > :is(.ph-top, .ph-chips) { animation: none; }
+.ph.enter.dir-next > :not(.ph-top):not(.ph-chips):not(.mast) { animation-name: ph-from-r; }
+.ph.enter.dir-prev > :not(.ph-top):not(.ph-chips):not(.mast) { animation-name: ph-from-l; }
+@keyframes ph-from-r { from { opacity: 0; transform: translate3d(44px, 0, 0); } }
+@keyframes ph-from-l { from { opacity: 0; transform: translate3d(-44px, 0, 0); } }
+
+/* ------------------------------------------------------------ the masthead look
+   For a brand with its own scene (brand.motif). The pieces that open a view (header, chips, the answer, its
+   four figures) run together as one dark block from edge to edge and up under the status bar, set in the
+   brand's display face. The row of chips stays at the top of the glass as the page scrolls. Below it the
+   page is the brand's paper, and each card is a numbered section under a heavy rule, not a box. */
+html[data-phone][data-motif] { background: var(--navy); }
+html[data-phone][data-motif] body { background: none; }
+html[data-phone][data-motif] #page { background: var(--ground); min-height: 100vh; min-height: 100dvh; }
+html[data-phone][data-motif] body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: var(--navy); z-index: 260; }
+html[data-phone][data-motif] .ph { padding-top: 0; counter-reset: sec; }
+html[data-phone][data-motif] .ph > .mast { margin: -14px calc(-1 * var(--gut)) 0; padding-left: var(--gut); padding-right: var(--gut); background: var(--navy); color: #fff; border-radius: 0; box-shadow: none; }
+html[data-phone][data-motif] .ph > .mast:first-child { margin-top: 0; padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
+html[data-phone][data-motif] .ph > .mast-end { border-radius: 0 0 30px 30px; padding-bottom: 24px; box-shadow: 0 18px 30px -24px rgba(0, 0, 0, .55); }
+html[data-phone][data-motif] .ph.enter > .mast { animation: none; }
+html[data-phone][data-motif] .ph.enter > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation: ph-rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
+html[data-phone][data-motif] .ph.enter.dir-next > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation-name: ph-from-r; }
+html[data-phone][data-motif] .ph.enter.dir-prev > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation-name: ph-from-l; }
+
+html[data-phone][data-motif] .ph-top.mast { padding-bottom: 14px; }
+html[data-phone][data-motif] .ph-top.mast .ph-mark { background: rgba(255, 255, 255, .08); box-shadow: none; }
+html[data-phone][data-motif] .ph-top.mast small { color: rgba(255, 255, 255, .62); }
+html[data-phone][data-motif] .ph-top.mast b { color: #fff; font-weight: 800; font-size: 24px; letter-spacing: .02em; }
+html[data-phone][data-motif] .ph-top.mast .ph-me { background: rgba(255, 255, 255, .1); color: #fff; box-shadow: none; }
+
+html[data-phone][data-motif] .ph-chips.mast { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 200; gap: 22px; padding-top: 0; padding-bottom: 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+html[data-phone][data-motif] .ph-chips.mast button { background: none; box-shadow: none; border-radius: 0; padding: 0; min-height: 46px; color: rgba(255, 255, 255, .58);
+  font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: .05em; text-transform: uppercase; border-bottom: 3px solid transparent; margin-bottom: -1px; transition: color .2s, border-color .2s; }
+html[data-phone][data-motif] .ph-chips.mast button.on { color: #fff; border-bottom-color: var(--accent); }
+html[data-phone][data-motif] .ph-seg.mast { padding-top: 6px; padding-bottom: 6px; border-radius: 0; }
+html[data-phone][data-motif] .ph-seg.mast.mast-end { padding-bottom: 22px; border-radius: 0 0 30px 30px; }
+html[data-phone][data-motif] .ph-grid.mast + .ph-seg.mast { padding-top: 0; }
+html[data-phone][data-motif] .ph-seg.mast button { color: rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .08); border-radius: 0; }
+html[data-phone][data-motif] .ph-seg.mast button:first-child { border-radius: 12px 0 0 12px; } html[data-phone][data-motif] .ph-seg.mast button:last-child { border-radius: 0 12px 12px 0; }
+html[data-phone][data-motif] .ph-seg.mast button.on { background: var(--accent); color: #fff; box-shadow: none; }
+
+html[data-phone][data-motif] .ph-hero.mast { padding-top: 26px; padding-bottom: 22px; background: radial-gradient(130% 95% at 105% -5%, color-mix(in srgb, var(--accent) 62%, transparent), transparent 62%) var(--navy); }
+html[data-phone][data-motif] .ph-hero.mast::after { display: none; }
+html[data-phone][data-motif] .ph-hero.mast .ph-eyebrow { display: block; color: color-mix(in srgb, var(--accent) 62%, #fff); letter-spacing: .12em; }
+html[data-phone][data-motif] .ph-hero.mast .ph-eyebrow::before { content: ""; display: block; width: 46px; height: 5px; background: var(--accent); margin-bottom: 14px; }
+html[data-phone][data-motif] .ph-hero.mast strong { font-size: clamp(64px, 23vw, 96px); line-height: .9; margin: 10px 0 12px; letter-spacing: 0; }
+html[data-phone][data-motif] .ph-hero.mast p { font-size: 16px; max-width: 30ch; opacity: .9; }
+html[data-phone][data-motif] .ph-hero.mast .ph-meter { height: 8px; border-radius: 0; background: rgba(255, 255, 255, .16); }
+html[data-phone][data-motif] .ph-hero.mast .ph-meter i { border-radius: 0; background: var(--accent); }
+html[data-phone][data-motif] .ph-hero.mast .ph-tag { background: rgba(255, 255, 255, .12); border-radius: 0; }
+
+html[data-phone][data-motif] .ph-grid.mast { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .14); }
+html[data-phone][data-motif] .ph-grid.mast.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html[data-phone][data-motif] .ph-grid.mast .ph-tile { background: none; box-shadow: none; border-radius: 0; padding: 0 8px 0 10px; border-left: 1px solid rgba(255, 255, 255, .16); text-align: left; }
+html[data-phone][data-motif] .ph-grid.mast .ph-tile:first-child { border-left: 0; padding-left: 0; }
+html[data-phone][data-motif] .ph-grid.mast .ph-l { color: rgba(255, 255, 255, .62); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; line-height: 1.25; min-height: 2.5em; }
+html[data-phone][data-motif] .ph-grid.mast .ph-tile > b { color: #fff; font-size: 25px; line-height: 1; margin-top: 4px; white-space: nowrap; }
+html[data-phone][data-motif] .ph-grid.mast .ph-s { color: rgba(255, 255, 255, .55); font-size: 10.5px; line-height: 1.25; margin-top: 5px; }
+html[data-phone][data-motif] .ph-grid.mast .ph-tile::after { right: 2px; top: 0; width: 26px; height: 18px; }
+
+html[data-phone][data-motif] .ph > .ph-card:not(.ph-status):not(.ph-nudge) { counter-increment: sec; background: none; box-shadow: none; border-radius: 0; padding: 16px 0 4px; border-top: 3px solid var(--ink); margin-top: 10px; }
+html[data-phone][data-motif] .ph > .ph-card:not(.ph-status):not(.ph-nudge) > h3 { display: flex; align-items: baseline; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 27px; line-height: 1; letter-spacing: .01em; color: var(--ink); margin-bottom: 12px; }
+html[data-phone][data-motif] .ph > .ph-card:not(.ph-status):not(.ph-nudge) > h3::before { content: counter(sec, decimal-leading-zero); font-size: 14px; letter-spacing: .08em; color: var(--accent-deep, var(--accent)); }
+html[data-phone][data-motif] .ph .ag-pnote { margin-top: -4px; font-size: 13.5px; color: var(--ink-soft); }
+html[data-phone][data-motif] .ph :is(.ph-track, .ag-stack) { background: var(--rule-soft); border-radius: 0; }
+html[data-phone][data-motif] .ph .ag-board button { background: var(--paper); border-radius: 0; box-shadow: var(--shadow-sm); }
+html[data-phone][data-motif] .ph .ag-board button.warn { background: var(--warn-tint); } html[data-phone][data-motif] .ph .ag-board button.bad { background: var(--bad-tint); }
+html[data-phone][data-motif] .ph .ag-plist li { border-bottom-color: var(--rule); }
+html[data-phone][data-motif] .ph > .ph-seg:not(.mast) { margin-top: 6px; }
+
+html[data-phone][data-motif] #ptabs { background: color-mix(in srgb, var(--navy) 94%, transparent); }
+html[data-phone][data-motif] #ptabs button { color: rgba(255, 255, 255, .6); }
+html[data-phone][data-motif] #ptabs button.on { color: #fff; background: rgba(255, 255, 255, .1); }
+html[data-phone][data-motif] #ppull { border: 2px solid rgba(255, 255, 255, .35); }
+
+html[data-phone][data-motif] .ph-sheet h2 { font-weight: 800; font-size: 36px; line-height: .95; text-transform: uppercase; letter-spacing: .01em; margin-bottom: 6px; }
+html[data-phone][data-motif] .ph-sheet h3 { font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: .03em; color: var(--ink); border-top: 2px solid var(--ink); padding-top: 12px; }
+html[data-phone][data-motif] .ph-sheet :is(.ph-tile, .ph-lines, .ag-lights span, .ag-say, .ph-btn) { border-radius: 0; }
+html[data-phone][data-motif] .ph-btn.go { background: var(--accent); border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .ph-sheet, .ph-back, .psheet.out .ph-sheet { transition: none !important; } html[data-phone][data-motif] .ph.enter > .mast > * { animation: none !important; } }
+.ph-sbody > h2:first-child { margin-top: -8px; }

@@ -51,6 +51,9 @@ export function on(s) {
 
 /* its stylesheet rides with the module, so no page shell has to name it */
 function style() {
+  /* the page runs to the edges of the glass, so the notch, the home bar and a rounded corner are ours to leave room for */
+  const vp = document.querySelector('meta[name="viewport"]');
+  if (vp && !/viewport-fit/.test(vp.content)) vp.content += ', viewport-fit=cover';
   if (document.getElementById('phone-css')) return;
   const l = document.createElement('link');
   l.id = 'phone-css'; l.rel = 'stylesheet';
@@ -70,7 +73,45 @@ function style() {
    - pulling down at the top of a page draws the charm out, and letting go past the line plays the view in again.
    Nothing here for anyone who asked for less motion, and never for a robot. */
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.webdriver;
-let wired = false, redraw = null;
+let wired = false, redraw = null, pagerOn = false;
+
+/* a finger across an Agency view turns to the next one. The page leans with the finger, a short or slow
+   drag falls back, and the first and last views resist. The edges of the glass are left to the browser's
+   own back gesture, and anything that scrolls sideways itself keeps its own drag. */
+function pager(root) {
+  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0;
+  const page = () => document.querySelector('.ph');
+  const at = () => AG_PHONE.findIndex(t => t[0] === state.ag);
+  addEventListener('touchstart', ev => {
+    x0 = null; on = false;
+    if (!root.hasAttribute('data-phone') || state.tab !== 'agency' || document.getElementById('psheet') || ev.touches.length !== 1) return;
+    const t = ev.touches[0], el = ev.target;
+    if (t.clientX < 28 || t.clientX > innerWidth - 28) return;
+    if (el.closest && el.closest('.ph-chips, #ptabs, .ag-heat, .ag-sim-deals, input, select, textarea')) return;
+    x0 = t.clientX; y0 = t.clientY; dx = 0; t0 = performance.now();
+  }, { passive: true });
+  addEventListener('touchmove', ev => {
+    if (x0 == null) return;
+    const t = ev.touches[0], mx = t.clientX - x0, my = t.clientY - y0, el = page();
+    if (!el) { x0 = null; return; }
+    if (!on) {
+      if (Math.abs(my) > 10 && Math.abs(my) >= Math.abs(mx)) { x0 = null; return; }
+      if (Math.abs(mx) < 14 || Math.abs(mx) < Math.abs(my) * 1.6) return;
+      on = true; el.classList.add('swipe');
+    }
+    const i = at(), wall = (mx > 0 && i <= 0) || (mx < 0 && i >= AG_PHONE.length - 1);
+    dx = mx;
+    el.style.setProperty('--dx', (mx * (wall ? .12 : .45)).toFixed(1) + 'px');
+  }, { passive: true });
+  const end = ev => {
+    if (x0 == null || !on) { x0 = null; return; }
+    const el = page(), i = at(), to = i + (dx < 0 ? 1 : -1), fast = Math.abs(dx) / Math.max(1, performance.now() - t0) > .5;
+    x0 = null; on = false;
+    if (el) { el.classList.remove('swipe'); el.style.removeProperty('--dx'); }
+    if ((Math.abs(dx) > 72 || (fast && Math.abs(dx) > 36)) && AG_PHONE[to] && redraw) { state.ag = AG_PHONE[to][0]; state.fresh = true; state.dir = dx < 0 ? 1 : -1; redraw(); }
+  };
+  addEventListener('touchend', end, { passive: true }); addEventListener('touchcancel', end, { passive: true });
+}
 export function arm(host) {
   /* the scene is for a brand with its own mark in motion (brand.motif): a charm alone does not float in the header */
   const root = document.documentElement, has = root.dataset.motif;
@@ -80,6 +121,18 @@ export function arm(host) {
     sky.innerHTML = '<span class="m-cloud c1"></span><span class="m-cloud c2"></span><div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b></b></i></div>';
     hero.appendChild(sky);
   }
+  /* a brand with its own scene gets a masthead: the pieces that open a view run together as one dark block,
+     edge to edge, and what follows reads as numbered sections on the page */
+  const ph = host.querySelector('.ph');
+  if (ph && has) {
+    let last = null;
+    for (const el of ph.children) { if (!el.matches('.ph-top, .ph-seg, .ph-chips, .ph-hero, .ph-grid')) break; el.classList.add('mast'); last = el; }
+    if (last) last.classList.add('mast-end');
+    let tc = document.querySelector('meta[name="theme-color"]');
+    if (!tc) { tc = document.createElement('meta'); tc.name = 'theme-color'; document.head.appendChild(tc); }
+    const navy = getComputedStyle(root).getPropertyValue('--navy').trim(); if (navy) tc.content = navy;
+  }
+  if (!pagerOn) { pagerOn = true; pager(root); }
   if (calm()) return;
   countUp(host);
   if (wired) return;
@@ -345,12 +398,17 @@ export function draw(ctx, app, pages) {
   state.ctx = ctx;
   /* a sheet that is open reads the page's switches, so it is drawn again with the page under it */
   const open = state.sheet && document.querySelector('#psheet .ph-sheet');
-  if (open) { const html = sheetHtml(state.sheet); if (html) open.innerHTML = GRAB + html; }
+  if (open) { const html = sheetHtml(state.sheet), body = open.querySelector('.ph-sbody'); if (html && body) body.innerHTML = html; }
   /* the chip that is on stays in sight: the row is drawn again from its start with every page */
   if (state.tab === 'agency') requestAnimationFrame(() => { const row = document.querySelector('.ph-chips'), on = row && row.querySelector('.on');
     if (on) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); });
   const enter = state.fresh; state.fresh = false;
-  return `<div class="ph${enter ? ' enter' : ''}" data-ptab="${state.tab}" data-pview="${state.tab}${state.tab === 'agency' ? '-' + state.ag : ''}">${body}</div>`;
+  const dir = enter && state.dir ? (state.dir > 0 ? ' dir-next' : ' dir-prev') : ''; state.dir = 0;
+  /* a view that was not on the screen a moment ago opens at its top */
+  const key = state.tab + (state.tab === 'agency' ? '-' + state.ag : '');
+  if (state.key && state.key !== key) requestAnimationFrame(() => { if (!document.body.dataset.lock) scrollTo({ top: 0, behavior: 'instant' }); });
+  state.key = key;
+  return `<div class="ph${enter ? ' enter' : ''}${dir}" data-ptab="${state.tab}" data-pview="${state.tab}${state.tab === 'agency' ? '-' + state.ag : ''}">${body}</div>`;
 }
 
 function meSheet(ctx) {
@@ -361,7 +419,62 @@ function meSheet(ctx) {
     <p class="ph-foot">Every statement and setting is there when you open this on a computer.</p>`;
 }
 
-function closeSheet() { const w = document.getElementById('psheet'); if (w) w.remove(); state.sheet = null; }
+/* ------------------------------------------------------------------- sheets
+   A sheet comes up from the bottom edge and goes back the way it came. It follows a finger pulled down on
+   its handle, or on its content once that is scrolled to its top, and lets go past a third of its height
+   or on a quick flick. The page behind it is held still while it is up, and the sheet keeps clear of the
+   home bar, the notch and the corners. */
+let lockY = 0;
+function lock(on) {
+  const b = document.body;
+  if (on) { if (b.dataset.lock) return; lockY = scrollY; b.dataset.lock = '1'; Object.assign(b.style, { position: 'fixed', top: -lockY + 'px', left: '0', right: '0' }); }
+  else if (b.dataset.lock) { delete b.dataset.lock; Object.assign(b.style, { position: '', top: '', left: '', right: '' }); scrollTo({ top: lockY, behavior: 'instant' }); }
+}
+function closeSheet(slide) {
+  const w = document.getElementById('psheet');
+  state.sheet = null;
+  if (!w) return;
+  lock(false);
+  if (!slide || matchMedia('(prefers-reduced-motion: reduce)').matches) { w.remove(); return; }
+  w.removeAttribute('id'); w.classList.add('psheet', 'out');
+  setTimeout(() => w.remove(), 280);
+}
+function openSheet(html) {
+  const w = document.createElement('div');
+  w.id = 'psheet'; w.className = 'psheet';
+  w.innerHTML = `<div class="ph-back" data-act="psheet-close"></div><div class="ph-sheet" role="dialog" aria-modal="true">${GRAB}<div class="ph-sbody">${html}</div></div>`;
+  document.body.appendChild(w);
+  lock(true);
+  const sh = w.querySelector('.ph-sheet'), back = w.querySelector('.ph-back');
+  let y0 = null, x0 = 0, dy = 0, drag = false, ly = 0, lt = 0, v = 0;
+  sh.addEventListener('touchstart', ev => {
+    const t = ev.touches[0], body = sh.querySelector('.ph-sbody');
+    y0 = ev.touches.length === 1 && (!body.contains(ev.target) || body.scrollTop <= 0) ? t.clientY : null;
+    x0 = t.clientX; dy = 0; drag = false; ly = t.clientY; lt = performance.now(); v = 0;
+  }, { passive: true });
+  sh.addEventListener('touchmove', ev => {
+    if (y0 == null) return;
+    const t = ev.touches[0]; dy = t.clientY - y0;
+    if (!drag) {
+      if (dy < -4) { y0 = null; return; }
+      if (dy < 8 || Math.abs(t.clientX - x0) > dy) return;
+      drag = true; w.classList.add('drag');
+    }
+    if (ev.cancelable) ev.preventDefault();
+    if (performance.now() > lt) { v = (t.clientY - ly) / (performance.now() - lt); ly = t.clientY; lt = performance.now(); }
+    const d = Math.max(0, dy);
+    sh.style.transform = `translate3d(0, ${d.toFixed(1)}px, 0)`;
+    back.style.opacity = Math.max(0, 1 - d / sh.offsetHeight).toFixed(3);
+  }, { passive: false });
+  const end = () => {
+    if (!drag) { y0 = null; return; }
+    drag = false; y0 = null; w.classList.remove('drag');
+    if (dy > Math.min(160, sh.offsetHeight * .33) || (v > .5 && dy > 24)) { closeSheet(true); return; }
+    sh.style.transform = ''; back.style.opacity = '';
+  };
+  sh.addEventListener('touchend', end, { passive: true }); sh.addEventListener('touchcancel', end, { passive: true });
+  back.addEventListener('touchmove', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
+}
 function sheetHtml(arg) {
   const [kind, id] = String(arg).split(':');
   return !state.ctx ? '' : kind === 'prop' ? propSheet(state.ctx, id) : kind === 'me' ? meSheet(state.ctx) : /^ag[cmds]$/.test(kind) ? agencySheet(state.ctx, kind, id) : '';
@@ -371,17 +484,15 @@ const GRAB = '<button class="ph-grab" data-act="psheet-close" aria-label="Close"
 /* true when the page should be drawn again */
 export function act(what, arg) {
   if (what === 'ptab') { closeSheet(); state.fresh = state.tab !== arg; state.tab = arg; return true; }
-  if (what === 'pag') { closeSheet(); if (state.tab !== 'agency') { state.tab = 'agency'; state.fresh = true; } const to = AG_PHONE.some(t => t[0] === arg) ? arg : 'pulse'; state.fresh = state.fresh || to !== state.ag; state.ag = to; return true; }
-  if (what === 'psheet-close') { closeSheet(); return false; }
+  if (what === 'pag') { closeSheet(); if (state.tab !== 'agency') { state.tab = 'agency'; state.fresh = true; } const to = AG_PHONE.some(t => t[0] === arg) ? arg : 'pulse'; const ix = k => AG_PHONE.findIndex(t => t[0] === k);
+    if (to !== state.ag) { state.dir = state.fresh ? 0 : Math.sign(ix(to) - ix(state.ag)); state.fresh = true; } state.ag = to; return true; }
+  if (what === 'psheet-close') { closeSheet(true); return false; }
   if (what === 'psheet') {
     closeSheet();
     const html = sheetHtml(arg);
     if (!html) return false;
+    openSheet(html);
     state.sheet = String(arg);
-    const w = document.createElement('div');
-    w.id = 'psheet';
-    w.innerHTML = `<div class="ph-back" data-act="psheet-close"></div><div class="ph-sheet" role="dialog" aria-modal="true">${GRAB}${html}</div>`;
-    document.body.appendChild(w);
   }
   return false;
 }
