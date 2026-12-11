@@ -198,8 +198,11 @@ export class Settings {
     root.dataset.theme = d.theme;
     root.dataset.look = brand.look || previewLook();
     if (brand.type.caps) root.dataset.caps = '1'; else delete root.dataset.caps;
-    /* the brand's charm: its own mark when it has one in motion and asked for the plane, else the drawn glyph */
-    if (brand.charm) { root.dataset.charm = brand.charm; root.style.setProperty('--charm', `url("${brand.charm === 'plane' && brand.motif ? brand.motif : CHARM[brand.charm]}")`); }
+    /* ⚖️ A charm is the brand's own artwork or it is nothing (Matt, 2026-12-11, of the drawn turtle, hard hat and
+       camera: "it looked bad ... something that looked a little less than"). The plane works because it is the
+       agency's own mark (brand.motif) with a job on the page. A glyph we drew to stand in for a company is clip
+       art, so a brand with no mark of its own gets no charm, whatever its settings say. */
+    if (brand.charm && brand.motif) { root.dataset.charm = brand.charm; root.style.setProperty('--charm', `url("${brand.motif}")`); }
     else { delete root.dataset.charm; root.style.removeProperty('--charm'); }
     /* ⚖️ Matt, 2026-12-11: the trinket on line charts and the marks afloat in the page band are one brand's own
        (the agency they were made for). Every other brand keeps the quiet details (the badge that turns over,
