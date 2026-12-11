@@ -285,75 +285,76 @@ html:not([data-phone]) #ppull { display: none !important; }
    four figures) run together as one dark block from edge to edge and up under the status bar, set in the
    brand's display face. The row of chips stays at the top of the glass as the page scrolls. Below it the
    page is the brand's paper, and each card is a numbered section under a heavy rule, not a box. */
-html[data-phone][data-motif] { background: var(--navy); }
-html[data-phone][data-motif] body { background: none; }
-html[data-phone][data-motif] #page { background: var(--ground); min-height: 100vh; min-height: 100dvh; }
-html[data-phone][data-motif] body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: var(--navy); z-index: 260; }
-html[data-phone][data-motif] .ph { padding-top: 0; counter-reset: sec; }
-html[data-phone][data-motif] .ph > .mast { margin: -14px calc(-1 * var(--gut)) 0; padding-left: var(--gut); padding-right: var(--gut); background: var(--navy); color: #fff; border-radius: 0; box-shadow: none; }
-html[data-phone][data-motif] .ph > .mast:first-child { margin-top: 0; padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
-html[data-phone][data-motif] .ph > .mast-end { border-radius: 0 0 30px 30px; padding-bottom: 24px; box-shadow: 0 18px 30px -24px rgba(0, 0, 0, .55); }
-html[data-phone][data-motif] .ph.enter > .mast { animation: none; }
-html[data-phone][data-motif] .ph.enter > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation: ph-rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
-html[data-phone][data-motif] .ph.enter.dir-next > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation-name: ph-from-r; }
-html[data-phone][data-motif] .ph.enter.dir-prev > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation-name: ph-from-l; }
+html[data-phone][data-mast] { background: var(--navy); }
+html[data-phone][data-mast] body { background: none; }
+html[data-phone][data-mast] #page { background: var(--ground); min-height: 100vh; min-height: 100dvh; }
+html[data-phone][data-mast] body::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); background: var(--navy); z-index: 260; }
+html[data-phone][data-mast] .ph { padding-top: 0; counter-reset: sec; }
+html[data-phone][data-mast] .ph > .mast { margin: -14px calc(-1 * var(--gut)) 0; padding-left: var(--gut); padding-right: var(--gut); background: var(--navy); color: #fff; border-radius: 0; box-shadow: none; }
+html[data-phone][data-mast] .ph > .mast:first-child { margin-top: 0; padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
+html[data-phone][data-mast] .ph > .mast-end { border-radius: 0 0 30px 30px; padding-bottom: 24px; box-shadow: 0 18px 30px -24px rgba(0, 0, 0, .55); }
+html[data-phone][data-mast] .ph.enter > .mast { animation: none; }
+html[data-phone][data-mast] .ph.enter > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation: ph-rise .55s cubic-bezier(.2, .8, .2, 1) backwards; }
+html[data-phone][data-mast] .ph.enter.dir-next > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation-name: ph-from-r; }
+html[data-phone][data-mast] .ph.enter.dir-prev > .mast:not(.ph-top):not(.ph-chips) > :not(.m-sky) { animation-name: ph-from-l; }
 
-html[data-phone][data-motif] .ph-top.mast { padding-bottom: 14px; }
-html[data-phone][data-motif] .ph-top.mast .ph-mark { background: rgba(255, 255, 255, .08); box-shadow: none; }
-html[data-phone][data-motif] .ph-top.mast small { color: rgba(255, 255, 255, .62); }
-html[data-phone][data-motif] .ph-top.mast b { color: #fff; font-weight: 800; font-size: 24px; letter-spacing: .02em; }
-html[data-phone][data-motif] .ph-top.mast .ph-me { background: rgba(255, 255, 255, .1); color: #fff; box-shadow: none; }
+html[data-phone][data-mast] .ph-top.mast { padding-bottom: 14px; }
+html[data-phone][data-mast] .ph-top.mast .ph-mark { background: rgba(255, 255, 255, .08); box-shadow: none; }
+html[data-phone][data-mast] .ph-top.mast small { color: rgba(255, 255, 255, .62); }
+html[data-phone][data-mast] .ph-top.mast b { color: #fff; font-weight: 800; font-size: 24px; letter-spacing: .02em; }
+html[data-phone][data-mast] .ph-top.mast .ph-me { background: rgba(255, 255, 255, .1); color: #fff; box-shadow: none; }
 
-html[data-phone][data-motif] .ph-chips.mast { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 200; gap: 22px; padding-top: 0; padding-bottom: 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
-html[data-phone][data-motif] .ph-chips.mast button { background: none; box-shadow: none; border-radius: 0; padding: 0; min-height: 46px; color: rgba(255, 255, 255, .58);
+html[data-phone][data-mast] .ph-chips.mast { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 200; gap: 22px; padding-top: 0; padding-bottom: 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+html[data-phone][data-mast] .ph-chips.mast button { background: none; box-shadow: none; border-radius: 0; padding: 0; min-height: 46px; color: rgba(255, 255, 255, .58);
   font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: .05em; text-transform: uppercase; border-bottom: 3px solid transparent; margin-bottom: -1px; transition: color .2s, border-color .2s; }
-html[data-phone][data-motif] .ph-chips.mast button.on { color: #fff; border-bottom-color: var(--accent); }
-html[data-phone][data-motif] .ph-seg.mast { padding-top: 6px; padding-bottom: 6px; border-radius: 0; }
-html[data-phone][data-motif] .ph-seg.mast.mast-end { padding-bottom: 22px; border-radius: 0 0 30px 30px; }
-html[data-phone][data-motif] .ph-grid.mast + .ph-seg.mast { padding-top: 0; }
-html[data-phone][data-motif] .ph-seg.mast button { color: rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .08); border-radius: 0; }
-html[data-phone][data-motif] .ph-seg.mast button:first-child { border-radius: 12px 0 0 12px; } html[data-phone][data-motif] .ph-seg.mast button:last-child { border-radius: 0 12px 12px 0; }
-html[data-phone][data-motif] .ph-seg.mast button.on { background: var(--accent); color: #fff; box-shadow: none; }
+html[data-phone][data-mast] .ph-chips.mast button.on { color: #fff; border-bottom-color: var(--accent); }
+html[data-phone][data-mast] .ph-seg.mast { padding-top: 6px; padding-bottom: 6px; border-radius: 0; }
+html[data-phone][data-mast] .ph-seg.mast.mast-end { padding-bottom: 22px; border-radius: 0 0 30px 30px; }
+html[data-phone][data-mast] .ph-grid.mast + .ph-seg.mast { padding-top: 0; }
+html[data-phone][data-mast] .ph-seg.mast button { color: rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .08); border-radius: 0; }
+html[data-phone][data-mast] .ph-seg.mast button:first-child { border-radius: 12px 0 0 12px; } html[data-phone][data-mast] .ph-seg.mast button:last-child { border-radius: 0 12px 12px 0; }
+html[data-phone][data-mast] .ph-seg.mast button.on { background: var(--accent); color: #fff; box-shadow: none; }
 
-html[data-phone][data-motif] .ph-hero.mast { padding-top: 26px; padding-bottom: 22px; background: radial-gradient(130% 95% at 105% -5%, color-mix(in srgb, var(--accent) 62%, transparent), transparent 62%) var(--navy); }
-html[data-phone][data-motif] .ph-hero.mast::after { display: none; }
-html[data-phone][data-motif] .ph-hero.mast .ph-eyebrow { display: block; color: color-mix(in srgb, var(--accent) 62%, #fff); letter-spacing: .12em; }
-html[data-phone][data-motif] .ph-hero.mast .ph-eyebrow::before { content: ""; display: block; width: 46px; height: 5px; background: var(--accent); margin-bottom: 14px; }
-html[data-phone][data-motif] .ph-hero.mast strong { font-size: clamp(64px, 23vw, 96px); line-height: .9; margin: 10px 0 12px; letter-spacing: 0; }
-html[data-phone][data-motif] .ph-hero.mast p { font-size: 16px; max-width: 30ch; opacity: .9; }
-html[data-phone][data-motif] .ph-hero.mast .ph-meter { height: 8px; border-radius: 0; background: rgba(255, 255, 255, .16); }
-html[data-phone][data-motif] .ph-hero.mast .ph-meter i { border-radius: 0; background: var(--accent); }
-html[data-phone][data-motif] .ph-hero.mast .ph-tag { background: rgba(255, 255, 255, .12); border-radius: 0; }
+html[data-phone][data-mast] .ph-hero.mast { padding-top: 26px; padding-bottom: 22px; background: radial-gradient(130% 95% at 105% -5%, color-mix(in srgb, var(--accent) 62%, transparent), transparent 62%) var(--navy); }
+html[data-phone][data-mast] .ph-hero.mast::after { display: none; }
+html[data-phone][data-mast] .ph-hero.mast .ph-eyebrow { display: block; color: color-mix(in srgb, var(--accent) 62%, #fff); letter-spacing: .12em; }
+html[data-phone][data-mast] .ph-hero.mast .ph-eyebrow::before { content: ""; display: block; width: 46px; height: 5px; background: var(--accent); margin-bottom: 14px; }
+html[data-phone][data-mast] .ph-hero.mast strong { font-size: clamp(64px, 23vw, 96px); line-height: .9; margin: 10px 0 12px; letter-spacing: 0; }
+html[data-phone][data-mast] .ph-hero.mast p { font-size: 16px; max-width: 30ch; opacity: .9; }
+html[data-phone][data-mast] .ph-hero.mast .ph-meter { height: 8px; border-radius: 0; background: rgba(255, 255, 255, .16); }
+html[data-phone][data-mast] .ph-hero.mast .ph-meter i { border-radius: 0; background: var(--accent); }
+html[data-phone][data-mast] .ph-hero.mast .ph-tag { background: rgba(255, 255, 255, .12); border-radius: 0; }
 
-html[data-phone][data-motif] .ph-grid.mast { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .14); }
-html[data-phone][data-motif] .ph-grid.mast.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-html[data-phone][data-motif] .ph-grid.mast .ph-tile { background: none; box-shadow: none; border-radius: 0; padding: 0 8px 0 10px; border-left: 1px solid rgba(255, 255, 255, .16); text-align: left; }
-html[data-phone][data-motif] .ph-grid.mast .ph-tile:first-child { border-left: 0; padding-left: 0; }
-html[data-phone][data-motif] .ph-grid.mast .ph-l { color: rgba(255, 255, 255, .62); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; line-height: 1.25; min-height: 2.5em; }
-html[data-phone][data-motif] .ph-grid.mast .ph-tile > b { color: #fff; font-size: 25px; line-height: 1; margin-top: 4px; white-space: nowrap; }
-html[data-phone][data-motif] .ph-grid.mast .ph-s { color: rgba(255, 255, 255, .55); font-size: 10.5px; line-height: 1.25; margin-top: 5px; }
-html[data-phone][data-motif] .ph-grid.mast .ph-tile::after { right: 2px; top: 0; width: 26px; height: 18px; }
+html[data-phone][data-mast] .ph-grid.mast { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .14); }
+html[data-phone][data-mast] .ph-grid.mast.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html[data-phone][data-mast] .ph-grid.mast .ph-tile { background: none; box-shadow: none; border-radius: 0; padding: 0 8px 0 10px; border-left: 1px solid rgba(255, 255, 255, .16); text-align: left; }
+html[data-phone][data-mast] .ph-grid.mast .ph-tile:first-child { border-left: 0; padding-left: 0; }
+html[data-phone][data-mast] .ph-grid.mast .ph-l { color: rgba(255, 255, 255, .62); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; line-height: 1.25; min-height: 2.5em; }
+html[data-phone][data-mast] .ph-grid.mast .ph-tile > b { color: #fff; font-size: 25px; line-height: 1; margin-top: 4px; white-space: nowrap; }
+html[data-phone][data-mast] .ph-grid.mast .ph-s { color: rgba(255, 255, 255, .55); font-size: 10.5px; line-height: 1.25; margin-top: 5px; }
+html[data-phone][data-mast] .ph-grid.mast .ph-tile::after { right: 2px; top: 0; width: 26px; height: 18px; }
 
-html[data-phone][data-motif] .ph > .ph-card:not(.ph-status):not(.ph-nudge) { counter-increment: sec; background: none; box-shadow: none; border-radius: 0; padding: 16px 0 4px; border-top: 3px solid var(--ink); margin-top: 10px; }
-html[data-phone][data-motif] .ph > .ph-card:not(.ph-status):not(.ph-nudge) > h3 { display: flex; align-items: baseline; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 27px; line-height: 1; letter-spacing: .01em; color: var(--ink); margin-bottom: 12px; }
-html[data-phone][data-motif] .ph > .ph-card:not(.ph-status):not(.ph-nudge) > h3::before { content: counter(sec, decimal-leading-zero); font-size: 14px; letter-spacing: .08em; color: var(--accent-deep, var(--accent)); }
-html[data-phone][data-motif] .ph .ag-pnote { margin-top: -4px; font-size: 13.5px; color: var(--ink-soft); }
-html[data-phone][data-motif] .ph :is(.ph-track, .ag-stack) { background: var(--rule-soft); border-radius: 0; }
-html[data-phone][data-motif] .ph .ag-board button { background: var(--paper); border-radius: 0; box-shadow: var(--shadow-sm); }
-html[data-phone][data-motif] .ph .ag-board button.warn { background: var(--warn-tint); } html[data-phone][data-motif] .ph .ag-board button.bad { background: var(--bad-tint); }
-html[data-phone][data-motif] .ph .ag-plist li { border-bottom-color: var(--rule); }
-html[data-phone][data-motif] .ph > .ph-seg:not(.mast) { margin-top: 6px; }
+html[data-phone][data-mast] .ph > .ph-card:not(.ph-status):not(.ph-nudge) { counter-increment: sec; background: none; box-shadow: none; border-radius: 0; padding: 16px 0 4px; border-top: 3px solid var(--ink); margin-top: 10px; }
+html[data-phone][data-mast] .ph > .ph-card:not(.ph-status):not(.ph-nudge) > h3 { display: flex; align-items: baseline; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 27px; line-height: 1; letter-spacing: .01em; color: var(--ink); margin-bottom: 12px; }
+html[data-phone][data-mast] .ph > .ph-card:not(.ph-status):not(.ph-nudge) > h3::before { content: counter(sec, decimal-leading-zero); font-size: 14px; letter-spacing: .08em; color: var(--accent-deep, var(--accent)); }
+html[data-phone][data-mast] .ph .ag-pnote { margin-top: -4px; font-size: 13.5px; color: var(--ink-soft); }
+html[data-phone][data-mast] .ph :is(.ph-track, .ag-stack) { background: var(--rule-soft); border-radius: 0; }
+html[data-phone][data-mast] .ph .ag-board button { background: var(--paper); border-radius: 0; box-shadow: var(--shadow-sm); }
+html[data-phone][data-mast] .ph .ag-board button.warn { background: var(--warn-tint); } html[data-phone][data-mast] .ph .ag-board button.bad { background: var(--bad-tint); }
+html[data-phone][data-mast] .ph .ag-plist li { border-bottom-color: var(--rule); }
+html[data-phone][data-mast] .ph > .ph-seg:not(.mast) { margin-top: 6px; }
 
-html[data-phone][data-motif] #ptabs { background: color-mix(in srgb, var(--navy) 94%, transparent); }
-html[data-phone][data-motif] #ptabs button { color: rgba(255, 255, 255, .6); }
-html[data-phone][data-motif] #ptabs button.on { color: #fff; background: rgba(255, 255, 255, .1); }
-html[data-phone][data-motif] #ppull { border: 2px solid rgba(255, 255, 255, .35); }
+html[data-phone][data-mast] #ptabs { background: color-mix(in srgb, var(--navy) 94%, transparent); }
+html[data-phone][data-mast] #ptabs button { color: rgba(255, 255, 255, .6); }
+html[data-phone][data-mast] #ptabs button.on { color: #fff; background: rgba(255, 255, 255, .1); }
+html[data-phone][data-mast] #ppull { border: 2px solid rgba(255, 255, 255, .35); }
 
-html[data-phone][data-motif] .ph-sheet h2 { font-weight: 800; font-size: 34px; line-height: 1.08; overflow-wrap: anywhere; text-transform: uppercase; letter-spacing: .01em; margin-bottom: 6px; }
-html[data-phone][data-motif] .ph-sheet h3 { font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: .03em; color: var(--ink); border-top: 2px solid var(--ink); padding-top: 12px; }
-html[data-phone][data-motif] .ph-sheet :is(.ph-tile, .ph-lines, .ag-lights span, .ag-say, .ph-btn) { border-radius: 0; }
-html[data-phone][data-motif] .ph-btn.go { background: var(--accent); border-color: var(--accent); }
-@media (prefers-reduced-motion: reduce) { .ph-sheet, .ph-back, .psheet.out .ph-sheet { transition: none !important; } html[data-phone][data-motif] .ph.enter > .mast > * { animation: none !important; } }
+html[data-phone][data-mast][data-caps] .ph-sheet h2 { text-transform: uppercase; }
+html[data-phone][data-mast] .ph-sheet h2 { font-weight: 800; font-size: 34px; line-height: 1.08; overflow-wrap: anywhere; letter-spacing: .01em; margin-bottom: 6px; }
+html[data-phone][data-mast] .ph-sheet h3 { font-family: var(--font-display); font-weight: 800; font-size: 19px; letter-spacing: .03em; color: var(--ink); border-top: 2px solid var(--ink); padding-top: 12px; }
+html[data-phone][data-mast] .ph-sheet :is(.ph-tile, .ph-lines, .ag-lights span, .ag-say, .ph-btn) { border-radius: 0; }
+html[data-phone][data-mast] .ph-btn.go { background: var(--accent); border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .ph-sheet, .ph-back, .psheet.out .ph-sheet { transition: none !important; } html[data-phone][data-mast] .ph.enter > .mast > * { animation: none !important; } }
 /* a heading never rides up under the handle: tall capitals need their own line height inside a box that scrolls */
 .ph-sbody > h2:first-child { margin-top: 0; padding-top: 2px; }
 
@@ -362,3 +363,10 @@ html[data-phone][data-motif] .ph-btn.go { background: var(--accent); border-colo
 .ph-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px; border-radius: 12px; background: var(--ground-deep); color: var(--ink); text-decoration: none; }
 .ph-link b { font-size: 15px; font-weight: 600; }
 .ph-link span { font-size: 13px; color: var(--ink-soft); text-align: right; }
+/* the masthead on a brand with no artwork of its own in motion: its logo was drawn for a light ground, so it keeps
+   a light plate, and a long company name is given the room to be read whole */
+html[data-phone][data-mast]:not([data-motif]) .ph-top.mast .ph-mark:has(img) { background: #fff; }
+/* up and down on the dark masthead: the page's green and red lifted toward white so they read on any brand's navy */
+html[data-phone][data-mast] .mast .ph-chip.up { color: color-mix(in srgb, var(--good) 45%, #fff); }
+html[data-phone][data-mast] .mast .ph-chip.down { color: color-mix(in srgb, var(--bad) 45%, #fff); }
+html[data-phone][data-mast]:not([data-caps]) .ph-top.mast b { font-size: clamp(17px, 5vw, 22px); letter-spacing: 0; white-space: normal; line-height: 1.12; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

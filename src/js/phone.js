@@ -121,10 +121,10 @@ export function arm(host) {
     sky.innerHTML = '<span class="m-cloud c1"></span><span class="m-cloud c2"></span><div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b></b></i></div>';
     hero.appendChild(sky);
   }
-  /* a brand with its own scene gets a masthead: the pieces that open a view run together as one dark block,
+  /* every brand gets the masthead: the pieces that open a view run together as one dark block,
      edge to edge, and what follows reads as numbered sections on the page */
   const ph = host.querySelector('.ph');
-  if (ph && has) {
+  if (ph) {
     let last = null;
     for (const el of ph.children) { if (!el.matches('.ph-top, .ph-seg, .ph-chips, .ph-hero, .ph-grid')) break; el.classList.add('mast'); last = el; }
     if (last) last.classList.add('mast-end');

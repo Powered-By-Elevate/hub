@@ -376,6 +376,9 @@ function render() {
   /* on a phone the same company is drawn as an app: a tab bar and cards, not this page squeezed (phone.js) */
   const phone = Phone.on(s) && (!Site.locked(s) || Site.PROSPECT);   // a prospect often opens the email on a phone
   document.documentElement.toggleAttribute('data-phone', phone);
+  /* ⚖️ the masthead is the build, for every brand (Matt, 2026-12-11: "why does everyone's dashboards feel bland compared
+     to mighty 8th? it doesn't even look like the same build"). Only the brand's own artwork in it is the brand's. */
+  document.documentElement.toggleAttribute('data-mast', phone);
   if (phone) {
     try { host.innerHTML = Phone.draw(ctx, app, PAGES); Phone.arm(host); }
     catch (err) { console.error(err); host.innerHTML = `<section class="panel"><div class="empty"><b>That page could not be drawn.</b><br>${esc(err.message)}</div></section>`; }
