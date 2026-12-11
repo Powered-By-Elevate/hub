@@ -214,3 +214,50 @@ html:not([data-phone]) #ppull { display: none !important; }
   html[data-phone] .ph-tile.tapped::after { animation: none !important; opacity: 1; }
 }
 @media print { #ppull, #ptabs { display: none !important; } }
+
+/* ------------------------------------------------------------ agency, every row opens
+   A phone cannot cross-read a wide table, so a client, an ad account, a proposal and a website each open as
+   a sheet. These are the pieces those sheets and the lists that lead to them are made of. */
+.ag-pnote { margin: -6px 0 12px; font-size: 13px; line-height: 1.4; color: var(--ink-faint); }
+.ag-go { flex: none; width: 8px; height: 14px; margin-left: 2px; color: var(--ink-faint); opacity: .7; }
+.ag-plist li[data-act]:active, .ag-alert[data-act]:active, .ag-board button:active { background: var(--ground); }
+.ag-plist li { gap: 10px; }
+.ag-plist li .ag-dot { flex: none; width: 10px; height: 10px; }
+.ag-plist li > .tag, .ag-plist li > .status-tag { flex: none; }
+.ag-alert[data-act] { cursor: pointer; }
+.ag-split { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 12.5px; opacity: .9; }
+.ag-split em { font-style: normal; font-variant-numeric: tabular-nums; }
+.ag-board { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ag-board button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px; border: 0; border-radius: 12px; background: var(--ground); color: var(--ink); font: inherit; text-align: left; border-left: 4px solid var(--good); }
+.ag-board button.warn { border-left-color: #e0a21c; background: var(--warn-tint); }
+.ag-board button.bad { border-left-color: var(--bad); background: var(--bad-tint); }
+.ag-board button i { display: none; }
+.ag-board button b { grid-column: 1 / 3; font-size: 13px; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ag-board button span { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.ag-fc { padding: 4px 0 10px; }
+.ag-fc .ph-line { padding-bottom: 6px; font-size: 14px; }
+.ag-stack { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--ground); }
+.ag-stack i { display: block; height: 100%; }
+.ag-stack .a, .ag-key .k-a { background: var(--navy); }
+.ag-stack .b, .ag-key .k-b { background: var(--accent); }
+.ag-stack .c, .ag-key .k-c { background: color-mix(in srgb, var(--accent) 35%, var(--paper)); }
+.ph.enter .ag-stack { transform-origin: left; animation: ph-meter .8s cubic-bezier(.2, .8, .2, 1) .2s backwards; }
+.ph-sheet .ag-say { margin: 12px 0 14px; padding: 12px 14px; border-radius: 14px; font-size: 15px; line-height: 1.45; background: var(--ground); border-left: 4px solid var(--rule); }
+.ph-sheet .ag-say.good { border-left-color: var(--good); background: var(--good-tint); }
+.ph-sheet .ag-say.warn { border-left-color: #e0a21c; background: var(--warn-tint); }
+.ph-sheet .ag-say.bad { border-left-color: var(--bad); background: var(--bad-tint); }
+.ag-lights { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.ag-lights span { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 11px 12px; border-radius: 14px; background: var(--ground); }
+.ag-lights small { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint); }
+.ag-lights b { font-size: 14px; }
+.ag-lights .ag-dot { width: 12px; height: 12px; }
+.ph-sheet h3 { margin-top: 20px; }
+.ph-sheet .ph-grid { margin-bottom: 4px; }
+.ph-sheet .ph-lines { margin: 0 0 4px; }
+.ag-pbar { padding: 2px 0 6px; }
+.ag-pbar .ag-pace { display: block; width: 100%; }
+.ph-sheet .ph-acts { margin-top: 22px; }
+.ph-btn.go { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ph-sheet .ag-alert { margin: 0 0 4px; }
+@media (prefers-reduced-motion: reduce) { .ph.enter .ag-stack { animation: none !important; } }
+.ag-plist li[data-act] { min-height: 48px; }

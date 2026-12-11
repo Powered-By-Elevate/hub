@@ -350,13 +350,89 @@ function ai(ctx) {
 
 /* ------------------------------------------------------------------ on a phone
    The same six chairs, laid out for a thumb (phone.js draws the frame and the chips). One answer at the top
-   of each, four figures, then the two or three lists that chair would open first. Read from the same block
-   with the same arithmetic as the pages above, and the same switches: the media cut and the proposals. */
+   of each, four figures, then the lists that chair would open first. Read from the same block with the same
+   arithmetic as the pages above, and the same switches: the media cut and the proposals.
+
+   A phone has no wide table to cross-read, so every row opens. A client, an ad account, a proposal and a
+   website each slide up as a sheet that carries the whole story for that one thing and the way on to the
+   next: the client that is amber says why, shows the campaign behind it and the work it is sitting on, and
+   a proposal says what winning it would do to January before anyone signs it. */
 export const AG_PHONE = [['pulse', 'Pulse'], ['retainers', 'Retainers'], ['media', 'Media'], ['production', 'Production'], ['growth', 'Pipeline'], ['ai', 'AI']];
 const pTile = (label, value, sub = '') => `<div class="ph-tile"><span class="ph-l">${esc(label)}</span><b>${value}</b>${sub ? `<span class="ph-s">${sub}</span>` : ''}</div>`;
-const pHero = (eyebrow, big, line, tagText = '') => `<section class="ph-hero"><span class="ph-eyebrow">${esc(eyebrow)}</span><strong>${big}</strong><p>${line}</p>${tagText ? `<span class="ph-tag">${esc(tagText)}</span>` : ''}</section>`;
-const pCard = (title, body) => `<section class="ph-card"><h3>${esc(title)}</h3>${body}</section>`;
-const pRows = rows => `<ul class="ph-list ag-plist">${rows.map(r => `<li${r.act ? ` data-act="${r.act}" data-arg="${esc(r.arg || '')}" role="button" tabindex="0"` : ''}>${r.lead || ''}<div><b>${r.name}</b><span>${r.sub || ''}</span>${r.under || ''}</div>${r.tail || ''}</li>`).join('')}</ul>`;
+const pHero = (eyebrow, big, line, extra = '') => `<section class="ph-hero"><span class="ph-eyebrow">${esc(eyebrow)}</span><strong>${big}</strong><p>${line}</p>${extra}</section>`;
+const pCard = (title, body, note = '') => `<section class="ph-card"><h3>${esc(title)}</h3>${note ? `<p class="ag-pnote">${note}</p>` : ''}${body}</section>`;
+const go = '<svg class="ag-go" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const pRows = rows => rows.length ? `<ul class="ph-list ag-plist">${rows.map(r => `<li${r.open ? ` data-act="psheet" data-arg="${esc(r.open)}" role="button" tabindex="0"` : ''}>${r.lead || ''}<div><b>${r.name}</b><span>${r.sub || ''}</span>${r.under || ''}</div>${r.tail || ''}${r.open ? go : ''}</li>`).join('')}</ul>` : '<p class="ag-pnote">Nothing here today.</p>';
+const pLine = (k, v, cls = '') => `<div class="ph-line ${cls}"><span>${k}</span><b>${v}</b></div>`;
+const pJump = (act, arg, label) => `<button class="ph-btn" data-act="${act}" data-arg="${esc(arg)}">${label}</button>`;
+const siteBad = s => s.up < 99.9 || s.lcp > 2.5 || s.inp > 200 || s.cls > 0.1 || s.ssl < 30 || s.a11y < 90;
+const urgentAd = x => ['zero', 'spike', 'hot'].includes(x.state);
+const adKind = x => x.state === 'ok' ? 'good' : x.state === 'watch' ? 'warn' : 'bad';
+const alertCard = (x, by, open = true) => `<article class="ag-alert ${adKind(x)}"${open ? ` data-act="psheet" data-arg="agm:${esc(x.client)}" role="button" tabindex="0"` : ''}><header>${tag(x.alert.kind, adKind(x))}<b>${esc(by[x.client].name)}</b><span class="ag-swing">${esc(x.alert.swing)}</span></header>
+  <p>${esc(x.alert.text)}.</p><footer><span>Campaign</span><b>${esc(x.alert.campaign)}</b></footer></article>`;
+/* what a set of switched-on proposals does to the teams from the first week they could start */
+function strain(a, on) {
+  const extra = added(a, on);
+  const over = a.depts.filter(d => a.weeks.slice(a.simFrom).some((w, i) => (a.load[d.id][a.simFrom + i] + (extra[d.id] || 0)) / d.weekly > 1));
+  return { extra, over };
+}
+const overWord = over => `<b>${over.map(d => esc(d.name)).join(' and ')}</b> ${over.length > 1 ? 'go' : 'goes'} over 100% in January.`;
+
+/* one thing, opened: kind is agc (a client), agm (its ad account), agd (a proposal) or ags (a website) */
+export function agencySheet(ctx, kind, id) {
+  const a = ctx.q.data.agency;
+  if (!a) return '';
+  const { by, view } = read(ctx), el = a.monthElapsed;
+  if (kind === 'agc') {
+    const c = by[id]; if (!c) return '';
+    const acct = a.media.accounts.find(x => x.client === id), waits = a.review.filter(r => r.client === id).sort((x, y) => y.days - x.days);
+    const site = a.production.sites.find(s => s.client === c.name), deals = a.growth.deals.filter(d => d.who === c.name);
+    const w = worst(c.health), gap = c.hours ? c.used / c.hours - el : 0;
+    return `<h2>${esc(c.name)}</h2><p class="ph-sub">${esc(c.industry)} · ${esc(c.lead)}${c.retainer ? ` · ${F.money(c.retainer)} a month` : ' · project work'}</p>
+      ${c.why ? `<p class="ag-say ${TONE[w]}">${esc(c.why)}.</p>` : '<p class="ag-say good">On plan. Nothing here needs a decision.</p>'}
+      <div class="ag-lights">${[['margin', 'Margin'], ['delivery', 'Delivery'], ['media', 'Media']].map(([k, n]) => `<span class="${TONE[c.health[k]] || 'none'}">${dot(c.health[k], n)}<small>${n}</small><b>${esc(WORD[c.health[k] || ''])}</b></span>`).join('')}</div>
+      <div class="ph-grid">${pTile('Margin', pc(c.margin))}${pTile('Rate an hour', F.exact(c.ehr, 0))}${pTile('On time', pc(c.onTime), 'goal 95%')}${pTile('Revision rounds', c.rounds.toFixed(1), 'goal 2.0')}</div>
+      ${c.hours ? `<h3>Retainer this month</h3><div class="ph-lines">${pLine('Hours used', `${F.num(c.used)} of ${F.num(c.hours)}`)}<div class="ag-pbar">${pace(c.used / c.hours, el, gap > 0.1 ? 'bad' : 'good')}</div>
+        ${pLine('Against the month', `<span class="${gap > 0.1 ? 'ag-hot' : ''}">${gap >= 0 ? '+' : ''}${F.num(gap * 100)} pts</span>`)}</div>` : ''}
+      ${acct ? `<h3>Paid media</h3>${acct.alert ? alertCard(acct, by) : `<div class="ph-lines">${pLine('Spend', `${F.money(acct.spend)} of ${F.money(acct.budget)}`)}${pLine('Cost per lead', `${F.exact(acct.cpa, 0)}, target ${F.exact(acct.cpaTarget, 0)}`)}</div>`}` : ''}
+      ${waits.length ? `<h3>Waiting on them</h3>${pRows(waits.map(r => ({ name: esc(r.item), sub: `${esc(r.dept)} · with their ${esc(r.with.toLowerCase())} · round ${r.rounds}`, tail: `<span class="n ${r.days > 5 ? 'ag-hot' : ''}">${r.days} days</span>` })))}` : ''}
+      ${site && siteBad(site) ? `<h3>Their website</h3>${pRows([{ name: 'Failing a check', sub: esc(siteWhy(site)), open: 'ags:' + a.production.sites.indexOf(site), tail: tag('Fix', site.ssl < 30 || site.up < 99.9 ? 'bad' : 'warn') }])}` : ''}
+      ${deals.length ? `<h3>Open proposals</h3>${pRows(deals.map(d => ({ name: esc(d.name), sub: `${esc(d.stage)} · ${pc(d.prob)} odds`, open: 'agd:' + d.id, tail: `<span class="n">${F.money(d.value)}</span>` })))}` : ''}
+      <div class="ph-acts">${c.hours ? pJump('pag', 'retainers', 'See every retainer') : ''}${acct ? pJump('pag', 'media', 'See every ad account') : ''}</div>`;
+  }
+  if (kind === 'agm') {
+    const x = a.media.accounts.find(k => k.client === id), c = by[id]; if (!x || !c) return '';
+    const end = x.spend / el, off = end - x.budget;
+    return `<h2>${esc(c.name)}</h2><p class="ph-sub">Ad account · ${esc(c.lead)}</p>
+      ${x.alert ? alertCard(x, by, false) : '<p class="ag-say good">Inside its limits. Nothing changed against its 90 day baseline.</p>'}
+      <div class="ph-grid">${pTile('Spent', F.money(x.spend), `of ${F.money(x.budget)}`)}${pTile('Cost per lead', F.exact(x.cpa, 0), `target ${F.exact(x.cpaTarget, 0)}`)}${pTile('Leads', F.num(x.conv), `goal ${F.num(x.convTarget)} by now`)}${pTile('On pace to end at', F.money(end), Math.abs(off) < x.budget * 0.05 ? 'on budget' : `${F.money(Math.abs(off))} ${off > 0 ? 'over' : 'under'}`)}</div>
+      <h3>Budget pace</h3><div class="ph-lines">${pLine('Budget used', pc(x.spend / x.budget))}<div class="ag-pbar">${pace(x.spend / x.budget, el, Math.abs(x.spend / x.budget - el) > 0.1 ? 'bad' : 'good')}</div>${pLine('Month gone', pc(el))}</div>
+      <div class="ph-acts">${pJump('psheet', 'agc:' + id, `Open ${esc(c.name)}`)}</div>`;
+  }
+  if (kind === 'agd') {
+    const d = a.growth.deals.find(k => k.id === id); if (!d) return '';
+    const on = view.sim || {}, isOn = !!on[d.id], alone = strain(a, { [d.id]: true }), all = strain(a, { ...on, [d.id]: true });
+    const stale = d.stage === 'Proposal sent' && d.age > 14;
+    const name = k => (a.depts.find(t => t.id === k) || { name: k }).name;
+    return `<h2>${esc(d.who)}</h2><p class="ph-sub">${esc(d.name)} · ${d.new ? 'New client' : 'Current client'} · ${esc(d.industry)}</p>
+      <p class="ag-say ${alone.over.length ? 'bad' : 'good'}">${alone.over.length ? `If this closes on its own, ${overWord(alone.over)} It needs a start date or a freelancer before it is signed.` : 'The teams have room for this one on its own.'}${!alone.over.length && all.over.length ? ` With the others switched on, ${overWord(all.over)}` : ''}</p>
+      <div class="ph-grid">${pTile('Value', F.money(d.value), `${F.money(d.value * d.prob)} weighted`)}${pTile('Odds', pc(d.prob), esc(d.stage))}${pTile('Should close in', d.closeIn + ' days')}${pTile('Open for', d.age + ' days', stale ? 'no reply in two weeks' : '')}</div>
+      <h3>Hours it would add</h3><div class="ph-lines">${Object.entries(d.hours).sort((p, q) => q[1] - p[1]).map(([k, h]) => pLine(esc(name(k)), `${F.num(h)} hrs`)).join('')}${pLine('In all', `${F.num(sum(Object.values(d.hours), h => h))} hrs`, 'total')}</div>
+      <div class="ph-acts"><button class="ph-btn${isOn ? '' : ' go'}" data-act="ag-sim" data-arg="${esc(d.id)}">${isOn ? 'Take it out of January' : 'Add it to January'}</button>${pJump('pag', 'growth', 'See the whole pipeline')}</div>`;
+  }
+  if (kind === 'ags') {
+    const s = a.production.sites[+id]; if (!s) return '';
+    const checks = [['Uptime, 30 days', `${s.up.toFixed(2)}%`, s.up >= 99.9, '99.9% or better'], ['Load (LCP)', `${s.lcp.toFixed(1)} s`, s.lcp <= 2.5, '2.5 s or faster'], ['Response (INP)', `${s.inp} ms`, s.inp <= 200, '200 ms or faster'],
+      ['Layout shift', s.cls.toFixed(2), s.cls <= 0.1, '0.10 or less'], ['Certificate', `${s.ssl} days left`, s.ssl >= 30, '30 days or more'], ['Accessibility', `${s.a11y}`, s.a11y >= 90, '90 or better']];
+    const c = a.clients.find(k => k.name === s.client), fails = checks.filter(k => !k[2]).length;
+    return `<h2>${esc(s.client)}</h2><p class="ph-sub">Website health · ${checks.length - fails} of ${checks.length} checks pass</p>
+      <p class="ag-say ${fails ? (s.ssl < 30 || s.up < 99.9 ? 'bad' : 'warn') : 'good'}">${fails ? esc(siteWhy(s).replace(/^./, m => m.toUpperCase())) + '.' : 'Passing every check.'}</p>
+      ${pRows(checks.map(([n, v, ok, want]) => ({ name: n, sub: want, tail: `<span class="n ${ok ? '' : 'ag-hot'}">${v}</span>${tag(ok ? 'Pass' : 'Fail', ok ? 'good' : 'bad')}` })))}
+      ${c ? `<div class="ph-acts">${pJump('psheet', 'agc:' + c.id, `Open ${esc(c.name)}`)}</div>` : ''}`;
+  }
+  return '';
+}
+const siteWhy = s => [s.up < 99.9 && `uptime ${s.up.toFixed(2)}%`, s.lcp > 2.5 && `loads in ${s.lcp.toFixed(1)} s`, s.inp > 200 && 'slow to respond', s.cls > 0.1 && 'layout shifts', s.ssl < 30 && `certificate ends in ${s.ssl} days`, s.a11y < 90 && `accessibility ${s.a11y}`].filter(Boolean).join(', ');
 
 export function agencyPhone(ctx, which) {
   const a = ctx.q.data.agency;
@@ -364,70 +440,80 @@ export function agencyPhone(ctx, which) {
   const { by, view } = read(ctx), el = a.monthElapsed;
   if (which === 'retainers') {
     const rows = a.clients.filter(c => c.hours).map(c => ({ c, burn: c.used / c.hours, gap: c.used / c.hours - el })).sort((x, y) => y.gap - x.gap);
-    const over = rows.filter(r => r.gap > 0.1), stuck = a.review.filter(r => r.days > 5).sort((x, y) => y.days - x.days), hot = rows[0];
+    const over = rows.filter(r => r.gap > 0.1), stuck = a.review.filter(r => r.days > 5), hot = rows[0];
     const load = sum(a.depts, d => a.load[d.id][0]) / sum(a.depts, d => d.weekly);
     return pHero('Retainers · ' + pc(el) + ' of the month gone', `${over.length} over pace`, `<b>${esc(hot.c.name)}</b> has used ${pc(hot.burn)} of its hours. ${hot.c.why ? esc(hot.c.why) + '.' : ''}`) +
       `<div class="ph-grid">${pTile('Hours used', pc(sum(rows, r => r.c.used) / sum(rows, r => r.c.hours)))}${pTile('Team load', pc(load), 'this week')}${pTile('Stuck in review', F.num(stuck.length), 'over five days')}${pTile('Revision rounds', (sum(a.clients, c => c.rounds) / a.clients.length).toFixed(1), 'goal 2.0')}</div>` +
-      pCard('Retainer pacing', pRows(rows.map(r => ({ name: esc(r.c.name), sub: `${F.num(r.c.used)} of ${F.num(r.c.hours)} hrs · ${r.c.rounds.toFixed(1)} rounds`,
-        under: pace(r.burn, el, r.gap > 0.1 ? 'bad' : 'good'), tail: `<span class="n ${r.gap > 0.1 ? 'ag-hot' : ''}">${pc(r.burn)}</span>` })))) +
+      pCard('Retainer pacing', pRows(rows.map(r => ({ name: esc(r.c.name), sub: `${F.num(r.c.used)} of ${F.num(r.c.hours)} hrs · ${r.c.rounds.toFixed(1)} rounds`, open: 'agc:' + r.c.id,
+        under: pace(r.burn, el, r.gap > 0.1 ? 'bad' : 'good'), tail: `<span class="n ${r.gap > 0.1 ? 'ag-hot' : ''}">${pc(r.burn)}</span>` }))), `The mark on each bar is today, ${pc(el)} of the way through the month.`) +
       pCard('Team capacity', heat(a, {}, 0, 3)) +
-      pCard('Waiting on a client', pRows(stuck.map(r => ({ name: esc(r.item), sub: `${esc(by[r.client].name)} · round ${r.rounds}`, tail: `<span class="n ag-hot">${r.days} days</span>` }))));
+      pCard('Waiting on a client', pRows([...a.review].sort((x, y) => y.days - x.days).map(r => ({ name: esc(r.item), sub: `${esc(by[r.client].name)} · round ${r.rounds}`, open: 'agc:' + r.client, tail: `<span class="n ${r.days > 5 ? 'ag-hot' : ''}">${r.days} days</span>` }))), 'Sent for approval and not yet answered, longest wait first.');
   }
   if (which === 'media') {
     const m = a.media, spend = sum(m.accounts, x => x.spend), conv = sum(m.accounts, x => x.conv);
-    const urgent = m.accounts.filter(x => ['zero', 'spike', 'hot'].includes(x.state)), watch = m.accounts.filter(x => x.state === 'watch');
-    const kind = x => x.state === 'ok' ? 'good' : x.state === 'watch' ? 'warn' : 'bad';
+    const urgent = m.accounts.filter(urgentAd), watch = m.accounts.filter(x => x.state === 'watch');
     const list = view.only ? urgent : [...urgent, ...watch];
+    const order = { zero: 0, spike: 1, hot: 2, watch: 3, ok: 4 }, total = sum(m.channels, c => c.conv);
     return pHero('Paid media · this month', `${urgent.length} need you`, `<b>${F.money(spend)}</b> spent of ${F.money(m.budget)} across ${m.accounts.length} accounts. The rest are inside their limits.`) +
       `<div class="ph-grid">${pTile('Ad spend', F.money(spend), pc(spend / m.budget) + ' of budget')}${pTile('Cost per lead', F.exact(spend / conv, 0), F.num(conv) + ' leads')}${pTile('Off pace', F.num(m.accounts.filter(x => Math.abs(x.spend / x.budget - el) > 0.1).length), 'accounts')}${pTile('SEO health', String(m.seo.score), 'of 100')}</div>` +
-      `<div class="ph-seg"><button class="${view.only ? '' : 'on'}" data-act="ag-only" data-arg="">Everything flagged</button><button class="${view.only ? 'on' : ''}" data-act="ag-only" data-arg="1">Urgent only</button></div>` +
-      `<div class="ag-alerts">${list.map(x => `<article class="ag-alert ${kind(x)}"><header>${tag(x.alert.kind, kind(x))}<b>${esc(by[x.client].name)}</b><span class="ag-swing">${esc(x.alert.swing)}</span></header>
-        <p>${esc(x.alert.text)}.</p><footer><span>Campaign</span><b>${esc(x.alert.campaign)}</b></footer></article>`).join('')}</div>` +
-      pCard('Every account on the scope', scope(m.accounts, by, view.only)) +
+      `<div class="ph-seg"><button class="${view.only ? '' : 'on'}" data-act="ag-only" data-arg="">Everything flagged · ${urgent.length + watch.length}</button><button class="${view.only ? 'on' : ''}" data-act="ag-only" data-arg="1">Urgent only · ${urgent.length}</button></div>` +
+      `<div class="ag-alerts">${list.map(x => alertCard(x, by)).join('')}</div>` +
+      pCard('Every account', pRows([...m.accounts].sort((x, y) => order[x.state] - order[y.state] || y.spend - x.spend).map(x => ({ lead: `<i class="ag-dot ${adKind(x)}"></i>`, name: esc(by[x.client].name), open: 'agm:' + x.client,
+        sub: `${F.money(x.spend)} of ${F.money(x.budget)} · ${F.exact(x.cpa, 0)} a lead`, under: pace(x.spend / x.budget, el, Math.abs(x.spend / x.budget - el) > 0.1 ? 'bad' : 'good'), tail: `<span class="n">${pc(x.spend / x.budget)}</span>` }))), 'Budget used against the month, the urgent ones first.') +
+      pCard('Where the leads come from', pRows(m.channels.map(c => ({ name: esc(c.name), sub: c.spend ? `${F.exact(c.spend / c.conv, 0)} each · ${F.money(c.spend)} spent` : 'earned, not bought', under: pace(c.conv / m.channels[0].conv, 1, 'good'), tail: `<span class="n">${pc(c.conv / total)}</span>` })))) +
       pCard('Data sync', pRows(m.sync.map(s => ({ name: esc(s.name), sub: esc(s.last), tail: tag(s.state === 'ok' ? 'Current' : 'Late', s.state === 'ok' ? 'good' : 'warn') }))));
   }
   if (which === 'production') {
     const p = a.production, wip = sum(p.lanes, l => l.wip), late = sum(p.lanes, l => l.late);
-    const bad = s => s.up < 99.9 || s.lcp > 2.5 || s.inp > 200 || s.cls > 0.1 || s.ssl < 30 || s.a11y < 90;
-    const why = s => [s.up < 99.9 && `uptime ${s.up.toFixed(2)}%`, s.lcp > 2.5 && `loads in ${s.lcp.toFixed(1)} s`, s.inp > 200 && `slow to respond`, s.cls > 0.1 && 'layout shifts', s.ssl < 30 && `certificate ends in ${s.ssl} days`, s.a11y < 90 && `accessibility ${s.a11y}`].filter(Boolean).join(', ');
-    const down = p.sites.filter(bad);
+    const down = p.sites.filter(siteBad), most = Math.max(...p.lanes.map(l => l.wip));
     return pHero('Production · today', `${F.num(wip)} jobs open`, `<b>${F.num(late)}</b> are late and ${F.num(sum(p.lanes, l => l.due))} are due this week. ${F.num(down.length)} client sites need attention.`) +
       `<div class="ph-grid">${pTile('First-pass QA', pc(p.qa), 'goal ' + pc(p.qaTarget))}${pTile('Sites passing', `${p.sites.length - down.length} of ${p.sites.length}`)}${pTile('Video attach', pc(p.attach), 'goal ' + pc(p.attachTarget))}${pTile('Slow kinds of work', F.num(p.turnaround.filter(t => t.days > t.target).length), 'of ' + p.turnaround.length)}</div>` +
-      pCard('Open work by lane', pRows(p.lanes.map(l => ({ name: esc(l.name), sub: `${l.due} due this week${l.late ? ` · ${l.late} late` : ''}`, tail: `<span class="n ${l.late > 1 ? 'ag-hot' : ''}">${l.wip}</span>` })))) +
+      pCard('Open work by lane', pRows(p.lanes.map(l => ({ name: esc(l.name), sub: `${l.due} due this week${l.late ? ` · ${l.late} late` : ''}`, under: pace(l.wip / most, 1, l.late > 1 ? 'bad' : 'good'), tail: `<span class="n ${l.late > 1 ? 'ag-hot' : ''}">${l.wip}</span>` })))) +
       pCard('Launches and shoots', pRows(p.calendar.slice(0, 7).map(e => ({ lead: `<span class="ph-date"><b>${esc(dayWord(e.d).split(' ')[2])}</b>${esc(dayWord(e.d).split(' ')[1])}</span>`, name: esc(e.name), sub: esc(e.client), tail: tag(e.kind === 'shoot' ? 'Shoot' : 'Launch', e.kind === 'shoot' ? 'warn' : 'good') })))) +
-      pCard('Sites that need work', pRows(down.map(s => ({ name: esc(s.client), sub: esc(why(s)), tail: tag('Fix', s.ssl < 30 || s.up < 99.9 ? 'bad' : 'warn') }))));
+      pCard('Client websites', pRows([...p.sites].sort((x, y) => siteBad(y) - siteBad(x)).map(s => ({ lead: `<i class="ag-dot ${siteBad(s) ? (s.ssl < 30 || s.up < 99.9 ? 'bad' : 'warn') : 'good'}"></i>`, name: esc(s.client), open: 'ags:' + p.sites.indexOf(s),
+        sub: siteBad(s) ? esc(siteWhy(s)) : `up ${s.up.toFixed(2)}% · loads in ${s.lcp.toFixed(1)} s`, tail: siteBad(s) ? tag('Fix', s.ssl < 30 || s.up < 99.9 ? 'bad' : 'warn') : '' }))), 'Uptime, speed, certificate and accessibility. Open one for every check.') +
+      pCard('How long the work takes', pRows(p.turnaround.map(t => ({ name: esc(t.name), sub: `target ${t.target} days`, under: pace(Math.min(1, t.days / (t.target * 1.25)), 0.8, t.days > t.target ? 'warn' : 'good'), tail: `<span class="n ${t.days > t.target ? 'ag-hot' : ''}">${t.days} days</span>` }))));
   }
   if (which === 'growth') {
-    const g = a.growth, on = view.sim || {}, extra = added(a, on), picked = g.deals.filter(d => on[d.id]);
+    const g = a.growth, on = view.sim || {}, picked = g.deals.filter(d => on[d.id]), { extra, over } = strain(a, on);
     const within = n => sum(g.deals.filter(d => d.closeIn <= n), d => d.value * d.prob);
-    const stale = g.deals.filter(d => d.stage === 'Proposal sent' && d.age > 14);
-    const overNow = a.depts.filter(d => a.weeks.slice(a.simFrom).some((w, i) => (a.load[d.id][a.simFrom + i] + (extra[d.id] || 0)) / d.weekly > 1));
+    const isStale = d => d.stage === 'Proposal sent' && d.age > 14, stale = g.deals.filter(isStale);
     return pHero('Pipeline · next 90 days', F.money(within(90)), `Weighted by the odds. We win <b>${pc(g.winRate)}</b> of what we propose, and ${stale.length} proposals have gone quiet.`) +
       `<div class="ph-grid">${pTile('Win rate', pc(g.winRate), 'was ' + pc(g.winRatePrior))}${pTile('Average deal', F.money(g.avgDeal))}${pTile('Sales cycle', g.cycle + ' days', 'was ' + g.cyclePrior)}${pTile('Inbound leads', F.num(g.leads[g.leads.length - 1]), 'this month')}</div>` +
-      pCard('If these close', `<p class="ag-sim-say ${overNow.length ? 'bad' : picked.length ? 'good' : ''}">${picked.length
-        ? `${F.money(sum(picked, d => d.value))} of new work. ${overNow.length ? `<b>${overNow.map(d => esc(d.name)).join(' and ')}</b> ${overNow.length > 1 ? 'go' : 'goes'} over 100% in January.` : 'Every team still has room.'}`
+      pCard('If these close', `<p class="ag-sim-say ${over.length ? 'bad' : picked.length ? 'good' : ''}">${picked.length
+        ? `${F.money(sum(picked, d => d.value))} of new work. ${over.length ? overWord(over) : 'Every team still has room.'}`
         : 'Switch a proposal on to see what it does to January.'}</p>${heat(a, extra, a.simFrom)}
         <div class="ag-sim-deals">${g.deals.map(d => `<button class="ag-deal${on[d.id] ? ' on' : ''}" data-act="ag-sim" data-arg="${esc(d.id)}" aria-pressed="${!!on[d.id]}"><i></i><span><b>${esc(d.who)}</b><small>${esc(d.name)}</small></span><em>${F.money(d.value)}</em></button>`).join('')}</div>`) +
-      pCard('Gone quiet', pRows(stale.sort((x, y) => y.age - x.age).map(d => ({ name: esc(d.who), sub: `${esc(d.name)} · ${F.money(d.value)}`, tail: `<span class="n ag-hot">${d.age} days</span>` }))));
+      pCard('Every open proposal', pRows([...g.deals].sort((x, y) => x.closeIn - y.closeIn).map(d => ({ lead: `<i class="ag-dot ${isStale(d) ? 'bad' : d.prob >= 0.6 ? 'good' : 'none'}"></i>`, name: esc(d.who), open: 'agd:' + d.id,
+        sub: `${esc(d.name)} · ${isStale(d) ? `quiet ${d.age} days` : `about ${d.closeIn} days out`}`, under: pace(d.prob, 1, isStale(d) ? 'bad' : 'good'), tail: `<span class="n">${F.money(d.value)}</span>` }))), 'Nearest to signed first. The bar is the odds.');
   }
   if (which === 'ai') {
-    const x = a.ai, value = x.savedMtd * x.rate, idle = x.tools.filter(t => t.used / t.seats < 0.6);
+    const x = a.ai, value = x.savedMtd * x.rate, peak = Math.max(...x.savedByMonth);
     return pHero('AI & automation · this month', `${F.num(x.savedMtd)} hours`, `Saved with AI, worth <b>${F.money(value)}</b> at our rate against ${F.money(x.spend)} of AI spend.`) +
       `<div class="ph-grid">${pTile('Team adoption', pc(x.adoption), `${x.active} of ${x.staff} people`)}${pTile('Net return', F.money(value - x.spend), (value / x.spend).toFixed(1) + ' times cost')}${pTile('Software spend', F.money(x.softwareSpend), pc(x.softwareSpend / x.budget) + ' of budget')}${pTile('Workflows', F.num(x.workflows), x.workflowsNew + ' new')}</div>` +
+      pCard('Hours saved, month by month', `<div class="ph-bars">${x.savedByMonth.map((v, i) => `<div class="ph-bar${i === x.savedByMonth.length - 1 ? ' now' : ''}"><i style="height:${(v / peak * 100).toFixed(1)}%"></i><span>${F.monthName(a.revenue[i].m).slice(0, 1)}</span></div>`).join('')}</div>`, `${F.num(x.savedYtd)} hours this year. December is the month so far.`) +
       pCard('Hours saved by kind of work', pRows(x.byWorkflow.map(w => ({ name: esc(w.name), sub: F.money(w.hours * x.rate), under: pace(w.hours / x.byWorkflow[0].hours, 1, 'good'), tail: `<span class="n">${w.hours} hrs</span>` })))) +
       pCard('Adoption by team', pRows(x.byDept.map(d => ({ name: esc(d.name), under: pace(d.share, 1, d.share < 0.6 ? 'warn' : 'good'), tail: `<span class="n">${pc(d.share)}</span>` })))) +
-      pCard('Seats nobody uses', pRows(idle.map(t => ({ name: esc(t.name), sub: `${t.used} of ${t.seats} seats · ${F.money(t.monthly)} a month`, tail: tag('Underused', 'warn') }))));
+      pCard('Software and seats', pRows([...x.tools].sort((p, q) => p.used / p.seats - q.used / q.seats).map(t => ({ name: esc(t.name), sub: `${t.used} of ${t.seats} seats · ${F.money(t.monthly)} a month`, under: pace(t.used / t.seats, 1, t.used / t.seats < 0.6 ? 'warn' : 'good'), tail: t.used / t.seats < 0.6 ? tag('Underused', 'warn') : '' }))), 'Least used first.');
   }
   /* the pulse */
   const now = a.revenue[a.revenue.length - 1], total = now.retainer + now.project;
   const util = sum(a.depts, d => d.util * d.weekly) / sum(a.depts, d => d.weekly);
   const fee = c => c.retainer + c.project, rev = sum(a.clients, fee);
-  const amber = a.clients.filter(c => worst(c.health) !== 'g').sort((x, y) => 'ryg'.indexOf(worst(x.health)) - 'ryg'.indexOf(worst(y.health)) || x.margin - y.margin);
-  return pHero('Executive pulse · this month', F.money(total), `<b>${pc(now.retainer / total)}</b> of it on retainer. ${amber.length} of ${a.clients.length} clients need a look.`) +
+  const rank = c => 'ryg'.indexOf(worst(c.health));
+  const amber = a.clients.filter(c => worst(c.health) !== 'g').sort((x, y) => rank(x) - rank(y) || x.margin - y.margin);
+  const top = Math.max(...a.forecast.map(f => f.retainer + f.booked + f.weighted));
+  return pHero('Executive pulse · this month', F.money(total), `<b>${pc(now.retainer / total)}</b> of it on retainer. ${amber.length} of ${a.clients.length} clients need a look.`,
+      `<div class="ph-meter"><i style="width:${(now.retainer / total * 100).toFixed(0)}%"></i></div><span class="ag-split"><em>Retainer ${F.money(now.retainer)}</em><em>Project ${F.money(now.project)}</em></span>`) +
     `<div class="ph-grid">${pTile('Billable', pc(util), 'across the teams')}${pTile('Rate per hour', F.exact(sum(a.clients, c => c.ehr * fee(c)) / rev, 0), pc(sum(a.clients, c => c.margin * fee(c)) / rev) + ' margin')}${pTile('On time', pc(sum(a.clients, c => c.onTime) / a.clients.length), 'goal 95%')}${pTile('Goals on track', `${a.goals.filter(g => g.state === 'on').length} of ${a.goals.length}`)}</div>` +
-    pCard('Clients that need a look', pRows(amber.map(c => ({ lead: dot(worst(c.health), 'Health'), name: esc(c.name), sub: esc(c.why || ''), tail: `<span class="n">${pc(c.margin)}</span>`, act: 'pag', arg: c.health.media === 'r' ? 'media' : 'retainers' })))) +
+    pCard('Clients that need a look', pRows(amber.map(c => ({ lead: dot(worst(c.health), 'Health'), name: esc(c.name), sub: esc(c.why || ''), tail: `<span class="n">${pc(c.margin)}</span>`, open: 'agc:' + c.id })))) +
+    pCard('The whole roster', `<div class="ag-board">${[...a.clients].sort((x, y) => rank(x) - rank(y) || x.margin - y.margin).map(c => `<button class="${TONE[worst(c.health)]}" data-act="psheet" data-arg="agc:${esc(c.id)}"><i></i><b>${esc(c.name)}</b><span>${pc(c.margin)}</span></button>`).join('')}</div>`, 'Every client by its worst light, with its margin. Open any one.') +
     pCard('Billable time by team', `<div class="ag-dials">${a.depts.map(d => dial({ name: d.name, value: d.util, target: d.target })).join('')}</div>`) +
-    pCard('The next 90 days', a.forecast.map(f => `<div class="ph-line"><span>${esc(F.monthName(f.m, true))} · ${pc(f.capacity)} booked</span><b>${F.money(f.retainer + f.booked)}</b></div>`).join(''));
+    pCard('The next 90 days', a.forecast.map(f => `<div class="ag-fc"><div class="ph-line"><span>${esc(F.monthName(f.m, true))} · ${pc(f.capacity)} of hours booked</span><b>${F.money(f.retainer + f.booked)}</b></div>
+      <div class="ag-stack"><i class="a" style="width:${(f.retainer / top * 100).toFixed(1)}%"></i><i class="b" style="width:${(f.booked / top * 100).toFixed(1)}%"></i><i class="c" style="width:${(f.weighted / top * 100).toFixed(1)}%"></i></div></div>`).join('') +
+      '<p class="ag-key"><span><i class="k-a"></i>Retainers</span><span><i class="k-b"></i>Projects signed</span><span><i class="k-c"></i>Proposals, weighted</span></p>', 'Signed revenue for each month, with weighted proposals on top.') +
+    pCard('Quarterly goals', pRows(a.goals.map(g => ({ name: esc(g.name), sub: `${esc(g.owner)} · ${esc(g.now)}`, under: pace(g.done, 1, g.state === 'on' ? 'good' : g.state === 'risk' ? 'warn' : 'bad'),
+      tail: tag(g.state === 'on' ? 'On track' : g.state === 'risk' ? 'At risk' : 'Off track', g.state === 'on' ? 'good' : g.state === 'risk' ? 'warn' : 'bad') }))));
 }
 
 function page(fn) {

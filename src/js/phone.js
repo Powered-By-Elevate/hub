@@ -12,7 +12,7 @@
 import * as F from './fmt.js';
 import { esc, icon, brandMark } from './icons.js';
 import { measure, span, photo } from './pages/stays.js';
-import { agencyPhone, AG_PHONE } from './pages/agency.js';
+import { agencyPhone, agencySheet, AG_PHONE } from './pages/agency.js';
 import { countUp } from './world.js';
 
 const DAY = 86400000;
@@ -343,6 +343,9 @@ export function draw(ctx, app, pages) {
   bar.innerHTML = tabs.map(([id, name, ic]) => `<button class="${id === state.tab ? 'on' : ''}" data-act="ptab" data-arg="${id}">
     <span class="ph-ic">${icon(ic, 22)}${id === 'todo' && todo ? `<em>${todo}</em>` : ''}</span>${esc(name)}</button>`).join('');
   state.ctx = ctx;
+  /* a sheet that is open reads the page's switches, so it is drawn again with the page under it */
+  const open = state.sheet && document.querySelector('#psheet .ph-sheet');
+  if (open) { const html = sheetHtml(state.sheet); if (html) open.innerHTML = GRAB + html; }
   /* the chip that is on stays in sight: the row is drawn again from its start with every page */
   if (state.tab === 'agency') requestAnimationFrame(() => { const row = document.querySelector('.ph-chips'), on = row && row.querySelector('.on');
     if (on) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); });
@@ -358,21 +361,26 @@ function meSheet(ctx) {
     <p class="ph-foot">Every statement and setting is there when you open this on a computer.</p>`;
 }
 
-function closeSheet() { const w = document.getElementById('psheet'); if (w) w.remove(); }
+function closeSheet() { const w = document.getElementById('psheet'); if (w) w.remove(); state.sheet = null; }
+function sheetHtml(arg) {
+  const [kind, id] = String(arg).split(':');
+  return !state.ctx ? '' : kind === 'prop' ? propSheet(state.ctx, id) : kind === 'me' ? meSheet(state.ctx) : /^ag[cmds]$/.test(kind) ? agencySheet(state.ctx, kind, id) : '';
+}
+const GRAB = '<button class="ph-grab" data-act="psheet-close" aria-label="Close"></button>';
 
 /* true when the page should be drawn again */
 export function act(what, arg) {
   if (what === 'ptab') { closeSheet(); state.fresh = state.tab !== arg; state.tab = arg; return true; }
-  if (what === 'pag') { const to = AG_PHONE.some(t => t[0] === arg) ? arg : 'pulse'; state.fresh = to !== state.ag; state.ag = to; return true; }
+  if (what === 'pag') { closeSheet(); if (state.tab !== 'agency') { state.tab = 'agency'; state.fresh = true; } const to = AG_PHONE.some(t => t[0] === arg) ? arg : 'pulse'; state.fresh = state.fresh || to !== state.ag; state.ag = to; return true; }
   if (what === 'psheet-close') { closeSheet(); return false; }
   if (what === 'psheet') {
     closeSheet();
-    const [kind, id] = String(arg).split(':');
-    const html = !state.ctx ? '' : kind === 'prop' ? propSheet(state.ctx, id) : kind === 'me' ? meSheet(state.ctx) : '';
+    const html = sheetHtml(arg);
     if (!html) return false;
+    state.sheet = String(arg);
     const w = document.createElement('div');
     w.id = 'psheet';
-    w.innerHTML = `<div class="ph-back" data-act="psheet-close"></div><div class="ph-sheet" role="dialog" aria-modal="true"><button class="ph-grab" data-act="psheet-close" aria-label="Close"></button>${html}</div>`;
+    w.innerHTML = `<div class="ph-back" data-act="psheet-close"></div><div class="ph-sheet" role="dialog" aria-modal="true">${GRAB}${html}</div>`;
     document.body.appendChild(w);
   }
   return false;
