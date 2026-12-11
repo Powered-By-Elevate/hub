@@ -208,8 +208,8 @@ function period(q) {
 function seg(q) {
   const b = q.view.basis === 'month' ? 'month' : 'ytd';
   return `<div class="ph-seg" role="tablist">
-    <button class="${b === 'month' ? 'on' : ''}" data-act="basis" data-arg="month">This month</button>
-    <button class="${b === 'ytd' ? 'on' : ''}" data-act="basis" data-arg="ytd">This year</button></div>`;
+    <button class="${b === 'ytd' ? 'on' : ''}" data-act="basis" data-arg="ytd">This year</button>
+    <button class="${b === 'month' ? 'on' : ''}" data-act="basis" data-arg="month">This month</button></div>`;
 }
 
 function top(ctx, title) {
