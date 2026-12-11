@@ -13,7 +13,7 @@ import * as F from './fmt.js';
 import { esc, icon, brandMark, connTile } from './icons.js';
 import { paletteFrom, contrast, mix } from './settings.js';
 import { statusWord } from './pages/misc.js';
-import { locked } from './site.js';
+import { locked, PROSPECT } from './site.js';
 
 /* ⚖️ Matt, 2026-11-02: *"i would also love for the settings pages to be
    intentionally built out in a very user friendly and pleasing to the eye kind
@@ -251,6 +251,7 @@ function clientConns(ctx) {
     const ready = mine.filter(c => s.waiting(c.id)).length;
     return tabs + flash + `<p class="conn-lede">${ready
       ? `The software you use. ${ready === 1 ? 'One is' : `${ready} are`} ready to connect: <b>Connect</b> opens its own sign-in, <b>Request</b> asks ${esc(F.host.name)} to set it up with you, and either way its pages fill on their own.`
+      : PROSPECT ? 'In this demo every connection is switched off and the figures are samples. Your own software connects once you are a client, read only, with your sign-off.'
       : `What ${esc(s.data.productName)} reads from. A page whose source is not connected says so rather than showing a number from nowhere.`}</p>`
       + `<div class="conn-cats">${body}</div>`;
   }
@@ -270,7 +271,8 @@ function clientConns(ctx) {
       <span class="conn-count" aria-live="polite"></span>
     </div>
     <p class="conn-none" hidden></p>`;
-  return tabs + flash + `<p class="conn-lede"><b>Connect</b> opens the software's own sign-in. <b>Request</b> asks ${esc(F.host.name)} to set it up with you.</p>`
+  return tabs + flash + `<p class="conn-lede">${PROSPECT ? 'Everything Elevate can read from. Connecting is switched off in this demo and opens once you are a client.'
+    : `<b>Connect</b> opens the software's own sign-in. <b>Request</b> asks ${esc(F.host.name)} to set it up with you.`}</p>`
     + search + `<div class="conn-cats">${sections}</div>`;
 }
 
@@ -360,7 +362,7 @@ function connCard(c, s) {
   const action = on
     /* a connected software shows that it is (the green dot) and what the button does (Disconnect) */
     ? (flow ? '<span class="conn-on" title="Connected"><i class="dot"></i></span>' + U.btn('Disconnect', { act: 'conn-off', arg: c.id, sm: true })
-      : locked(s) || s.tenant ? '<span class="conn-on"><i class="dot"></i>Connected</span>'
+      : locked(s) || s.tenant ? `<span class="conn-on"><i class="dot"></i>${PROSPECT ? 'Sample' : 'Connected'}</span>`
         : '<span class="conn-on" title="Connected"><i class="dot"></i></span>' + U.btn('Disconnect', { act: 'disconnect', arg: c.id, sm: true }))
     : locked(s) ? ''
       : flow ? `<a class="btn sm primary" href="${esc(flow)}">Connect</a>`

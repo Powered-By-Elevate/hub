@@ -16,7 +16,13 @@
    2026-11-10: *"the hub's own site is for our team to use as a demo and can
    be adjusted as they see fit"*). */
 
-export const PUBLIC = /\/demo(\/|$)/.test(location.pathname) || /[?&]public\b/.test(location.search);
+/* Matt, 2026-12-11: a personalized prospect demo on demo.elevatemanagedservices.com is locked the same way, with
+   "the ability to wire in integrations turned off so that it cant be used and actually work". */
+export const PUBLIC = /\/demo(\/|$)/.test(location.pathname) || /[?&]public\b/.test(location.search)
+  || /^demo\.|(^|\.)elevate-demos\.pages\.dev$/.test(location.hostname);
+
+/* A personalized prospect demo (demo.elevatemanagedservices.com): its connections are samples, never live. */
+export const PROSPECT = /^demo\.|(^|\.)elevate-demos\.pages\.dev$/.test(location.hostname);
 
 /* A page framed inside another page (the Elevate website's dashboard tour):
    no menus, no front door, one page at a time, chosen by the frame's owner. */
@@ -26,5 +32,5 @@ export const EMBED = /[?&]embed\b/.test(location.search);
    this one in a frame, and a browser delivers a message from whoever asks. */
 export const FRAMERS = ['https://elevatemanagedservices.com', 'https://www.elevatemanagedservices.com'];
 
-/* Only the public copy on the Elevate website is locked. */
-export function locked(s) { return PUBLIC && !s.tenant; }
+/* The public copy on the Elevate website is locked, and so is every prospect demo, though it is built as one company. */
+export function locked(s) { return (PUBLIC && !s.tenant) || PROSPECT; }

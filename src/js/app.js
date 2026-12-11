@@ -374,7 +374,7 @@ function render() {
     detailFrom: app.detailFrom, mine: app.mine, books: app.books, booksSent: app.booksSent, staysAt: app.staysAt, agency: app.agency };
   const host = document.getElementById('page');
   /* on a phone the same company is drawn as an app: a tab bar and cards, not this page squeezed (phone.js) */
-  const phone = Phone.on(s) && !Site.locked(s);
+  const phone = Phone.on(s) && (!Site.locked(s) || Site.PROSPECT);   // a prospect often opens the email on a phone
   document.documentElement.toggleAttribute('data-phone', phone);
   if (phone) {
     try { host.innerHTML = Phone.draw(ctx, app, PAGES); Phone.arm(host); }

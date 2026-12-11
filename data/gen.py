@@ -278,6 +278,7 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
     kind = ind["id"]
     n = ind["model"]["units"]
     ents = [e["id"] for e in ind["entities"]]
+    ents = ents * 2 if len(ents) == 1 else ents   # ponytail: a one-company prospect keeps every unit on its one entity
     units: list[dict] = []
 
     # The people who carry the work. Each industry has a sensible number of
