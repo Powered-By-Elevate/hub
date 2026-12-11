@@ -290,7 +290,7 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
     # workload page is specifically about people.
     crew = people_pool(rnd, ind["model"].get("crew") or min(n, {"construction": 6, "education": 6, "retail": 8,
                                     "industrial": 6, "logistics": 12, "tech": 4,
-                                    "restaurants": 4, "healthcare": 4, "econdev": 4}[kind]))
+                                    "restaurants": 4, "healthcare": 4, "econdev": 4, "services": 3}[kind]))
 
     if kind == "construction":
         taken: set[str] = set()
@@ -428,6 +428,17 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
                 "lane": LANES[i % len(LANES)],
                 "terminal": ["Atlanta", "Charlotte", "Nashville"][i % 3],
             })
+    elif kind == "services":
+        # Clients. ponytail: named for a studio (the one services client is a photographer), a profile's
+        # "clientKinds" renames them for an agency or a firm. (LAST[i % 14], kinds[i % 4]) is unique to 28.
+        kinds = ind.get("clientKinds") or ["family", "wedding", "brand session", "portraits"]
+        for i in range(n):
+            nm = f"{LAST[i % len(LAST)]} {kinds[i % len(kinds)]}"
+            units.append({
+                "id": f"C{i + 1:02d}", "name": nm, "short": nm,
+                "entity": ents[i % len(ents)], "status": "Booked" if i < n // 3 else "Delivered",
+                "owner": crew[i % len(crew)],
+            })
     else:  # tech
         for i in range(n):
             units.append({
@@ -516,7 +527,7 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
                                   else 0.45 if ind["id"] == "healthcare" else 0.22)
     inv_rate = {"retail": 0.72, "industrial": 0.55, "construction": 0.09,
                 "logistics": 0.04, "education": 0.02, "tech": 0.01,
-                "restaurants": 0.07, "healthcare": 0.03, "econdev": 0.0}[ind["id"]]   # about a week of food on the shelf
+                "restaurants": 0.07, "healthcare": 0.03, "econdev": 0.0, "services": 0.0}[ind["id"]]   # about a week of food on the shelf
 
     # ⛔ EVERY LINE UP 24.6% (2026-12-04). Overhead and depreciation were a fixed share of the
     # month's revenue, so the statement read as one number printed nine times. Now half of
@@ -1045,16 +1056,17 @@ def build_people(ind: dict, rnd: Rand, months: list[str],
         "restaurants": ["Kitchen", "Front of house", "Bar", "Restaurant management", "Support office"],
         "healthcare": ["Clinical", "Front desk", "Billing", "Practice management", "Support office"],
         "econdev": ["Business development", "Tourism sales", "Marketing", "Events & programs", "Operations"],
+        "services": ["Client work", "Production", "Client care", "Marketing", "Administration"],
     }[ind["id"]]
     base_turn = {"construction": 18.4, "education": 12.1, "retail": 41.2,
                  "industrial": 22.6, "logistics": 58.3, "tech": 9.4,
-                 "restaurants": 74.0, "healthcare": 19.8, "econdev": 11.0}[ind["id"]]
+                 "restaurants": 74.0, "healthcare": 19.8, "econdev": 11.0, "services": 15.0}[ind["id"]]
     """Average cost of a seat, by industry. It sets the vacancy figure the page
        puts on an open role, so it is a per-industry number rather than one
        average pretending to fit a driver and an engineer alike."""
     base_cost = {"construction": 78000, "education": 54000, "retail": 41000,
                  "industrial": 62000, "logistics": 68000, "tech": 148000,
-                 "restaurants": 36000, "healthcare": 71000, "econdev": 74000}[ind["id"]]
+                 "restaurants": 36000, "healthcare": 71000, "econdev": 74000, "services": 52000}[ind["id"]]
 
     # Payroll has TWO homes in the statements: the people who do the work sit
     # inside cost of revenue, and everyone else sits in the overhead line. A
@@ -1067,7 +1079,7 @@ def build_people(ind: dict, rnd: Rand, months: list[str],
                     "industrial": 0.30, "logistics": 0.45, "tech": 0.55,
                     # a restaurant's cost of sales is food and drink only: every hour
                     # worked sits in the labor line, which is how prime cost is read
-                    "restaurants": 0.0, "healthcare": 0.62, "econdev": 0.35}[ind["id"]]
+                    "restaurants": 0.0, "healthcare": 0.62, "econdev": 0.35, "services": 0.5}[ind["id"]]
     direct = round2(cost_of_revenue * direct_share)
     all_in = round2(direct + overhead_labor)
 
@@ -1136,6 +1148,8 @@ def build_people(ind: dict, rnd: Rand, months: list[str],
         "econdev": [["Business development manager", "Project manager"], ["Tourism sales manager", "Group sales coordinator"],
                     ["Marketing specialist", "Content producer"], ["Events specialist", "Programs coordinator"],
                     ["Operations manager", "Finance and grants lead"]],
+        "services": [["Lead", "Associate"], ["Editor", "Production assistant"], ["Client coordinator", "Studio manager"],
+                     ["Marketing coordinator", "Content creator"], ["Office manager", "Bookkeeper"]],
     }[ind["id"]]
     roles = []
     for i in range(open_n):
@@ -1191,6 +1205,7 @@ HR_CERTS = {
     "healthcare": [("State license", [0], "Nurse"), ("BLS certification", [0]), ("DEA registration", [0], "Nurse"), ("Background check", None)],
     "econdev": [("Certified Economic Developer (CEcD)", [0]), ("Certified Destination Management Executive", [1]), ("Certified Tourism Ambassador", [1, 3]),
                 ("Analytics certification", [2]), ("Event safety certificate", [3]), ("First aid & CPR", [3, 4]), ("Background check", [0, 4]), ("Notary", [4])],
+    "services": [("First aid & CPR", [0]), ("Background check", [2])],
 }
 
 
@@ -1208,6 +1223,7 @@ HR_COURSES = {
     "restaurants": ["Harassment prevention", "Allergen awareness", "Food safety", "Workplace safety"],
     "healthcare": ["Harassment prevention", "HIPAA privacy", "Bloodborne pathogens", "Billing compliance"],
     "econdev": ["Harassment prevention", "Confidential prospect handling", "Public records (open records act)", "Cyber security basics"],
+    "services": ["Harassment prevention", "Client data privacy", "Workplace safety", "Cyber security basics"],
 }
 HR_ONBOARD = ["Offer signed", "I-9 and E-Verify", "Tax forms", "Direct deposit", "Handbook acknowledged",
               "Benefits enrollment", "Equipment and accounts", "Training assigned"]
@@ -1284,7 +1300,7 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
     # Office departments sit at the head office. The ones that do the work sit at a site.
     on_site = {"construction": [0], "education": [0, 1, 2, 4], "retail": [0], "industrial": [0, 1, 2, 3],
                "logistics": [0, 2], "tech": [], "restaurants": [0, 1, 2, 3],
-               "healthcare": [0, 1, 3], "econdev": []}[ind["id"]]
+               "healthcare": [0, 1, 3], "econdev": [], "services": [0]}[ind["id"]]
     used: set[str] = set()
 
     lasts: set[str] = set(); firsts: set[str] = set()
@@ -1432,7 +1448,7 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
     # software engineers clocked in (2026-12-04).
     hourly_d = {"construction": [0], "education": [2, 4], "retail": [0, 3], "industrial": [0, 1, 3],
                 "logistics": [0, 2], "tech": [3], "restaurants": [0, 1, 2], "healthcare": [1, 2],
-                "econdev": []}[ind["id"]]
+                "econdev": [], "services": [1]}[ind["id"]]
     hourly_staff = [r for r in roster if r["id"] not in bosses
                     and (r["ty"] != "Full time" or dept_at[r["d"]] in hourly_d)]
     ex_kinds = [("Missed punch", 0), ("Late in", 2), ("Early out", 2), ("Long break", 1), ("Absent, no call", 10)]
@@ -1984,10 +2000,12 @@ DISCIPLINES = {
     "restaurants": ["Leases", "Health inspections", "Licenses & permits", "Vendors", "Payroll", "Finance"],
     "healthcare": ["Credentialing", "Payer contracts", "Policies", "Facilities", "Payroll", "Finance"],
     "econdev": ["Prospect files", "Incentive agreements", "Site data", "Marketing", "Board", "Finance"],
+    "services": ["Client files", "Marketing", "Vendors", "Payroll", "Finance"],
 }
 
 # What lives in each of those folders, so a document's name tells you what it is.
 DOC_KINDS = {
+    "Client files": ["Signed contract", "Client questionnaire", "Delivery", "Invoice"],
     "Contracts": ["Executed agreement", "Amendment", "Notice to proceed", "Bond"],
     "Drawings": ["Permit set", "Issued for construction", "As-built", "Shop drawing"],
     "Submittals": ["Product data", "Sample transmittal", "Shop submittal"],
@@ -2275,8 +2293,8 @@ def check(data: dict, ind: dict) -> None:
     title = {r["n"]: r["t"] for r in hr["roster"]}
     wrong = [e for e in hr["compliance"]["expiring"]
              if e["c"] not in certs_of(ind["id"], dept_at[e["d"]], title[e["n"]])]
-    if max(span.values()) > 20 or wrong:
-        raise SystemExit(f"{ind['id']}: a manager has {max(span.values())} direct reports, "
+    if max(span.values(), default=0) > 20 or wrong:   # ponytail: a four-person studio has no managers
+        raise SystemExit(f"{ind['id']}: a manager has {max(span.values(), default=0)} direct reports, "
                          f"or a licence sits on the wrong job ({wrong[:1]})")
 
     pl, bs = data["pl"], data["bs"]
