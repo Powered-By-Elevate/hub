@@ -10,6 +10,7 @@
    It is drawn only under 640px, and only where the client's file turns it on (tenant.phone) or the
    address carries ?phone=1, which is how a build is looked at before a client sees it. */
 import * as F from './fmt.js';
+import * as U from './ui.js';
 import { esc, icon, brandMark } from './icons.js';
 import { measure, span, photo } from './pages/stays.js';
 import { agencyPhone, agencySheet, AG_PHONE } from './pages/agency.js';
@@ -244,8 +245,26 @@ function openQuestions(app) {
 
 /* -------------------------------------------------------------------- home */
 
+/* A company whose books are not connected has no profit to lead with, and "$0" would read as a bad year (True
+   North, 2026-12-13: its job system is connected, its ledger is not). Its home leads with what it does have: the
+   headline of its work, the figures beside it, and the work itself. */
+function workHome(ctx) {
+  const q = ctx.q, ind = q.ind, money = new Set(['revenue', 'grossMargin', 'netIncome', 'cashDays']);
+  const ks = []; for (const id of q.kpiIds()) { if (money.has(id)) continue; try { const k = q.kpi(id, 'ytd'); if (k && Number.isFinite(k.value) && k.value) ks.push(k); } catch (e) { /* not in this view */ } }
+  if (!ks.length) return null;
+  const lead = ks[0], many = (ind.unit && ind.unit.many) || 'work';
+  const rows = q.unitRows().filter(u => !/complete|closed|lost/i.test(u.status || '')).slice(0, 6);
+  return `${top(ctx)}
+    <section class="ph-hero"><span class="ph-eyebrow">${esc(lead.label)}</span>
+      <strong>${esc(U.display(lead))}</strong><p>${esc(lead.note || '')}</p></section>
+    ${ks.length > 1 ? `<div class="ph-grid${ks.length === 4 ? ' three' : ''}">${ks.slice(1, 5).map(k => tile(k.label, esc(U.display(k)), esc(k.note || ''))).join('')}</div>` : ''}
+    ${rows.length ? `<section class="ph-card"><h3>Your ${esc(many)}</h3><div class="ph-lines">${rows.map(u => `<div class="ph-line"><span>${esc(u.short || u.name)}</span><b>${esc(u.status || '')}</b></div>`).join('')}</div></section>` : ''}
+    <section class="ph-card ph-status"><span class="ph-dot"></span><div><b>Your books are not connected yet</b><span>Income, costs and cash appear here once your accounting is connected on a computer.</span></div></section>`;
+}
+
 function home(ctx, app) {
   const q = ctx.q, per = period(q), w = per.w;
+  if (!q.months.some(m => Math.abs(q.sum('rev', [m])) > 0.005 || Math.abs(q.sum('ni', [m])) > 0.005)) { const alt = workHome(ctx); if (alt) return alt; }
   const rev = q.sum('rev', w), ni = q.sum('ni', w), cost = rev - ni;
   const ago = q.sum('rev', q.yearAgoWindow());
   const kept = rev > 0 ? ni / rev : NaN;
