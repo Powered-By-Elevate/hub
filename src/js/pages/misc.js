@@ -112,7 +112,7 @@ export function start(ctx) {
   })) + `</div>`;
 
   const found = (ind.focus === 'tourism' && q.data.tourism ? tourismFlags(q) : flags(q, q.unitRows(), ind))
-    .concat(cardFlags(ctx)).concat(workFlags(ctx))
+    .concat(cardFlags(ctx)).concat(workFlags(ctx)).concat(watchFlags(ctx))
     .sort((x, y) => (y.value || 0) - (x.value || 0));
   const row = f => `<div class="cm-task" ${f.go ? `data-act="go" data-arg="${esc(f.go)}"` : `data-click="unit:${esc(f.id)}"`} tabindex="0">
       ${U.statusTag(f.tag, f.kind)}
@@ -302,6 +302,43 @@ function tourismFlags(q) {
 }
 
 /* what the card program puts on the attention list, for a level that is offered the company view */
+/* Watch (Matt, 2026-12-13: "fully AI-driven", "easy to digest"): a headline figure that has moved outside its own
+   history is raised here, with the history it broke, so nobody has to notice it on a chart. No model reads these:
+   each is arithmetic on the same engine the tiles use, so a line here can never disagree with the page it opens.
+   The month judged is the last one the books are reconciled through, never a month still filling in. */
+function watchFlags(ctx) {
+  const { q, s } = ctx;
+  if (q.unitScoped || !s.pages().some(p => p.id === 'fin-dash')) return [];
+  const closed = q.data.meta.closedThrough, at = closed && q.months.includes(closed) && closed <= q.view.month ? closed : q.view.month;
+  const i = q.months.indexOf(at), hist = q.months.slice(Math.max(0, i - 12), i);
+  if (i < 0 || hist.length < 8) return [];
+  const out = [], name = F.monthName(at, true);
+  const stats = xs => { const m = xs.reduce((a, b) => a + b, 0) / xs.length; return { m, sd: Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length), lo: Math.min(...xs), hi: Math.max(...xs) }; };
+  const judge = (id, label, now, xs, bad, tag) => {
+    const st = stats(xs);
+    if (!(st.sd > 0) || !(Math.abs(st.m) > 0)) return;
+    const z = (now - st.m) / st.sd, out_ = bad === 'low' ? now < st.lo && z < -1.8 : now > st.hi && z > 1.8;
+    if (!out_) return;
+    out.push({ id, card: true, go: 'fin-dash', name: `${label} ${bad === 'low' ? 'below' : 'above'} anything in the last year`, tag, kind: 'warn',
+      why: `<b>${F.money(now)}</b> in ${esc(name)}, against <b>${F.money(st.lo)}</b> to <b>${F.money(st.hi)}</b> over the ${hist.length} months before`, value: Math.abs(now - st.m) });
+  };
+  const rev = q.sum('rev', [at]), ni = q.sum('ni', [at]), oh = q.sum('oh', [at]);
+  judge('watch-rev', 'Revenue', rev, hist.map(m => q.sum('rev', [m])), 'low', 'Revenue');
+  judge('watch-oh', 'Overhead', oh, hist.map(m => q.sum('oh', [m])), 'high', 'Costs');
+  const nis = hist.map(m => q.sum('ni', [m]));
+  if (ni < 0 && nis.filter(v => v < 0).length <= 2) out.push({ id: 'watch-ni', card: true, go: 'fin-dash', name: `${name} lost money`, tag: 'Profit', kind: 'bad',
+    why: `A loss of <b>${F.money(-ni)}</b>, in a year where ${nis.filter(v => v < 0).length ? 'only ' + F.countWord(nis.filter(v => v < 0).length) + ' other month' + (nis.filter(v => v < 0).length === 1 ? ' did' : 's did') : 'no other month did'}`, value: -ni });
+  if (rev > 0) {
+    const gm = m => { const r = q.sum('rev', [m]); return r > 0 ? (r - q.cost([m])) / r * 100 : null; };
+    const past = hist.map(gm).filter(v => v !== null), now = gm(at);
+    if (past.length >= 8 && q.months.some(m => Math.abs(q.cost([m])) > 0.005)) { const st = stats(past); if (st.m - now > 8 && now < st.lo) out.push({ id: 'watch-gm', card: true, go: 'fin-dash', name: 'Margin well under its usual level', tag: 'Margin', kind: 'warn',
+      why: `<b>${F.num(now, 1)}%</b> in ${esc(name)}, against a usual <b>${F.num(st.m, 1)}%</b>`, value: (st.m - now) / 100 * rev }); }
+  }
+  try { if (q.kpiIds().includes('cashDays')) { const k = q.kpi('cashDays', 'ttm', at); if (Number.isFinite(k.value) && k.value < 30) out.push({ id: 'watch-cash', card: true, go: 'fin-dash', name: 'Cash is thin', tag: 'Cash', kind: 'bad',
+    why: `About <b>${F.num(Math.round(k.value))} days</b> of running costs in the bank at the end of ${esc(name)}`, value: q.bal('cash', at) }); } } catch (e) { /* no cash balance in this view */ }
+  return out;
+}
+
 function cardFlags(ctx) {
   const { q, s } = ctx;
   if (!q.data.spend || !s.pages().some(p => p.id === 'fin-spend')) return [];
