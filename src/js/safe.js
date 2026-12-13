@@ -33,7 +33,7 @@ export function image(v) {
 /* a mark's moving parts: five images and where the turning sky sits over the mark, in percent */
 function layers(v) {
   if (!v || typeof v !== 'object') return null;
-  const out = {}; for (const k of ['body', 'sea', 'seaWindow', 'sky', 'skyWindow']) { out[k] = image(v[k]); if (!out[k]) return null; }
+  const out = {}; for (const k of ['body', 'sea', 'shade', 'sky', 'skyWindow']) { out[k] = image(v[k]); if (!out[k]) return null; }
   const b = Array.isArray(v.skyBox) ? v.skyBox.slice(0, 3).map(Number) : [];
   if (b.length !== 3 || !b.every(n => Number.isFinite(n) && n > -400 && n < 400)) return null;
   out.skyBox = b; return out;

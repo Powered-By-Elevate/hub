@@ -213,7 +213,7 @@ export class Settings {
     if (brand.motif && brand.scene) root.dataset.scene = brand.scene; else delete root.dataset.scene;
     const L = brand.motif && brand.scene === 'tide' ? brand.layers : null;
     if (L) { root.dataset.layers = '1';
-      for (const [k, v] of [['body', L.body], ['sea', L.sea], ['sea-window', L.seaWindow], ['sky', L.sky], ['sky-window', L.skyWindow]]) root.style.setProperty('--t-' + k, `url("${v}")`);
+      for (const [k, v] of [['body', L.body], ['sea', L.sea], ['shade', L.shade], ['sky', L.sky], ['sky-window', L.skyWindow]]) root.style.setProperty('--t-' + k, `url("${v}")`);
       root.style.setProperty('--t-sky-x', L.skyBox[0] + '%'); root.style.setProperty('--t-sky-y', L.skyBox[1] + '%'); root.style.setProperty('--t-sky-w', L.skyBox[2] + '%');
     } else delete root.dataset.layers;
     if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }

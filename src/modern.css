@@ -376,9 +376,12 @@
    different depths. The swell is a plain sine line, nothing drawn to stand in for the brand. Plain backgrounds
    and transforms only, so every engine draws it the same way. */
 :root[data-look="modern"][data-scene="tide"] .m-wing { right: 4%; width: min(36%, 440px); }
-:root[data-look="modern"][data-scene="tide"] .m-plane::before, :root[data-look="modern"][data-scene="tide"] .m-plane b::after { display: none; }
+:root[data-look="modern"][data-scene="tide"] .m-plane b::after, :root[data-look="modern"][data-scene="tide"] .m-plane:is(.p2, .p3)::before { display: none; }
+:root[data-look="modern"][data-scene="tide"] .m-plane.p1::before { right: -30%; left: -30%; top: 66%; width: auto; height: 24px; rotate: none; transform-origin: center; opacity: .8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24'%3E%3Cpath d='M0 12 Q20 1 40 12 T80 12 T120 12 T160 12' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") 0 50% / 160px 24px repeat-x; animation: m-tide-drift 7s linear infinite;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 25% 75%, transparent); mask: linear-gradient(90deg, transparent, #000 25% 75%, transparent); }
 :root[data-look="modern"][data-scene="tide"] .m-plane.p1 { aspect-ratio: 1.75; --w: 50%; --x: 30%; --y: 16%; --o: .4; --z: 40; --d: .1s; animation-name: m-tide-in; animation-duration: 2.2s; }
-:root[data-look="modern"][data-scene="tide"] .m-plane.p1 b { animation: m-tide-swim 8s ease-in-out infinite alternate; transform-origin: 40% 60%; }
+:root[data-look="modern"][data-scene="tide"] .m-plane.p1 b { animation: m-tide-swim 3.6s ease-in-out infinite alternate; transform-origin: 45% 70%; }
 :root[data-look="modern"][data-scene="tide"] .m-plane:is(.p2, .p3) { aspect-ratio: auto; height: 24px; animation-name: m-tide-rise; }
 :root[data-look="modern"][data-scene="tide"] .m-plane:is(.p2, .p3) b { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 24'%3E%3Cpath d='M0 12 Q20 1 40 12 T80 12 T120 12 T160 12' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") 0 50% / 160px 24px repeat-x; animation: m-tide-drift 11s linear infinite;
   -webkit-mask: linear-gradient(90deg, transparent, #000 22% 78%, transparent); mask: linear-gradient(90deg, transparent, #000 22% 78%, transparent); }
@@ -388,8 +391,9 @@
 /* The mark in its parts (brand.layers, Matt 2026-12-13: "the rays kind of rotating around that semicircle, and then
    the wave ... moving forwards off the screen, and then another one coming in ... like an actual wave crashing").
    The body holds. The sky turns about the sun behind a window the shape of the mark's own sky, so the rays sweep
-   round the half sun. The sea runs through a window the shape of sky and sea together: one wave crosses high to
-   low and leaves as the next comes in. Images, masks and transforms on plain elements, nothing an engine has to
+   round the half sun. The sea keeps its shape, and the shadow under its crest slides through it, one after another (his second
+   note: "just move the darker shadow area that insinuates a wave through the lighter area"). The whole mark wades:
+   it rides a line of water drawn across its belly, with a slight rise and tilt. Images, masks and transforms on plain elements, nothing an engine has to
    draw inside an SVG. */
 :root[data-look="modern"][data-layers] .m-plane.p1 b { background: none; }
 :root[data-look="modern"][data-layers] .m-plane.p1 b u { position: absolute; inset: 0; display: block; }
@@ -397,13 +401,12 @@
 :root[data-look="modern"][data-layers] .t-body { background: var(--t-body) center / 100% 100% no-repeat; }
 :root[data-look="modern"][data-layers] .t-sky { -webkit-mask: var(--t-sky-window) center / 100% 100% no-repeat; mask: var(--t-sky-window) center / 100% 100% no-repeat; }
 :root[data-look="modern"][data-layers] .t-sky s { left: var(--t-sky-x); top: var(--t-sky-y); width: var(--t-sky-w); aspect-ratio: 1; background: var(--t-sky) center / 100% 100% no-repeat; opacity: .42; animation: m-tide-sun 54s linear infinite; }
-:root[data-look="modern"][data-layers] .t-sea { -webkit-mask: var(--t-sea-window) center / 100% 100% no-repeat; mask: var(--t-sea-window) center / 100% 100% no-repeat; }
-:root[data-look="modern"][data-layers] .t-sea s { inset: 0; background: var(--t-sea) center / 100% 100% no-repeat; opacity: .7; animation: m-tide-break 7.5s cubic-bezier(.4, .1, .7, .55) infinite; }
-:root[data-look="modern"][data-layers] .t-sea s + s { animation-delay: -3.75s; }
+:root[data-look="modern"][data-layers] .t-sea { overflow: hidden; -webkit-mask: var(--t-sea) center / 100% 100% no-repeat; mask: var(--t-sea) center / 100% 100% no-repeat; }
+:root[data-look="modern"][data-layers] .t-sea s { top: 0; bottom: 0; left: -100%; width: 300%; background: var(--t-shade) 0 0 / 16.6667% 100% repeat-x; opacity: .7; animation: m-tide-break 6.5s linear infinite; }
 @keyframes m-tide-sun { to { transform: rotate(360deg); } }
-@keyframes m-tide-break { from { transform: translate3d(-58%, -8%, 0); } to { transform: translate3d(58%, 11%, 0); } }
+@keyframes m-tide-break { to { transform: translate3d(16.6667%, 0, 0); } }
 @keyframes m-tide-in { from { transform: translate3d(-90%, 26%, 0) rotate(7deg) scale(.8); opacity: 0; } 60% { opacity: var(--o); } }
-@keyframes m-tide-swim { from { transform: translate3d(-1.5%, -5%, 0) rotate(-3deg); } to { transform: translate3d(2%, 6%, 0) rotate(2.4deg); } }
+@keyframes m-tide-swim { from { transform: translate3d(-.6%, -2.4%, 0) rotate(-1.6deg); } to { transform: translate3d(.8%, 2.6%, 0) rotate(1.4deg); } }
 @keyframes m-tide-rise { from { transform: translate3d(0, 60%, 0); opacity: 0; } }
 @keyframes m-tide-drift { to { background-position-x: calc(var(--tw, 160px) * -1); } }
 @media (max-width: 760px) { :root[data-look="modern"][data-scene="tide"] .m-wing { width: 58%; right: -6%; opacity: .7; } }
