@@ -36,7 +36,9 @@ function layers(v) {
   const out = {}; for (const k of ['body', 'sea', 'shade', 'sky', 'skyWindow']) { out[k] = image(v[k]); if (!out[k]) return null; }
   const b = Array.isArray(v.skyBox) ? v.skyBox.slice(0, 3).map(Number) : [];
   if (b.length !== 3 || !b.every(n => Number.isFinite(n) && n > -400 && n < 400)) return null;
-  out.skyBox = b; return out;
+  const c = Array.isArray(v.seaBox) ? v.seaBox.slice(0, 3).map(Number) : [];
+  if (c.length !== 3 || !c.every(n => Number.isFinite(n) && n > -400 && n < 2000) || c[2] < 2 || c[2] > 12) return null;
+  out.skyBox = b; out.seaBox = c; return out;
 }
 
 const text = (v, max, fallback = '') => (typeof v === 'string' ? v.slice(0, max) : fallback);
