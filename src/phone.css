@@ -375,3 +375,10 @@ html[data-phone][data-mast]:not([data-caps]) .ph-top.mast b { font-size: clamp(1
 html[data-phone][data-scene="compass"] .ph-hero .m-wing { right: -16%; top: 6%; bottom: auto; width: 62%; aspect-ratio: 1; }
 html[data-phone][data-scene="compass"] .ph-hero .m-plane { left: 50%; top: 50%; width: var(--w); aspect-ratio: 1; margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2); }
 html[data-phone][data-scene="compass"] .ph-hero .m-plane.p1 { --w: 62%; --o: .2; } html[data-phone][data-scene="compass"] .ph-hero .m-plane.p2 { --w: 96%; --o: .4; } html[data-phone][data-scene="compass"] .ph-hero .m-plane.p3 { --w: 128%; --o: .4; }
+/* the tide on a phone's masthead: the mark rides to the right of the figure, the swell under it */
+html[data-phone][data-scene="tide"] .ph-hero .m-wing { right: -8%; width: 70%; }
+html[data-phone][data-scene="tide"] .ph-hero .m-plane.p1 { aspect-ratio: 1.75; --w: 46%; --x: 36%; --y: 8%; --o: .24; }
+html[data-phone][data-scene="tide"] .ph-hero .m-plane.p2 { --w: 100%; --x: 0%; --y: 60%; --o: .22; }
+html[data-phone][data-scene="tide"] .ph-hero .m-plane.p3 { --w: 80%; --x: 16%; --y: 74%; --o: .12; }
+/* a full-colour logo keeps its white plate on the masthead */
+html[data-phone][data-mast][data-scene="tide"] .ph-top.mast .ph-mark:has(img) { background: #fff; }
