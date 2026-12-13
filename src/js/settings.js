@@ -87,7 +87,8 @@ export class Settings {
         series: brand.series || null,
         rider: !!brand.rider,                 /* the charm on line charts: off unless the brand asks */
         charm: brand.charm || '',             /* plane, turtle, camera or hardhat: a small detail that turns up on hover */
-        motif: brand.motif || null,           /* the brand's mark in motion across the band (modern look) */
+        motif: brand.motif || null,
+        scene: brand.scene || '',             /* the motion that belongs to the mark: '' flies it in formation, 'compass' settles it like a needle */           /* the brand's mark in motion across the band (modern look) */
         watermark: brand.watermark || null,   /* a one-colour silhouette of the mark, for the brand band */
       },
       theme: 'light',
@@ -208,6 +209,7 @@ export class Settings {
        (the agency they were made for). Every other brand keeps the quiet details (the badge that turns over,
        the charm beside a hovered row, the tab icon) and gets these two only when he says so: brand.rider and brand.motif. */
     if (brand.rider && brand.charm) root.dataset.rider = '1'; else delete root.dataset.rider;
+    if (brand.motif && brand.scene) root.dataset.scene = brand.scene; else delete root.dataset.scene;
     if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }
     /* a client's page was written before this look existed and does not name its stylesheet */
     if (root.dataset.look === 'modern' && !document.querySelector('link[href*="modern.css"]')) {

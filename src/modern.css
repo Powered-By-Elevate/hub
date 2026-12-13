@@ -342,6 +342,34 @@
 :root[data-look="modern"] .cm-strip .strip-item:first-child .fig-menu, :root[data-look="modern"] .cm-strip .strip-item:first-child .fig-menu * { color: var(--ink); }
 :root[data-look="modern"] .cm-strip .strip-item:first-child .fig-menu .fo-v { color: var(--ink-soft); }
 
+/* ------------------------------------------------------------ the compass
+   The motif recipe (Matt, 2026-12-13: "how do we replicate the graphic design that brought the airplane and
+   propeller ... how do we get that level of quality?"): the brand's own mark, one part that moves the way the real
+   thing moves, and a scene with depth where it has a job. A plane flies and its propeller turns. A compass swings
+   wide, overshoots, and settles on north, then breathes a degree either way, and its bezel turns slowly behind it.
+   brand.scene "compass" puts the brand's own mark (brand.motif) at the centre as the needle. Nothing here is
+   drawn to stand in for the brand: the ring is a plain bezel of ticks. */
+:root[data-look="modern"][data-scene="compass"] .m-wing { right: 20%; width: min(26%, 300px); }
+:root[data-look="modern"][data-scene="compass"] .m-plane { aspect-ratio: 1; left: 50%; top: 50%; width: var(--w); margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2); animation: m-dial-in 1.4s cubic-bezier(.16, .84, .24, 1) backwards; animation-delay: var(--d);
+  rotate: calc(var(--mx) * var(--z) * .22deg); }
+:root[data-look="modern"][data-scene="compass"] .m-plane::before, :root[data-look="modern"][data-scene="compass"] .m-plane b::after { display: none; }
+:root[data-look="modern"][data-scene="compass"] .m-plane.p1 { --w: 62%; --o: .34; --z: 40; --d: .15s; }
+:root[data-look="modern"][data-scene="compass"] .m-plane.p1 b { animation: m-dial-settle 3.2s cubic-bezier(.3, .1, .2, 1) .15s backwards, m-dial-north 7s ease-in-out 3.4s infinite alternate; }
+/* the bezel: a ring of ticks, the four cardinal ones longer, turning once in four minutes */
+:root[data-look="modern"][data-scene="compass"] .m-plane.p2 { --w: 96%; --o: .5; --z: 22; --d: 0s; }
+:root[data-look="modern"][data-scene="compass"] .m-plane.p2 b { background: none; border-radius: 50%; animation: m-dial-turn 240s linear infinite;
+  background-image: repeating-conic-gradient(from -0.6deg, rgba(255, 255, 255, .55) 0 1.2deg, transparent 1.2deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 91%, #000 92% 99%, transparent 100%); mask: radial-gradient(closest-side, transparent 91%, #000 92% 99%, transparent 100%); }
+:root[data-look="modern"][data-scene="compass"] .m-plane.p2::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); }
+/* a second, fainter ring further out gives the dial its depth */
+:root[data-look="modern"][data-scene="compass"] .m-plane.p3 { --w: 128%; --o: .5; --z: 10; --d: .1s; }
+:root[data-look="modern"][data-scene="compass"] .m-plane.p3 b { background: none; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, .16); animation: m-dial-turn 380s linear infinite reverse; }
+@keyframes m-dial-in { from { opacity: 0; scale: .82; } }
+@keyframes m-dial-settle { 0% { transform: rotate(-78deg); } 34% { transform: rotate(24deg); } 56% { transform: rotate(-11deg); } 74% { transform: rotate(5deg); } 88% { transform: rotate(-1.5deg); } 100% { transform: rotate(0); } }
+@keyframes m-dial-north { from { transform: rotate(-1.1deg); } to { transform: rotate(1.3deg); } }
+@keyframes m-dial-turn { to { transform: rotate(360deg); } }
+@media (max-width: 760px) { :root[data-look="modern"][data-scene="compass"] .m-wing { width: 46%; right: -4%; opacity: .7; } }
+
 /* ---------------------------------------------------------------- brand charms
    brand.charm: a small glyph of the client's own world that turns up where a hover has room for it. Three
    places: the corner of a figure tile, before the name on a table row, and in a section's number badge.

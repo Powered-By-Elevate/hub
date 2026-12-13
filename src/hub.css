@@ -2842,7 +2842,8 @@ tr.ag-at td:first-child { box-shadow: inset 4px 0 0 #e0a21c; }
 /* ------------------------------------------------------------------- Ask
    A question in plain words (js/ask.js). On a desk it is a card in the upper third, the way a search opens. On a
    phone it comes up from the bottom edge and keeps clear of the home bar. Every colour is the brand's own. */
-.ask-open span { margin-left: 6px; font-weight: 600; }
+.ask-open { display: inline-flex; align-items: center; width: auto !important; padding: 0 12px !important; white-space: nowrap; }
+.ask-open span { margin-left: 6px; font-weight: 600; font-size: 13px; }
 #askbox { position: fixed; inset: 0; z-index: 900; display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px; }
 #askbox .ask-back { position: absolute; inset: 0; background: color-mix(in srgb, var(--navy, #10233f) 46%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: ask-fade .18s ease-out; }
 #askbox .ask-card { position: relative; width: min(680px, 100%); max-height: 76vh; overflow-y: auto; background: var(--paper, #fff); color: var(--ink, #14202e); border-radius: 20px; padding: 14px 16px 16px; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .08); animation: ask-in .22s cubic-bezier(.2, .8, .2, 1); }
