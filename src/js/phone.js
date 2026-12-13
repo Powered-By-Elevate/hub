@@ -14,6 +14,7 @@ import { esc, icon, brandMark } from './icons.js';
 import { measure, span, photo } from './pages/stays.js';
 import { agencyPhone, agencySheet, AG_PHONE } from './pages/agency.js';
 import { countUp } from './world.js';
+import { available as askOn } from './ask.js';
 
 const DAY = 86400000;
 const D = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
@@ -219,6 +220,7 @@ function top(ctx, title) {
   const hello = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (who ? ', ' + who : '');
   return `<header class="ph-top"><span class="ph-mark">${brand.logo ? `<img src="${esc(brand.logo)}" alt="">` : brandMark(brand, 36)}</span>
     <div><small>${title ? esc(brand.name || '') : esc(hello)}</small><b>${esc(title || brand.name || '')}</b></div>
+    ${askOn(ctx.s) ? `<button class="ph-me ph-ask" data-act="ask" aria-label="Ask about your figures">${icon('chat', 20)}</button>` : ''}
     <button class="ph-me" data-act="psheet" data-arg="me" aria-label="Your account">${icon('people', 20)}</button></header>`;
 }
 

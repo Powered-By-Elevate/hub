@@ -27,6 +27,7 @@ import * as Gate from './gate.js';
 import * as Site from './site.js';
 import * as Tour from './tour.js';
 import * as Phone from './phone.js';
+import * as Ask from './ask.js';
 
 /* Every tab opens at the top, also when you come back to it with Back (Matt's standing rule,
    2026-11-18). The page scrolls to the top on every route, and the browser may not put an old
@@ -372,6 +373,7 @@ function render() {
   const ctx = { q, s, cfg: app.cfg, arg: app.arg, subtab: app.subtab, go,
     strip: stripIds(), docsAt: app.docsAt, docsBy: app.docsBy, tasks: taskState(),
     detailFrom: app.detailFrom, mine: app.mine, books: app.books, booksSent: app.booksSent, staysAt: app.staysAt, agency: app.agency };
+  Ask.keep(ctx);
   const host = document.getElementById('page');
   /* on a phone the same company is drawn as an app: a tab bar and cards, not this page squeezed (phone.js) */
   const phone = Phone.on(s) && (!Site.locked(s) || Site.PROSPECT);   // a prospect often opens the email on a phone
@@ -659,6 +661,7 @@ function bar() {
     : `<span class="pill-label">Viewing as</span><b>${esc(s.role.name)}</b>`}${caret()}
     </button>
     <span class="bar-tools">
+      ${Ask.available(s) ? `<button class="btn ghost sm ask-open" data-act="ask" title="Ask about your figures">${icon('chat', 17)}<span>Ask</span></button>` : ''}
       <button class="btn ghost sm" data-act="theme-toggle" title="Light or dark">
         ${icon(s.data.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
       <button class="btn ghost sm" data-act="print" title="Print this page">${icon('print', 17)}</button>
@@ -1290,6 +1293,7 @@ async function onClick(ev) {
       app.s.data.theme = app.s.data.theme === 'dark' ? 'light' : 'dark';
       app.s.save().apply(); render(); break;
     case 'print': window.print(); break;
+    case 'ask': Ask.open(); break;
     case 'level-add': {
       /* A new level starts between the two least senior, because a level
          someone adds is nearly always a narrower one, and it must not land

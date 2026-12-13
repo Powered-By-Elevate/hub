@@ -2838,3 +2838,44 @@ tr.ag-at td:first-child { box-shadow: inset 4px 0 0 #e0a21c; }
 .ag-tagline b { display: block; font-size: 13.5px; } .ag-tagline small { display: block; font-size: 11.5px; color: var(--ink-faint); }
 .ag-flight.stale .ag-tagline small { color: var(--bad); }
 @media (prefers-reduced-motion: reduce) { .ag-dial .v, .ag-dial .n, .ag-scope .sweep, .ag-scope .blip circle, .ag-scope .blip .ping, .ag-flight, .ag-trail { animation: none; } .ag-scope .sweep { display: none; } }
+
+/* ------------------------------------------------------------------- Ask
+   A question in plain words (js/ask.js). On a desk it is a card in the upper third, the way a search opens. On a
+   phone it comes up from the bottom edge and keeps clear of the home bar. Every colour is the brand's own. */
+.ask-open span { margin-left: 6px; font-weight: 600; }
+#askbox { position: fixed; inset: 0; z-index: 900; display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px; }
+#askbox .ask-back { position: absolute; inset: 0; background: color-mix(in srgb, var(--navy, #10233f) 46%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: ask-fade .18s ease-out; }
+#askbox .ask-card { position: relative; width: min(680px, 100%); max-height: 76vh; overflow-y: auto; background: var(--paper, #fff); color: var(--ink, #14202e); border-radius: 20px; padding: 14px 16px 16px; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .08); animation: ask-in .22s cubic-bezier(.2, .8, .2, 1); }
+.ask-form { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--rule, #e3e8ef); padding-bottom: 10px; }
+.ask-ic { color: var(--accent); display: grid; place-items: center; flex: none; }
+#ask-q { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 18px; color: inherit; padding: 10px 0; }
+#ask-q::placeholder { color: var(--ink-soft, #5a6b80); }
+.ask-go { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--navy, #10233f); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.ask-go:focus-visible, #askbox button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#askbox.busy .ask-go { opacity: .5; pointer-events: none; }
+.ask-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 2px; }
+.ask-chips button { border: 1px solid var(--rule, #e3e8ef); background: none; color: var(--ink, #14202e); font: inherit; font-size: 14px; border-radius: 999px; padding: 0 14px; min-height: 44px; cursor: pointer; text-align: left; }
+.ask-chips button:hover { border-color: var(--accent); }
+.ask-out:empty { display: none; }
+.ask-out { margin-top: 14px; }
+.ask-a { font-size: 17px; line-height: 1.55; margin: 0; white-space: pre-wrap; }
+.ask-a.ask-no { color: var(--ink-soft, #5a6b80); }
+.ask-note { font-size: 12.5px; color: var(--ink-soft, #5a6b80); margin: 10px 0 0; }
+.ask-wait { color: var(--ink-soft, #5a6b80); margin: 0; font-size: 15px; }
+.ask-wait::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: ask-dots 1.2s steps(4) infinite; }
+.ask-facts { margin-top: 14px; border-top: 1px solid var(--rule, #e3e8ef); padding-top: 10px; font-size: 13px; color: var(--ink-soft, #5a6b80); }
+.ask-facts summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; }
+.ask-facts p { margin: 6px 0 0; line-height: 1.5; }
+.ask-x { display: none; }
+@keyframes ask-fade { from { opacity: 0; } }
+@keyframes ask-in { from { opacity: 0; transform: translateY(-10px) scale(.985); } }
+@keyframes ask-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+html[data-phone] #askbox { align-items: end; padding: 0; }
+html[data-phone] #askbox .ask-card { width: 100%; max-height: 86vh; max-height: 86dvh; border-radius: 22px 22px 0 0; padding: 14px calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); animation-name: ask-up; }
+html[data-phone] #ask-q { font-size: 17px; }
+html[data-phone] .ask-x { display: block; width: 100%; margin-top: 14px; min-height: 48px; border: 1.5px solid var(--rule, #e3e8ef); background: none; color: inherit; font: inherit; font-weight: 600; border-radius: 14px; }
+html[data-phone] .ph-top .ph-ask { margin-left: auto; }
+html[data-phone] .ph-top .ph-ask + .ph-me { margin-left: 0; }
+@keyframes ask-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { #askbox .ask-back, #askbox .ask-card, .ask-wait::after { animation: none; } }
+@media print { #askbox, .ask-open { display: none !important; } }

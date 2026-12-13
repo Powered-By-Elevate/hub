@@ -1,0 +1,118 @@
+/* Ask: a question in plain words, answered from the figures this person's own view already holds.
+
+   Matt, 2026-12-13: "fully AI-driven business intelligence dashboard", "easy to digest".
+
+   The sheet of facts is built here, in the page, from the same engine every tile reads (query.js), so a level sees
+   answers from its own figures and nothing above them, and an answer can never disagree with the page beside it.
+   The portal passes the question and the sheet to a model that runs inside Cloudflare, next to the store, and
+   keeps none of it (tenant/portal/functions/ask.js). The model is told to answer only from the sheet. The answer is
+   printed as text, never as markup, with the figures it was given a tap away so anyone can check it.
+
+   Only a Hub served by the portal has Ask: a demo has no one to ask. */
+import * as F from './fmt.js';
+import { esc, icon } from './icons.js';
+
+const r0 = v => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
+const PERIODS = [['month', m => F.monthName(m, true)], ['ytd', m => `${m.slice(0, 4)} year to date, through ${F.monthName(m, true)}`], ['ttm', m => `the 12 months ending ${F.monthName(m, true)}`]];
+const UNIT = { usd: 'money', pct: 'percent', num: 'count', days: 'days', x: 'ratio' };
+
+export const available = s => !!(s && s.tenant && typeof s.tenant.signout === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout));
+
+/* everything the page could show this person, as plain named figures */
+export function facts(ctx) {
+  const q = ctx.q, s = ctx.s, m = q.view.month, meta = q.data.meta || {};
+  const out = { company: (s.data.brand && s.data.brand.name) || meta.company || '', currency: meta.currency || 'USD',
+    latestMonth: F.monthName(m, true), booksReconciledThrough: meta.closedThrough ? F.monthName(meta.closedThrough, true) : 'not stated',
+    viewingAs: s.role && s.role.name, figures: [], byMonth: [], statement: [], balances: [] };
+  let ids = []; try { ids = q.kpiIds(); } catch (e) { /* none */ }
+  for (const [basis, label] of PERIODS) for (const id of ids) {
+    try {
+      const k = q.kpi(id, basis, m);
+      if (k && Number.isFinite(k.value)) out.figures.push({ figure: k.label, period: label(m), value: r0(k.value), kind: UNIT[k.display] || k.display, ...(k.note ? { note: k.note } : {}) });
+    } catch (e) { /* a figure this view does not resolve */ }
+  }
+  const months = q.months.slice(-13);
+  for (const mm of months) {
+    const row = { month: F.monthName(mm, true), revenue: r0(q.revenue([mm])), directCost: r0(q.cost([mm])) };
+    if (!q.unitScoped) row.netIncome = r0(q.sum('ni', [mm]));
+    out.byMonth.push(row);
+  }
+  if (!q.unitScoped && s.statement) {
+    const w = q.window('ytd', m), ya = q.yearAgoWindow('ytd', m);
+    for (const l of s.statement.pl || []) {
+      const v = q.sum(l.id, w), p = q.sum(l.id, ya);
+      if (v || p) out.statement.push({ line: l.name, thisYearToDate: r0(v), sameMonthsLastYear: r0(p) });
+    }
+    for (const l of s.statement.bs || []) { const v = q.bal(l.id, m); if (v) out.balances.push({ line: l.name, at: `end of ${F.monthName(m, true)}`, value: r0(v) }); }
+  }
+  /* the units of work this person may see (jobs, stores, campuses), their own facts for the latest month and the year */
+  try {
+    const word = (q.ind.unit && q.ind.unit.many) || 'units', w = q.window('ytd', m);
+    const rows = q.unitRows(m).map(u => {
+      const f = Object.fromEntries(Object.entries(u.f || {}).filter(([, v]) => typeof v === 'number' && v).map(([k, v]) => [k, r0(v)]));
+      const rev = (() => { try { return r0(q.factSum('rev', w, [u])); } catch (e) { return null; } })();
+      return { name: u.short || u.name, ...(u.status ? { status: u.status } : {}), ...(u.owner ? { ledBy: u.owner } : {}), ...(rev ? { revenueThisYearToDate: rev } : {}), latestMonth: f };
+    }).sort((a, b) => (b.revenueThisYearToDate || 0) - (a.revenueThisYearToDate || 0));
+    if (rows.length) { out.unitsAreCalled = word; out.units = rows.slice(0, 24); if (rows.length > 24) out.unitsNotListed = rows.length - 24; }
+  } catch (e) { /* no units in this view */ }
+  /* keep the sheet inside what the portal reads at once */
+  while (JSON.stringify(out).length > 26000 && out.units && out.units.length > 4) out.units = out.units.slice(0, Math.floor(out.units.length * .7));
+  if (JSON.stringify(out).length > 26000) { delete out.units; out.balances = out.balances.slice(0, 8); }
+  return out;
+}
+
+function starters(ctx, f) {
+  const has = name => f.figures.some(x => x.figure === name);
+  const list = ['How does this year compare with last year?', 'Which month was my best, and my worst?'];
+  if (has('Days of cash')) list.push('How much cash do I have, and how long would it last?');
+  if (f.units && f.units.length > 1) list.push(`Which of my ${f.unitsAreCalled} brought in the most?`);
+  list.push('Where is most of my money going?');
+  return list.slice(0, 4);
+}
+
+let ctxNow = null, busy = false;
+export const keep = ctx => { ctxNow = ctx; };
+
+function close() { const w = document.getElementById('askbox'); if (w) w.remove(); document.removeEventListener('keydown', onKey); }
+function onKey(ev) { if (ev.key === 'Escape') close(); }
+
+export function open() {
+  if (!ctxNow || document.getElementById('askbox')) return;
+  const f = facts(ctxNow);
+  const w = document.createElement('div'); w.id = 'askbox'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Ask about your figures');
+  w.innerHTML = `<div class="ask-back" data-ask="close"></div>
+    <div class="ask-card">
+      <form class="ask-form"><span class="ask-ic">${icon('chat', 18)}</span>
+        <input id="ask-q" type="text" maxlength="300" autocomplete="off" spellcheck="true" enterkeyhint="send" placeholder="Ask about your figures" aria-label="Your question">
+        <button class="ask-go" type="submit" aria-label="Ask">${icon('arrow', 18)}</button></form>
+      <div class="ask-chips">${starters(ctxNow, f).map(t => `<button type="button" data-ask="chip">${esc(t)}</button>`).join('')}</div>
+      <div class="ask-out" aria-live="polite"></div>
+      <details class="ask-facts"><summary>What it reads</summary>
+        <p>Only the figures on your own pages, as of ${esc(f.latestMonth)}: ${f.figures.length} headline figures, ${f.byMonth.length} months${f.statement.length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}. The question and these figures are read once, inside our own hosting, and are not kept or used to train anything.</p></details>
+      <button class="ask-x" type="button" data-ask="close" aria-label="Close">Close</button>
+    </div>`;
+  document.body.appendChild(w);
+  const input = w.querySelector('#ask-q'), out = w.querySelector('.ask-out');
+  const ask = async text => {
+    const q = String(text || '').trim();
+    if (q.length < 3 || busy) return;
+    busy = true; input.value = q; w.classList.add('busy');
+    out.textContent = ''; const p = document.createElement('p'); p.className = 'ask-wait'; p.textContent = 'Reading your figures'; out.appendChild(p);
+    let answer = '', ok = false;
+    try {
+      const r = await fetch('/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, facts: facts(ctxNow) }) });
+      const d = await r.json().catch(() => ({}));
+      ok = !!(r.ok && d.ok); answer = ok ? d.answer : (d.why || (r.status === 401 ? 'Your sign-in has ended. Sign in again to ask.' : 'The answer did not come back. Try again.'));
+    } catch (e) { answer = 'The answer did not come back. Check your connection and try again.'; }
+    busy = false; w.classList.remove('busy'); out.textContent = '';
+    const a = document.createElement('p'); a.className = ok ? 'ask-a' : 'ask-a ask-no'; a.textContent = answer; out.appendChild(a);
+    if (ok) { const n = document.createElement('p'); n.className = 'ask-note'; n.textContent = 'Written by a computer from the figures on your pages. Check a number against its page before you act on it.'; out.appendChild(n); }
+  };
+  w.addEventListener('click', ev => {
+    const t = ev.target.closest('[data-ask]'); if (!t) return;
+    if (t.dataset.ask === 'close') close(); else if (t.dataset.ask === 'chip') ask(t.textContent);
+  });
+  w.querySelector('.ask-form').addEventListener('submit', ev => { ev.preventDefault(); ask(input.value); });
+  document.addEventListener('keydown', onKey);
+  setTimeout(() => input.focus(), 30);
+}
