@@ -88,6 +88,7 @@ export class Settings {
         rider: !!brand.rider,                 /* the charm on line charts: off unless the brand asks */
         charm: brand.charm || '',             /* plane, turtle, camera or hardhat: a small detail that turns up on hover */
         motif: brand.motif || null,
+        layers: brand.layers || null,         /* the mark's moving parts, for a scene that moves them one by one */
         scene: brand.scene || '',             /* the motion that belongs to the mark: '' flies it in formation, 'compass' settles it like a needle */           /* the brand's mark in motion across the band (modern look) */
         watermark: brand.watermark || null,   /* a one-colour silhouette of the mark, for the brand band */
       },
@@ -210,6 +211,11 @@ export class Settings {
        the charm beside a hovered row, the tab icon) and gets these two only when he says so: brand.rider and brand.motif. */
     if (brand.rider && brand.charm) root.dataset.rider = '1'; else delete root.dataset.rider;
     if (brand.motif && brand.scene) root.dataset.scene = brand.scene; else delete root.dataset.scene;
+    const L = brand.motif && brand.scene === 'tide' ? brand.layers : null;
+    if (L) { root.dataset.layers = '1';
+      for (const [k, v] of [['body', L.body], ['sea', L.sea], ['sea-window', L.seaWindow], ['sky', L.sky], ['sky-window', L.skyWindow]]) root.style.setProperty('--t-' + k, `url("${v}")`);
+      root.style.setProperty('--t-sky-x', L.skyBox[0] + '%'); root.style.setProperty('--t-sky-y', L.skyBox[1] + '%'); root.style.setProperty('--t-sky-w', L.skyBox[2] + '%');
+    } else delete root.dataset.layers;
     if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }
     /* a client's page was written before this look existed and does not name its stylesheet */
     if (root.dataset.look === 'modern' && !document.querySelector('link[href*="modern.css"]')) {

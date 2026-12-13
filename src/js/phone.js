@@ -120,7 +120,7 @@ export function arm(host) {
   const hero = host.querySelector('.ph-hero');
   if (hero && has && !hero.querySelector('.m-sky')) {
     const sky = document.createElement('div'); sky.className = 'm-sky'; sky.setAttribute('aria-hidden', 'true');
-    sky.innerHTML = '<span class="m-cloud c1"></span><span class="m-cloud c2"></span><div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b></b></i></div>';
+    sky.innerHTML = '<span class="m-cloud c1"></span><span class="m-cloud c2"></span><div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b>' + (root.dataset.layers ? '<u class="t-sky"><s></s></u><u class="t-sea"><s></s><s></s></u><u class="t-body"></u>' : '') + '</b></i></div>';
     hero.appendChild(sky);
   }
   /* every brand gets the masthead: the pieces that open a view run together as one dark block,

@@ -30,6 +30,15 @@ export function image(v) {
   return IMAGE.test(v) || PATH.test(v) ? v : null;
 }
 
+/* a mark's moving parts: five images and where the turning sky sits over the mark, in percent */
+function layers(v) {
+  if (!v || typeof v !== 'object') return null;
+  const out = {}; for (const k of ['body', 'sea', 'seaWindow', 'sky', 'skyWindow']) { out[k] = image(v[k]); if (!out[k]) return null; }
+  const b = Array.isArray(v.skyBox) ? v.skyBox.slice(0, 3).map(Number) : [];
+  if (b.length !== 3 || !b.every(n => Number.isFinite(n) && n > -400 && n < 400)) return null;
+  out.skyBox = b; return out;
+}
+
 const text = (v, max, fallback = '') => (typeof v === 'string' ? v.slice(0, max) : fallback);
 const fontStack = (v, fallback) => (typeof v === 'string' && /^[\w\s,"'.-]{1,200}$/.test(v) ? v : fallback);
 /* the family list handed to Google Fonts: names, weights and axes, nothing that could end the query */
@@ -70,6 +79,7 @@ export function brand(b, fallback) {
     hero: image(src.hero),
     watermark: image(src.watermark),
     motif: image(src.motif),
+    layers: layers(src.layers),                /* the mark split into the parts that move (tenant/motif_layers.py): the tide turns its sky and breaks its sea */
     scene: ['compass', 'tide'].includes(src.scene) ? src.scene : '',   /* how the brand's mark moves in the band: flight (the default) or a compass settling */
     charm: CHARMS.includes(src.charm) ? src.charm : '',
     rider: !!src.rider,                      /* the charm also rides the marked point of a line chart: only for a brand that asks */   /* a small brand detail that turns up on hover: see settings.js CHARM */                 /* the brand's own mark, drifting across each page's band in the modern look */

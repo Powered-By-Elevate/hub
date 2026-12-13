@@ -186,7 +186,7 @@ function band(host) {
     const sky = document.createElement('div'); sky.className = 'm-sky'; sky.setAttribute('aria-hidden', 'true');
     sky.innerHTML = '<span class="m-cloud c1"></span><span class="m-cloud c2"></span><span class="m-cloud c3"></span>'
       + (word ? '<span class="m-ghost"></span>' : '')
-      + (root.dataset.motif ? '<div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b></b></i></div>' : '');
+      + (root.dataset.motif ? '<div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b>' + (root.dataset.layers ? '<u class="t-sky"><s></s></u><u class="t-sea"><s></s><s></s></u><u class="t-body"></u>' : '') + '</b></i></div>' : '');
     if (word) sky.querySelector('.m-ghost').textContent = word;
     h.appendChild(sky);
     if (calmed()) return;
