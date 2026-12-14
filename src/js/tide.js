@@ -33,12 +33,24 @@ export function mount(host) {
   const dark = el('path', { fill: '#000' }, mSea);
   el('path', { d: L.sky, fill: '#fff', 'fill-opacity': '.42', 'fill-rule': 'evenodd', mask: `url(#${id}s)` }, svg);
   el('path', { d: L.sea, fill: '#fff', 'fill-opacity': '.7', 'fill-rule': 'evenodd', mask: `url(#${id}w)` }, svg);
+  /* the eye at a given closure (0 open, 1 shut): its upper and lower edges drawn toward the curve that runs between
+     them, so shut it is a thin arc with the eye's own bend and tilt, never a flat line */
+  function lid(shut) {
+    const E = L.eye, n = E.top.length, up = [], dn = [];
+    for (let i = 0; i < n; i++) {
+      const x = E.x + i * E.step, mid = (E.top[i] + E.bot[i]) / 2, half = (E.bot[i] - E.top[i]) / 2;
+      const thin = Math.min(half, .42 * Math.sin(Math.PI * (i + .5) / n) + .12), hh = half + (thin - half) * shut;
+      up.push(`${f(x)} ${f(mid - hh)}`); dn.push(`${f(x)} ${f(mid + hh)}`);
+    }
+    return 'M' + up.join('L') + 'L' + dn.reverse().join('L') + 'Z';
+  }
   /* the eye is a hole in the body that can close: every so often it narrows to a line and opens again */
   let eye = null;
   if (L.eye) {
     const mEye = el('mask', { id: id + 'e', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H }, defs);
     el('rect', { width: W, height: H, fill: '#fff' }, mEye);
-    eye = el('path', { d: L.eye.d, fill: '#000' }, mEye);
+    eye = el('path', { fill: '#000' }, mEye);
+    eye.setAttribute('d', lid(0));
   }
   el('path', Object.assign({ d: L.body, fill: '#fff', 'fill-rule': 'evenodd' }, eye ? { mask: `url(#${id}e)` } : {}), svg);
   host.appendChild(svg);
@@ -87,8 +99,7 @@ export function mount(host) {
     rays.setAttribute('transform', `rotate(${f((t * 360 / 70) % 360)} ${cx} ${cy})`);
     if (eye) {   // a wink: closed over a fifth of a second, held a beat, open again, about every nine seconds
       const w = (t + 6.4) % 9.3, shut = w < .22 ? ss(0, .22, w) : w < .34 ? 1 : w < .62 ? 1 - ss(.34, .62, w) : 0;
-      const [ex, ey] = L.eye.c, k = 1 - .84 * shut;
-      eye.setAttribute('transform', `translate(${ex} ${f(ey + 1.2 * shut)}) scale(1 ${k.toFixed(3)}) translate(${-ex} ${-ey})`);
+      if (shut !== eye.__s) { eye.__s = shut; eye.setAttribute('d', lid(shut)); }
     }
   }
   /* the mark as it is drawn: the curl where its maker put it */
