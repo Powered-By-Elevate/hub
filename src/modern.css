@@ -375,6 +375,11 @@
 :root[data-look="modern"][data-scene="compass"][data-layers] .m-plane.p1 b { animation: none; }
 @media (max-width: 760px) { :root[data-look="modern"][data-scene="compass"] .m-wing { width: 46%; right: -4%; opacity: .7; } }
 
+/* A plane climbs away as the page scrolls. A compass and a swimming mark do not: they stay where they are in the
+   band and scroll with it (Matt, 2026-12-14, on his phone: "the logo flies up while everything else scrolls
+   normally"). They still lean toward the pointer. */
+:root[data-look="modern"]:is([data-scene="compass"], [data-scene="tide"]) .m-plane { translate: calc(var(--mx) * var(--z) * -1px) calc(var(--my) * var(--z) * -1px); }
+
 /* ------------------------------------------------------------ the tide
    The same recipe for a brand whose mark swims. brand.scene "tide" lets the mark (brand.motif) glide in from the
    left and hold with the slow pitch of something riding a swell, over two lines of swell that drift past at
