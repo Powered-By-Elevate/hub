@@ -357,7 +357,7 @@
 :root[data-look="modern"][data-scene="compass"] .m-plane.p1 b { animation: m-dial-settle 3.2s cubic-bezier(.3, .1, .2, 1) .15s backwards, m-dial-north 7s ease-in-out 3.4s infinite alternate; }
 /* the bezel: a ring of ticks, the four cardinal ones longer, turning once in four minutes */
 :root[data-look="modern"][data-scene="compass"] .m-plane.p2 { --w: 96%; --o: .5; --z: 22; --d: 0s; }
-:root[data-look="modern"][data-scene="compass"] .m-plane.p2 b { background: none; border-radius: 50%; animation: m-dial-turn 240s linear infinite;
+:root[data-look="modern"][data-scene="compass"] .m-plane.p2 b { background: none; border-radius: 50%; animation: m-dial-turn 150s linear infinite;
   background-image: repeating-conic-gradient(from -0.6deg, rgba(255, 255, 255, .55) 0 1.2deg, transparent 1.2deg 15deg);
   -webkit-mask: radial-gradient(closest-side, transparent 91%, #000 92% 99%, transparent 100%); mask: radial-gradient(closest-side, transparent 91%, #000 92% 99%, transparent 100%); }
 :root[data-look="modern"][data-scene="compass"] .m-plane.p2::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); }

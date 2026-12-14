@@ -2,8 +2,8 @@
    brand.layers of kind "compass" (tenant/motif_compass.py) carries one blade, how many there are, the centre, and
    the star the blades leave between them. When the page opens the blades come in one after another, each turning
    into its place, and lock into the ring. The star is the needle: it swings wide, overshoots, and settles where
-   the mark has it, then drifts a degree or two, and every so often is knocked and finds its place again. The ring
-   itself breathes very slightly. (Matt, 2026-12-14, on the first version, one flat stamp that swung once: "i feel
+   the mark has it, then drifts a degree or two. Every so often the two pairs of blades turn against each other and lock
+   back into the mark, and the needle is knocked and finds its place again. The ring itself breathes very slightly. (Matt, 2026-12-14, on the first version, one flat stamp that swung once: "i feel
    like the true north one is kinda lacking".) Every value is an SVG attribute set from one clock. For someone who
    asked for less motion the mark is drawn once, whole and still. */
 const NS = 'http://www.w3.org/2000/svg';
@@ -35,18 +35,29 @@ export function mount(host) {
     const s = t - .9;
     if (s < 0) return -118;
     let a = swing(s, -118, .95) + 1.6 * Math.sin(t * .42) + .7 * Math.sin(t * 1.13);
-    const k = (t - 9) % 13;                       // from nine seconds in, a knock every thirteen
-    if (t > 9 && k < 5) a += swing(k, 24, .8) * Math.min(1, k / .12);
+    const k = sinceLock(t);                       // each time the two parts lock, the needle is knocked and finds its place
+    if (k >= 0 && k < 5) a += swing(k, 20, .75) * Math.min(1, k / .12);
     return a;
   }
+  /* The emblem in two parts (Matt, 2026-12-14: "the emblem split into 2 parts that are inverted rotating"): the
+     blades are two opposite pairs. Every so often one pair turns a quarter one way while the other turns a quarter
+     the other way, passing through each other, and they lock back into the mark exactly, since a quarter turn of
+     one pair is the other pair's place. Between turns the mark is whole and still. */
+  const FIRST = 4.2, EVERY = 10.5, TURN = 3.1;
+  const inout = x => { const u = clamp(x); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+  const quarter = t => { if (t < FIRST) return 0; const c = (t - FIRST) / EVERY, k = Math.floor(c); return 90 * (k + inout((c - k) * EVERY / TURN)); };
+  const sinceLock = t => t < FIRST + TURN ? -1 : ((t - FIRST - TURN) % EVERY);
   let t0 = 0, last = 0;
   function draw(t) {
     for (let i = 0; i < N; i++) {
       const u = (t - .1 - i * .13) / 1.05, e = back(u), o = out3(u * 1.6);
-      const far = (1 - out3(u)) * L.r * .34, a = (i * 360 / N - 45) * Math.PI / 180;   // each comes in along its own diagonal
+      const far = (1 - out3(u)) * L.r * .34;   // each comes in from further out
       place(blades[i], (1 - e) * -96, .72 + .28 * e, 0, 0);
-      blades[i].parentNode.setAttribute('transform', `rotate(${i * 360 / N} ${cx} ${cy}) translate(${(Math.cos(a) * far * 0).toFixed(2)} ${(-far).toFixed(2)})`);
-      blades[i].setAttribute('fill-opacity', o.toFixed(3));
+      const spin = N % 2 ? 0 : (i % 2 ? -1 : 1) * quarter(t);
+      blades[i].parentNode.setAttribute('transform', `rotate(${(i * 360 / N + spin).toFixed(2)} ${cx} ${cy}) translate(0 ${(-far).toFixed(2)})`);
+      /* mid-turn one pair goes paler, so the two parts read as two rotors passing and never as one tangle */
+      const mid = t < FIRST ? 0 : Math.sin(Math.PI * clamp(((t - FIRST) % EVERY) / TURN));
+      blades[i].setAttribute('fill-opacity', (o * (i % 2 && N % 2 === 0 ? 1 - .52 * mid : 1)).toFixed(3));
     }
     star.setAttribute('fill-opacity', (.4 * out3((t - .9) / .8)).toFixed(3));
     place(star, needle(t), 1, 0, 0);
