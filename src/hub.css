@@ -2892,6 +2892,6 @@ html[data-phone] .eai-bd p { font-size: 16px; } html[data-phone] #ask-q { font-s
 html[data-phone] .ask-chips button { font-size: 14.5px; padding: 10px 14px; min-height: 44px; }
 html[data-phone] .ph-top .ph-ask { margin-left: auto; }
 html[data-phone] .ph-top .ph-ask + .ph-me { margin-left: 0; }
-html[data-phone] .ph-ask .eai-dot { width: 12px; height: 12px; box-shadow: 0 0 0 5px rgba(230, 192, 104, .22); }
+html[data-phone] .ph-ask .eai-dot { width: 12px; height: 12px; background: #f4d27a; box-shadow: 0 0 0 4px rgba(244, 210, 122, .38), 0 0 10px rgba(244, 210, 122, .7); }
 @media (prefers-reduced-motion: reduce) { #askbox .ask-card, .ask-wait::after, #eai-launch { animation: none; transition: none; } }
 @media print { #askbox, #eai-launch { display: none !important; } }

@@ -193,7 +193,17 @@ def serve(port: int, root: Path = DIST) -> None:
         httpd.serve_forever()
 
 
+def engine() -> None:
+    """The portal's server reads figures with the page's own engine (tenant/portal/functions/_facts.js). Its copies
+    are written here from src/js on every build, so the two cannot drift; test_mcp.mjs fails if they have."""
+    out = HERE / "tenant" / "portal" / "functions" / "_engine"
+    out.mkdir(parents=True, exist_ok=True)
+    for name in ("query.js", "fmt.js", "sheet.js"):
+        (out / name).write_bytes((HERE / "src" / "js" / name).read_bytes())
+
+
 def main() -> None:
+    engine()
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-data", action="store_true")
     ap.add_argument("--serve", type=int, default=0)
