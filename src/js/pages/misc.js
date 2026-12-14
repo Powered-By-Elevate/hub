@@ -186,10 +186,10 @@ export function start(ctx) {
       right: can('fin-dash') ? U.btn('Open finance', { act: 'go', arg: 'fin-dash', sm: true, ico: 'arrow' }) : '', body: figs });
     const year = M.section({ title: 'Bookings by month', note: 'By the month the nights fall in. Lighter bars are what is already booked ahead.', body: g.months });
     const bk = booksMonthly(ctx);
-    return M.page(head2 + (bk && bk.due ? bk.strip : '') + strip + rentals + two + fitSection(ctx) + (bk && !bk.due ? bk.card : '') + books + year + reads);
+    return M.page(head2 + (bk && bk.due ? bk.strip : '') + strip + (ledgerWaits ? '' : briefSection(ctx, todo.length)) + rentals + two + fitSection(ctx) + (bk && !bk.due ? bk.card : '') + books + year + reads);
   }
   const bkm = booksMonthly(ctx);
-  return M.page(top + (bkm && bkm.due ? bkm.strip : '') + figs + salesSection(ctx) + needs + workSection(ctx) + fitSection(ctx) + (bkm && !bkm.due ? bkm.card : '') + appsRow + goBand + reads + other);
+  return M.page(top + (bkm && bkm.due ? bkm.strip : '') + figs + briefSection(ctx, found.length) + salesSection(ctx) + needs + workSection(ctx) + fitSection(ctx) + (bkm && !bkm.due ? bkm.card : '') + appsRow + goBand + reads + other);
 }
 
 /* Card spend, read off what the card program sent. One place computes it, for the home card and
@@ -306,6 +306,42 @@ function tourismFlags(q) {
    history is raised here, with the history it broke, so nobody has to notice it on a chart. No model reads these:
    each is arithmetic on the same engine the tiles use, so a line here can never disagree with the page it opens.
    The month judged is the last one the books are reconciled through, never a month still filling in. */
+/* The brief (Matt, 2026-12-13: "fully AI-driven business intelligence dashboard", "easy to digest"; 2026-12-14: "a
+   constantly evolving build"). The home page opens by saying, in a few plain sentences, how the last finished month
+   went: what came in against the month before and the same month last year, what was kept, how the year compares,
+   and how long the cash would last. No model writes it. Every figure is the engine's own, so the brief can never
+   disagree with the page it sits on, and it changes when the books do. Shown only to a level that sees the
+   company's money, and only once there are books to speak of. */
+function briefSection(ctx, needing) {
+  const { q, s } = ctx;
+  if (q.unitScoped || s.role.money === 'none' || !s.pages().some(p => p.id === 'fin-dash')) return '';
+  const closed = q.data.meta.closedThrough, at = closed && q.months.includes(closed) && closed <= q.view.month ? closed : q.view.month;
+  const i = q.months.indexOf(at);
+  if (i < 1) return '';
+  const rev = q.sum('rev', [at]), ni = q.sum('ni', [at]);
+  if (!(Math.abs(rev) > 0.005)) return '';
+  const name = F.monthName(at, true), prev = q.months[i - 1], yago = q.months[i - 12];
+  const pct = (now, was) => (Math.abs(was) > 0.005 ? (now - was) / Math.abs(was) * 100 : null);
+  const moved = (p, than) => (p === null ? '' : Math.abs(p) < 1 ? `level with ${than}` : `${p > 0 ? 'up' : 'down'} <b>${F.num(Math.abs(p), Math.abs(p) < 10 ? 1 : 0)}%</b> on ${than}`);
+  const out = [];
+  const a = moved(pct(rev, q.sum('rev', [prev])), esc(F.monthName(prev, true).split(' ')[0])), b = yago ? moved(pct(rev, q.sum('rev', [yago])), `${esc(F.monthName(yago, true).split(' ')[0])} last year`) : '';
+  out.push(`${esc(name)} brought in <b>${F.money(rev)}</b>${a || b ? ', ' + [a, b].filter(Boolean).join(' and ') : ''}.`);
+  const kept = rev > 0 ? ni / rev * 100 : null;
+  out.push(ni >= 0 ? `You kept <b>${F.money(ni)}</b> of it${kept !== null ? `, about <b>${F.num(Math.round(kept))} cents</b> of every dollar` : ''}.`
+    : `The month ran at a loss of <b>${F.money(-ni)}</b>.`);
+  try {
+    const w = q.window('ytd', at), ya = q.yearAgoWindow('ytd', at), yr = q.sum('rev', w), ly = q.sum('rev', ya), p = pct(yr, ly);
+    if (w.length > 1 && p !== null) out.push(`For the year so far that is <b>${F.money(yr)}</b>, ${Math.abs(p) < 1 ? 'level with' : `<b>${F.num(Math.abs(p), Math.abs(p) < 10 ? 1 : 0)}%</b> ${p > 0 ? 'ahead of' : 'behind'}`} the same months last year.`);
+  } catch (e) { /* no year to compare */ }
+  try {
+    if (s.role.money === 'full' && q.kpiIds().includes('cashDays')) { const k = q.kpi('cashDays', 'ttm', at), cash = q.bal('cash', at);
+      if (Number.isFinite(k.value) && Math.abs(cash) > 0.005) out.push(`Cash stood at <b>${F.money(cash)}</b>, about <b>${F.num(Math.round(k.value))} days</b> of running costs.`); }
+  } catch (e) { /* no cash in this view */ }
+  if (needing) out.push(`${F.countWord(needing, true)} ${needing === 1 ? 'thing needs' : 'things need'} a look, listed below.`);
+  const open = at !== q.view.month ? ` ${esc(F.monthName(q.view.month, true))} is still ${esc(q.openWord(q.view.month))}, so it is left out.` : '';
+  return `<section class="cm-brief" aria-label="The brief"><h2>${icon('bolt', 15)}The brief</h2><p>${out.join(' ')}</p><p class="cm-brief-as">From the books through ${esc(name)}.${open}</p></section>`;
+}
+
 function watchFlags(ctx) {
   const { q, s } = ctx;
   if (q.unitScoped || !s.pages().some(p => p.id === 'fin-dash')) return [];

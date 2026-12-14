@@ -2912,3 +2912,13 @@ html[data-phone] .ai-addr .btn, html[data-phone] .ai-list .btn { min-height: 44p
 .ai-go { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 12px; }
 .ai-go span { font-size: 14px; color: var(--ink-soft); }
 .ai-go .btn { text-decoration: none; }
+
+/* The brief: the home page said in a few sentences (pages/misc.js briefSection) */
+.cm-brief { margin: 18px 0 6px; padding: 18px 22px 16px; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--rule); border-left: 3px solid var(--accent); box-shadow: var(--shadow-sm); }
+.cm-brief h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); font-weight: 650; }
+.cm-brief h2 svg { color: var(--accent); }
+.cm-brief p { margin: 0; max-width: 78ch; font-size: 16.5px; line-height: 1.6; color: var(--ink); }
+.cm-brief p b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cm-brief .cm-brief-as { margin-top: 8px; font-size: 13px; color: var(--ink-soft); }
+html[data-phone] .cm-brief { padding: 16px 16px 14px; }
+html[data-phone] .cm-brief p { font-size: 16px; }
