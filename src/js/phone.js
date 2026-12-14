@@ -18,6 +18,7 @@ import { measure, span, photo } from './pages/stays.js';
 import { agencyPhone, agencySheet, AG_PHONE } from './pages/agency.js';
 import { countUp } from './world.js';
 import { available as askOn } from './ask.js';
+import { brief } from './pages/misc.js';
 
 const DAY = 86400000;
 const D = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
@@ -301,6 +302,7 @@ function home(ctx, app) {
       ${tile('Cash in the bank', F.money(q.bal('cash')))}
       ${fourth}
     </div>
+    ${(() => { let b = null; try { b = brief(ctx, 0); } catch (e) { b = null; } return b ? `<section class="ph-card ph-brief"><h3>The brief</h3><p>${b.text}</p><span>${b.foot}</span></section>` : ''; })()}
     <section class="ph-card"><h3>Income by month</h3>${bars(q)}</section>
     ${todo ? `<button class="ph-card ph-nudge" data-act="ptab" data-arg="todo"><span class="ph-dot warn"></span>
       <div><b>${todo} ${todo === 1 ? 'question needs' : 'questions need'} your answer</b><span>It takes a minute and keeps the books moving</span></div>${icon('chevron', 18)}</button>` : ''}

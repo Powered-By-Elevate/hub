@@ -382,3 +382,8 @@ html[data-phone][data-scene="tide"] .ph-hero .m-plane.p2 { --w: 100%; --x: 0%; -
 html[data-phone][data-scene="tide"] .ph-hero .m-plane.p3 { --w: 80%; --x: 16%; --y: 74%; --o: .12; }
 /* a full-colour logo keeps its white plate on the masthead */
 html[data-phone][data-mast][data-scene="tide"] .ph-top.mast .ph-mark:has(img) { background: #fff; }
+
+/* The brief on the phone home (pages/misc.js brief) */
+html[data-phone] .ph-brief p { margin: 0 0 8px; font-size: 16px; line-height: 1.55; }
+html[data-phone] .ph-brief p b { font-weight: 650; white-space: nowrap; }
+html[data-phone] .ph-brief > span { display: block; font-size: 13px; opacity: .7; line-height: 1.4; }

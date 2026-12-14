@@ -312,14 +312,14 @@ function tourismFlags(q) {
    and how long the cash would last. No model writes it. Every figure is the engine's own, so the brief can never
    disagree with the page it sits on, and it changes when the books do. Shown only to a level that sees the
    company's money, and only once there are books to speak of. */
-function briefSection(ctx, needing) {
+export function brief(ctx, needing) {
   const { q, s } = ctx;
-  if (q.unitScoped || s.role.money === 'none' || !s.pages().some(p => p.id === 'fin-dash')) return '';
+  if (q.unitScoped || s.role.money === 'none' || !s.pages().some(p => p.id === 'fin-dash')) return null;
   const closed = q.data.meta.closedThrough, at = closed && q.months.includes(closed) && closed <= q.view.month ? closed : q.view.month;
   const i = q.months.indexOf(at);
-  if (i < 1) return '';
+  if (i < 1) return null;
   const rev = q.sum('rev', [at]), ni = q.sum('ni', [at]);
-  if (!(Math.abs(rev) > 0.005)) return '';
+  if (!(Math.abs(rev) > 0.005)) return null;
   const name = F.monthName(at, true), prev = q.months[i - 1], yago = q.months[i - 12];
   const pct = (now, was) => (Math.abs(was) > 0.005 ? (now - was) / Math.abs(was) * 100 : null);
   const moved = (p, than) => (p === null ? '' : Math.abs(p) < 1 ? `level with ${than}` : `${p > 0 ? 'up' : 'down'} <b>${F.num(Math.abs(p), Math.abs(p) < 10 ? 1 : 0)}%</b> on ${than}`);
@@ -339,7 +339,11 @@ function briefSection(ctx, needing) {
   } catch (e) { /* no cash in this view */ }
   if (needing) out.push(`${F.countWord(needing, true)} ${needing === 1 ? 'thing needs' : 'things need'} a look, listed below.`);
   const open = at !== q.view.month ? ` ${esc(F.monthName(q.view.month, true))} is still ${esc(q.openWord(q.view.month))}, so it is left out.` : '';
-  return `<section class="cm-brief" aria-label="The brief"><h2>${icon('bolt', 15)}The brief</h2><p>${out.join(' ')}</p><p class="cm-brief-as">From the books through ${esc(name)}.${open}</p></section>`;
+  return { text: out.join(' '), foot: `From the books through ${esc(name)}.${open}` };
+}
+function briefSection(ctx, needing) {
+  const b = brief(ctx, needing);
+  return b ? `<section class="cm-brief" aria-label="The brief"><h2>${icon('bolt', 15)}The brief</h2><p>${b.text}</p><p class="cm-brief-as">${b.foot}</p></section>` : '';
 }
 
 function watchFlags(ctx) {
