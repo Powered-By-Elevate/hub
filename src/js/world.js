@@ -174,6 +174,7 @@ function count(host) {
    with a slow rise and fall, lean toward the pointer by their depth, and climb away as the page scrolls.
    Decoration only: absolutely placed inside the band, hidden from readers, and still (no pointer, no
    scroll, no loop) for anyone who asked for less motion. */
+import { mount as tideMount } from './tide.js';
 const calmed = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let skyWired = false;
 function band(host) {
@@ -186,9 +187,10 @@ function band(host) {
     const sky = document.createElement('div'); sky.className = 'm-sky'; sky.setAttribute('aria-hidden', 'true');
     sky.innerHTML = '<span class="m-cloud c1"></span><span class="m-cloud c2"></span><span class="m-cloud c3"></span>'
       + (word ? '<span class="m-ghost"></span>' : '')
-      + (root.dataset.motif ? '<div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b>' + (root.dataset.layers ? '<u class="t-sky"><s></s></u><u class="t-sea"><s><s></s></s></u><u class="t-body"></u>' : '') + '</b></i></div>' : '');
+      + (root.dataset.motif ? '<div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b></b></i></div>' : '');
     if (word) sky.querySelector('.m-ghost').textContent = word;
     h.appendChild(sky);
+    if (root.dataset.layers) tideMount(sky.querySelector('.m-plane.p1 b'));
     if (calmed()) return;
     let raf = 0;
     h.addEventListener('pointermove', ev => {

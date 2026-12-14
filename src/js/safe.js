@@ -30,15 +30,19 @@ export function image(v) {
   return IMAGE.test(v) || PATH.test(v) ? v : null;
 }
 
-/* a mark's moving parts: five images and where the turning sky sits over the mark, in percent */
+/* a mark's moving parts, traced (tenant/motif_vector.py): outlines as path data, and plain numbers */
+const PATHD = /^[MLCZ0-9 .\-]{10,40000}$/;
+const nums = (v, n, lo, hi) => Array.isArray(v) && v.length >= n && v.length <= Math.max(n, 2000) && v.every(x => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi);
 function layers(v) {
   if (!v || typeof v !== 'object') return null;
-  const out = {}; for (const k of ['body', 'sea', 'shade', 'sky', 'skyWindow']) { out[k] = image(v[k]); if (!out[k]) return null; }
-  const b = Array.isArray(v.skyBox) ? v.skyBox.slice(0, 3).map(Number) : [];
-  if (b.length !== 3 || !b.every(n => Number.isFinite(n) && n > -400 && n < 400)) return null;
-  const c = Array.isArray(v.seaBox) ? v.seaBox.slice(0, 3).map(Number) : [];
-  if (c.length !== 3 || !c.every(n => Number.isFinite(n) && n > -400 && n < 2000) || c[2] < 2 || c[2] > 12) return null;
-  out.skyBox = b; out.seaBox = c; return out;
+  const R = v.rays || {}, F = v.floor || {}, C = v.curl || {};
+  if (![v.body, v.sky, v.sea].every(d => typeof d === 'string' && PATHD.test(d))) return null;
+  if (!nums(v.box, 2, 1, 4000) || v.box.length !== 2 || !nums(v.sun, 3, -4000, 4000) || v.sun.length !== 3) return null;
+  if (!nums([R.a0, R.n, R.r1, R.r2, R.w], 5, -4000, 4000) || R.n < 2 || R.n > 48 || R.w <= 0) return null;
+  if (!nums(F.y, 8, -4000, 4000) || !nums(F.top, 8, -4000, 4000) || F.y.length !== F.top.length || !nums([F.x], 1, -4000, 4000)) return null;
+  if (!nums([C.top, C.base], 2, -4000, 4000) || C.base - C.top < 1) return null;
+  return { box: v.box.slice(), body: v.body, sky: v.sky, sea: v.sea, sun: v.sun.slice(), rays: { a0: R.a0, n: Math.round(R.n), r1: R.r1, r2: R.r2, w: R.w },
+    floor: { x: F.x, y: F.y.slice(), top: F.top.slice() }, curl: { top: C.top, base: C.base } };
 }
 
 const text = (v, max, fallback = '') => (typeof v === 'string' ? v.slice(0, max) : fallback);

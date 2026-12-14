@@ -7,6 +7,7 @@
    real deployment is built from. That is the CMS: one object, one apply(). */
 
 import { brandVars } from './color.js';
+import { set as setTide } from './tide.js';
 import * as Safe from './safe.js';
 
 
@@ -212,10 +213,8 @@ export class Settings {
     if (brand.rider && brand.charm) root.dataset.rider = '1'; else delete root.dataset.rider;
     if (brand.motif && brand.scene) root.dataset.scene = brand.scene; else delete root.dataset.scene;
     const L = brand.motif && brand.scene === 'tide' ? brand.layers : null;
+    setTide(L);
     if (L) { root.dataset.layers = '1';
-      for (const [k, v] of [['body', L.body], ['sea', L.sea], ['shade', L.shade], ['sky', L.sky], ['sky-window', L.skyWindow]]) root.style.setProperty('--t-' + k, `url("${v}")`);
-      root.style.setProperty('--t-sky-x', L.skyBox[0] + '%'); root.style.setProperty('--t-sky-y', L.skyBox[1] + '%'); root.style.setProperty('--t-sky-w', L.skyBox[2] + '%');
-      root.style.setProperty('--t-sea-x', L.seaBox[0] + '%'); root.style.setProperty('--t-sea-w', L.seaBox[1] + '%'); root.style.setProperty('--t-sea-step', (-100 / L.seaBox[2]).toFixed(4) + '%');
     } else delete root.dataset.layers;
     if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }
     /* a client's page was written before this look existed and does not name its stylesheet */
