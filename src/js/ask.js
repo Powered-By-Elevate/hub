@@ -89,43 +89,68 @@ function starters(ctx, f) {
   return list.slice(0, 4);
 }
 
-let ctxNow = null, busy = false;
-export const keep = ctx => { ctxNow = ctx; };
+/* Elevate AI: the helper on the page, drawn the way the "What we are building" deck shows it (slide 12, Matt,
+   2026-12-14: "there is an image in the presentation that shows how i want the AI button and interface to look
+   like"). A small chat window in the bottom right corner of the dashboard: a dark-to-teal header with a gold dot
+   and the name, the person's question in a teal bubble on the right, the answer in a grey bubble on the left, and
+   a pill to type in that says "Ask about this page". Closed, it is a pill in the same corner. It wears Elevate's
+   own colours on every client's dashboard, since it is Elevate's helper and not part of the client's brand. On a
+   phone it is the same window as a sheet from the bottom, opened from the header. The talk is kept for as long as
+   the page is open and no longer. */
+let ctxNow = null, busy = false, talk = [];
+const phone = () => document.documentElement.hasAttribute('data-phone');
+export const keep = ctx => {
+  ctxNow = ctx;
+  let b = document.getElementById('eai-launch');
+  if (!available(ctx.s)) { if (b) b.remove(); return; }
+  if (b) return;
+  b = document.createElement('button'); b.id = 'eai-launch'; b.type = 'button'; b.setAttribute('aria-label', 'Open Elevate AI');
+  b.innerHTML = '<i></i><span>Elevate AI</span>';
+  b.addEventListener('click', open);
+  document.body.appendChild(b);
+};
 
-function close() { const w = document.getElementById('askbox'); if (w) w.remove(); document.removeEventListener('keydown', onKey); }
+function close() { const w = document.getElementById('askbox'); if (w) w.remove(); document.documentElement.removeAttribute('data-eai'); document.removeEventListener('keydown', onKey); }
 function onKey(ev) { if (ev.key === 'Escape') close(); }
+const pageName = () => { const h = document.querySelector('#page .cm-h1, #page .page-title, #page h1, .ph-hero .ph-label'); return h ? h.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : ''; };
 
 export function open() {
   if (!ctxNow || document.getElementById('askbox')) return;
   const f = facts(ctxNow);
-  const w = document.createElement('div'); w.id = 'askbox'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Ask about your figures');
+  const w = document.createElement('div'); w.id = 'askbox'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Elevate AI');
   w.innerHTML = `<div class="ask-back" data-ask="close"></div>
     <div class="ask-card">
-      <form class="ask-form"><span class="ask-ic">${icon('chat', 18)}</span>
-        <input id="ask-q" type="text" maxlength="300" autocomplete="off" spellcheck="true" enterkeyhint="send" placeholder="Ask about your figures" aria-label="Your question">
-        <button class="ask-go" type="submit" aria-label="Ask">${icon('arrow', 18)}</button></form>
+      <header class="eai-hd"><i></i><b>Elevate AI</b><button type="button" data-ask="close" aria-label="Close">${icon('close', 16)}</button></header>
+      <div class="eai-bd" aria-live="polite"></div>
       <div class="ask-chips">${starters(ctxNow, f).map(t => `<button type="button" data-ask="chip">${esc(t)}</button>`).join('')}</div>
-      <div class="ask-out" aria-live="polite"></div>
+      <form class="ask-form">
+        <input id="ask-q" type="text" maxlength="300" autocomplete="off" spellcheck="true" enterkeyhint="send" placeholder="Ask about this page" aria-label="Your question">
+        <button class="ask-go" type="submit" aria-label="Ask">${icon('arrow', 16)}</button></form>
       <details class="ask-facts"><summary>What it reads</summary>
-        <p>Only the figures on your own pages, as of ${esc(f.latestMonth)}: ${f.figures.length} headline figures, ${f.byMonth.length} months${f.statement.length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}. The question and these figures are read once, inside our own hosting, and are not kept or used to train anything.</p></details>
-      <button class="ask-x" type="button" data-ask="close" aria-label="Close">Close</button>
+        <p>Only the figures on your own pages, as of ${esc(f.latestMonth)}: ${f.figures.length} headline figures, ${f.byMonth.length} months${f.statement.length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}. The question and these figures are read once, inside our own hosting, and are not kept or used to train anything. Written by a computer: check a number against its page before you act on it.</p></details>
     </div>`;
-  document.body.appendChild(w);
-  const input = w.querySelector('#ask-q'), out = w.querySelector('.ask-out');
+  document.body.appendChild(w); document.documentElement.setAttribute('data-eai', '1');
+  const input = w.querySelector('#ask-q'), bd = w.querySelector('.eai-bd'), chips = w.querySelector('.ask-chips');
+  const say = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; bd.appendChild(p); bd.scrollTop = bd.scrollHeight; return p; };
+  if (talk.length) { for (const [cls, text] of talk) say(cls, text); chips.hidden = true; }
+  else say('eai-a eai-hello', `Hello${ctxNow.s.user && ctxNow.s.user.first ? ', ' + ctxNow.s.user.first : ''}. Ask me about the figures on your pages.`);
   const ask = async text => {
     const q = String(text || '').trim();
     if (q.length < 3 || busy) return;
-    busy = true; input.value = q; w.classList.add('busy');
-    out.textContent = ''; const p = document.createElement('p'); p.className = 'ask-wait'; p.textContent = 'Reading your figures'; out.appendChild(p);
+    busy = true; input.value = ''; w.classList.add('busy'); chips.hidden = true;
+    say('eai-q', q); talk.push(['eai-q', q]);
+    const wait = say('eai-a ask-wait', 'Reading your figures');
     let answer = '', ok = false;
     try {
-      const r = await fetch('/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, facts: facts(ctxNow) }) });
+      const sheet = facts(ctxNow), on = pageName(); if (on) sheet.pageOpen = on;
+      const r = await fetch('/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, facts: sheet }) });
       const d = await r.json().catch(() => ({}));
       ok = !!(r.ok && d.ok); answer = ok ? d.answer : (d.why || (r.status === 401 ? 'Your sign-in has ended. Sign in again to ask.' : 'The answer did not come back. Try again.'));
     } catch (e) { answer = 'The answer did not come back. Check your connection and try again.'; }
-    busy = false; w.classList.remove('busy'); out.textContent = '';
-    const a = document.createElement('p'); a.className = ok ? 'ask-a' : 'ask-a ask-no'; a.textContent = answer; out.appendChild(a);
-    if (ok) { const n = document.createElement('p'); n.className = 'ask-note'; n.textContent = 'Written by a computer from the figures on your pages. Check a number against its page before you act on it.'; out.appendChild(n); }
+    busy = false; w.classList.remove('busy'); wait.remove();
+    const cls = ok ? 'eai-a ask-a' : 'eai-a ask-a ask-no';
+    say(cls, answer); talk.push([cls, answer]); if (talk.length > 40) talk = talk.slice(-40);
+    if (!phone()) input.focus();
   };
   w.addEventListener('click', ev => {
     const t = ev.target.closest('[data-ask]'); if (!t) return;
@@ -133,5 +158,5 @@ export function open() {
   });
   w.querySelector('.ask-form').addEventListener('submit', ev => { ev.preventDefault(); ask(input.value); });
   document.addEventListener('keydown', onKey);
-  setTimeout(() => input.focus(), 30);
+  if (!phone()) setTimeout(() => input.focus(), 30);
 }

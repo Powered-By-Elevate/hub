@@ -2842,41 +2842,56 @@ tr.ag-at td:first-child { box-shadow: inset 4px 0 0 #e0a21c; }
 /* ------------------------------------------------------------------- Ask
    A question in plain words (js/ask.js). On a desk it is a card in the upper third, the way a search opens. On a
    phone it comes up from the bottom edge and keeps clear of the home bar. Every colour is the brand's own. */
-.ask-open { display: inline-flex; align-items: center; width: auto !important; padding: 0 12px !important; white-space: nowrap; }
-.ask-open span { margin-left: 6px; font-weight: 600; font-size: 13px; }
-#askbox { position: fixed; inset: 0; z-index: 900; display: grid; justify-items: center; align-items: start; padding: 12vh 16px 16px; }
-#askbox .ask-back { position: absolute; inset: 0; background: color-mix(in srgb, var(--navy, #10233f) 46%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: ask-fade .18s ease-out; }
-#askbox .ask-card { position: relative; width: min(680px, 100%); max-height: 76vh; overflow-y: auto; background: var(--paper, #fff); color: var(--ink, #14202e); border-radius: 20px; padding: 14px 16px 16px; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .08); animation: ask-in .22s cubic-bezier(.2, .8, .2, 1); }
-.ask-form { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--rule, #e3e8ef); padding-bottom: 10px; }
-.ask-ic { color: var(--accent); display: grid; place-items: center; flex: none; }
-#ask-q { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 18px; color: inherit; padding: 10px 0; }
-#ask-q::placeholder { color: var(--ink-soft, #5a6b80); }
-.ask-go { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--navy, #10233f); color: #fff; display: grid; place-items: center; cursor: pointer; }
-.ask-go:focus-visible, #askbox button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#askbox.busy .ask-go { opacity: .5; pointer-events: none; }
-.ask-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 2px; }
-.ask-chips button { border: 1px solid var(--rule, #e3e8ef); background: none; color: var(--ink, #14202e); font: inherit; font-size: 14px; border-radius: 999px; padding: 0 14px; min-height: 44px; cursor: pointer; text-align: left; }
-.ask-chips button:hover { border-color: var(--accent); }
-.ask-out:empty { display: none; }
-.ask-out { margin-top: 14px; }
-.ask-a { font-size: 17px; line-height: 1.55; margin: 0; white-space: pre-wrap; }
-.ask-a.ask-no { color: var(--ink-soft, #5a6b80); }
-.ask-note { font-size: 12.5px; color: var(--ink-soft, #5a6b80); margin: 10px 0 0; }
-.ask-wait { color: var(--ink-soft, #5a6b80); margin: 0; font-size: 15px; }
+/* Elevate AI: a chat window in the bottom right corner, as the deck draws it (slide 12). Elevate's own colours
+   on every client's dashboard. */
+#eai-launch { position: fixed; right: 22px; bottom: 22px; z-index: 880; display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 18px 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(110deg, #2e2e2e, #0c6980); color: #fff; font: 600 14.5px/1 var(--font-body, system-ui, sans-serif); box-shadow: 0 10px 28px rgba(0, 0, 0, .28); transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s; }
+#eai-launch:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(0, 0, 0, .32); }
+#eai-launch:active { transform: scale(.97); }
+#eai-launch:focus-visible { outline: 2px solid #e6c068; outline-offset: 3px; }
+#eai-launch i, .eai-hd i, .eai-dot { width: 10px; height: 10px; border-radius: 50%; background: #e6c068; flex: none; display: block; }
+html[data-eai] #eai-launch, html[data-phone] #eai-launch { display: none; }
+/* the welcome walkthrough sits in the same corner on a first visit: the helper waits until it is closed */
+body:has(#hub-tour) #eai-launch { display: none; }
+#askbox { position: fixed; right: 22px; bottom: 22px; z-index: 900; width: min(390px, calc(100vw - 32px)); }
+#askbox .ask-back { display: none; }
+#askbox .ask-card { display: flex; flex-direction: column; max-height: min(620px, calc(100vh - 44px)); background: #fff; color: #1d2733; border-radius: 18px; overflow: hidden; box-shadow: 0 16px 40px rgba(0, 0, 0, .32); font-family: var(--font-body, system-ui, sans-serif); animation: ask-in .22s cubic-bezier(.2, .8, .2, 1); transform-origin: 100% 100%; }
+.eai-hd { display: flex; align-items: center; gap: 9px; padding: 13px 12px 13px 16px; background: linear-gradient(110deg, #2e2e2e, #0c6980); color: #fff; flex: none; }
+.eai-hd b { font-weight: 600; font-size: 15px; flex: 1; }
+.eai-hd button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.eai-hd button:hover { background: rgba(255, 255, 255, .22); }
+.eai-bd { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 6px; overflow-y: auto; min-height: 96px; }
+.eai-bd p { margin: 0; font-size: 14.5px; line-height: 1.45; padding: 9px 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.eai-q { align-self: flex-end; max-width: 86%; background: #0c6980; color: #fff; border-radius: 14px 14px 4px 14px; }
+.eai-a { align-self: flex-start; max-width: 92%; background: #f1f1f1; color: #1d2733; border-radius: 14px 14px 14px 4px; }
+.eai-a.ask-no { color: #5a6570; }
 .ask-wait::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: ask-dots 1.2s steps(4) infinite; }
-.ask-facts { margin-top: 14px; border-top: 1px solid var(--rule, #e3e8ef); padding-top: 10px; font-size: 13px; color: var(--ink-soft, #5a6b80); }
-.ask-facts summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: 600; }
-.ask-facts p { margin: 6px 0 0; line-height: 1.5; }
-.ask-x { display: none; }
-@keyframes ask-fade { from { opacity: 0; } }
-@keyframes ask-in { from { opacity: 0; transform: translateY(-10px) scale(.985); } }
+.ask-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 14px 2px; }
+.ask-chips[hidden] { display: none; }
+.ask-chips button { border: 1px solid #d6dde3; background: #fff; color: #0c6980; font: 500 13px/1.25 inherit; font-family: inherit; border-radius: 999px; padding: 7px 12px; cursor: pointer; text-align: left; }
+.ask-chips button:hover { border-color: #0c6980; background: #f2f8f9; }
+.ask-form { display: flex; align-items: center; gap: 6px; margin: 10px 14px 10px; border: 1.5px solid #dcdcdc; border-radius: 999px; padding: 3px 4px 3px 14px; flex: none; }
+.ask-form:focus-within { border-color: #0c6980; }
+#ask-q { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: #1d2733; font: inherit; font-size: 15px; height: 36px; }
+#ask-q::placeholder { color: #8a8a8a; }
+.ask-go { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #0c6980; color: #fff; display: grid; place-items: center; cursor: pointer; }
+#askbox.busy .ask-go { opacity: .5; pointer-events: none; }
+#askbox button:focus-visible { outline: 2px solid #0c6980; outline-offset: 2px; }
+.ask-facts { margin: 0 16px 10px; font-size: 12px; color: #6d7780; flex: none; }
+.ask-facts summary { cursor: pointer; min-height: 26px; display: flex; align-items: center; font-weight: 600; }
+.ask-facts p { margin: 4px 0 4px; line-height: 1.45; }
+@keyframes ask-in { from { opacity: 0; transform: translateY(12px) scale(.96); } }
 @keyframes ask-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
-html[data-phone] #askbox { align-items: end; padding: 0; }
-html[data-phone] #askbox .ask-card { width: 100%; max-height: 86vh; max-height: 86dvh; border-radius: 22px 22px 0 0; padding: 14px calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); animation-name: ask-up; }
-html[data-phone] #ask-q { font-size: 17px; }
-html[data-phone] .ask-x { display: block; width: 100%; margin-top: 14px; min-height: 48px; border: 1.5px solid var(--rule, #e3e8ef); background: none; color: inherit; font: inherit; font-weight: 600; border-radius: 14px; }
+@keyframes ask-up { from { transform: translateY(100%); } }
+/* on a phone: the same window as a sheet from the bottom, over a dimmed page */
+html[data-phone] #askbox { inset: 0; width: auto; display: grid; align-items: end; }
+html[data-phone] #askbox .ask-back { display: block; position: absolute; inset: 0; background: rgba(12, 22, 34, .5); }
+html[data-phone] #askbox .ask-card { position: relative; max-height: 86vh; max-height: 86dvh; border-radius: 20px 20px 0 0; animation: ask-up .28s cubic-bezier(.2, .8, .2, 1); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html[data-phone] .eai-hd { padding: 15px 12px 15px 18px; } html[data-phone] .eai-hd button { width: 44px; height: 44px; }
+html[data-phone] .eai-bd p { font-size: 16px; } html[data-phone] #ask-q { font-size: 17px; height: 42px; } html[data-phone] .ask-go { width: 40px; height: 40px; }
+html[data-phone] .ask-chips button { font-size: 14.5px; padding: 10px 14px; min-height: 44px; }
 html[data-phone] .ph-top .ph-ask { margin-left: auto; }
 html[data-phone] .ph-top .ph-ask + .ph-me { margin-left: 0; }
-@keyframes ask-up { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { #askbox .ask-back, #askbox .ask-card, .ask-wait::after { animation: none; } }
-@media print { #askbox, .ask-open { display: none !important; } }
+html[data-phone] .ph-ask .eai-dot { width: 12px; height: 12px; box-shadow: 0 0 0 5px rgba(230, 192, 104, .22); }
+@media (prefers-reduced-motion: reduce) { #askbox .ask-card, .ask-wait::after, #eai-launch { animation: none; transition: none; } }
+@media print { #askbox, #eai-launch { display: none !important; } }

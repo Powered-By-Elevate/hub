@@ -661,7 +661,6 @@ function bar() {
     : `<span class="pill-label">Viewing as</span><b>${esc(s.role.name)}</b>`}${caret()}
     </button>
     <span class="bar-tools">
-      ${Ask.available(s) ? `<button class="btn ghost sm ask-open" data-act="ask" title="Ask about your figures">${icon('chat', 17)}<span>Ask</span></button>` : ''}
       <button class="btn ghost sm" data-act="theme-toggle" title="Light or dark">
         ${icon(s.data.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
       <button class="btn ghost sm" data-act="print" title="Print this page">${icon('print', 17)}</button>
