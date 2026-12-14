@@ -75,6 +75,13 @@ export function facts(ctx) {
 
 function starters(ctx, f) {
   const has = name => f.figures.some(x => x.figure === name);
+  /* with no books connected there is nothing to say about money, so the suggestions are about the work the page
+     does hold (seen on True North's panel, 2026-12-14: it offered "Where is most of my money going?") */
+  if (f.books) {
+    const many = f.unitsAreCalled || 'work', first = f.figures[0] && f.figures[0].figure;
+    return [f.units && f.units.length > 1 ? `Which of my ${many} are the largest?` : '', first ? `How much is ${first.toLowerCase()} right now?` : '',
+      f.units && f.units.length > 1 ? `How many ${many} do I have, and who leads them?` : '', 'What can you tell me so far?'].filter(Boolean).slice(0, 4);
+  }
   const list = ['How does this year compare with last year?', 'Which month was my best, and my worst?'];
   if (has('Days of cash')) list.push('How much cash do I have, and how long would it last?');
   if (f.units && f.units.length > 1) list.push(`Which of my ${f.unitsAreCalled} brought in the most?`);
