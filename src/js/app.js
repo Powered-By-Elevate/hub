@@ -354,6 +354,15 @@ function readOnly(host) {
   });
 }
 
+/* What the owner has let read their figures from outside (Claude, ChatGPT and the like). The portal answers only
+   when the connector is switched on and the person is the owner, so anywhere else the card is simply not drawn. */
+function loadAi() {
+  fetch('/me/ai', { cache: 'no-store', credentials: 'same-origin' }).then(x => (x.ok ? x.json() : null))
+    .then(d => { if (d && d.ok && typeof d.address === 'string' && /^https:\/\/[a-z0-9.-]+\/mcp$/.test(d.address) && Array.isArray(d.list)) {
+      app.s.ai = { address: d.address, list: d.list.filter(x => x && typeof x.g === 'string').slice(0, 20).map(x => ({ g: x.g, name: String(x.name || 'An assistant').slice(0, 60), at: String(x.at || '').slice(0, 10) })) };
+      if (app.page) render(); } }).catch(() => { /* no card */ });
+}
+
 function render() {
   const s = app.s, q = app.q;
   F.setMoneyLevel(s.role.money);
@@ -1045,6 +1054,7 @@ function liveConnections() {
     history.replaceState(null, '', location.pathname + location.hash);
   }
   if (!r.status) return;
+  loadAi();
   fetch(r.status, { cache: 'no-store', credentials: 'same-origin' })
     .then(x => (x.ok ? x.json() : null))
     /* every page that shows a connection redraws when the answer lands: the sidebar and Start here
@@ -1353,6 +1363,14 @@ async function onClick(ev) {
       break;
     }
     case 'connect-go': app.s.setConnector(arg, true); closeSheet(); render(); break;
+    /* the owner's own assistant (tenant/portal/functions/_mcp.js): copy the address it is given, or end a connection */
+    case 'ai-copy': { const b = el; if (app.s.ai && navigator.clipboard) navigator.clipboard.writeText(app.s.ai.address).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); }).catch(() => {}); break; }
+    case 'ai-end': {
+      if (!/^[A-Za-z0-9_-]{8,40}$/.test(arg || '')) break;
+      fetch('/me/ai', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ end: arg }) })
+        .then(x => (x.ok ? x.json() : null)).then(d => { if (d && d.ok && app.s.ai) { app.s.ai.list = app.s.ai.list.filter(x => x.g !== arg); render(); } }).catch(() => {});
+      break;
+    }
     case 'connview': app.s.connView = arg === 'add' ? 'add' : 'mine'; render(); break;
     case 'conn-request': {
       const c = app.s.connector(arg), to = requestRoute(app.s);

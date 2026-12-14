@@ -230,6 +230,22 @@ function folded(s, list) {
    once you have connected one, it comes off the connectors list and goes onto my connectors". A
    client's Hub shows what it is connected to on one tab, and everything else it could add on the
    other, the whole catalog whatever industry the client is in. */
+/* Your own assistant (Matt, 2026-12-14: "a way for Claude, ChatGPT, Gemini, etc... to have a connector in"). Shown
+   only when the portal says this person may connect one: the address to give the assistant, and what is connected
+   now with a way to end each. */
+function aiCard(s) {
+  const ai = s.ai;
+  if (!ai) return '';
+  const rows = ai.list.length ? `<ul class="ai-list">${ai.list.map(x => `<li><span><b>${esc(x.name)}</b>${x.at ? `<i>since ${esc(/^\d{4}-\d{2}-\d{2}$/.test(x.at) ? new Date(x.at + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : x.at)}</i>` : ''}</span>
+      <button class="btn btn-ghost" data-act="ai-end" data-arg="${esc(x.g)}">Disconnect</button></li>`).join('')}</ul>`
+    : '<p class="ai-none">No assistant is connected.</p>';
+  return `<section class="ai-card"><h3><i class="eai-dot"></i>Your own AI assistant</h3>
+    <p>Let Claude, ChatGPT or another assistant you already use read the figures on your pages. It can read and nothing else, it sees only your company, and you can end it here at any time.</p>
+    <p class="ai-how">In your assistant, add a custom connector and give it this address. It will bring you back here to sign in and press Allow.</p>
+    <div class="ai-addr"><code>${esc(ai.address)}</code><button class="btn" data-act="ai-copy">Copy</button></div>
+    ${rows}</section>`;
+}
+
 function clientConns(ctx) {
   const { s, cfg } = ctx;
   const cats = cfg.connectors.categories;
@@ -253,7 +269,7 @@ function clientConns(ctx) {
       ? `The software you use. ${ready === 1 ? 'One is' : `${ready} are`} ready to connect: <b>Connect</b> opens its own sign-in, <b>Request</b> asks ${esc(F.host.name)} to set it up with you, and either way its pages fill on their own.`
       : PROSPECT ? 'In this demo every connection is switched off and the figures are samples. Your own software connects once you are a client, read only, with your sign-off.'
       : `What ${esc(s.data.productName)} reads from. A page whose source is not connected says so rather than showing a number from nowhere.`}</p>`
-      + `<div class="conn-cats">${body}</div>`;
+      + `<div class="conn-cats">${body}</div>` + aiCard(s);
   }
   /* software Elevate can connect in one click first, then what Elevate sets up with you */
   const order = (a, b) => (!!flowFor(s, b) - !!flowFor(s, a)) || sortConns(a, b);
