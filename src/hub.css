@@ -2909,3 +2909,6 @@ html[data-phone] .ph-ask .eai-dot { width: 12px; height: 12px; background: #f4d2
 .ai-list li i { font-style: normal; font-size: 13px; color: var(--ink-soft); }
 html[data-phone] .ai-card { padding: 18px 16px; }
 html[data-phone] .ai-addr .btn, html[data-phone] .ai-list .btn { min-height: 44px; }
+.ai-go { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 12px; }
+.ai-go span { font-size: 14px; color: var(--ink-soft); }
+.ai-go .btn { text-decoration: none; }

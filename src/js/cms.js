@@ -241,7 +241,9 @@ function aiCard(s) {
     : '<p class="ai-none">No assistant is connected.</p>';
   return `<section class="ai-card"><h3><i class="eai-dot"></i>Your own AI assistant</h3>
     <p>Let Claude, ChatGPT or another assistant you already use read the figures on your pages. It can read and nothing else, it sees only your company, and you can end it here at any time.</p>
-    <p class="ai-how">In your assistant, add a custom connector and give it this address. It will bring you back here to sign in and press Allow.</p>
+    <div class="ai-go"><a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Elevate&amp;connectorUrl=${encodeURIComponent(ai.address)}">Add to Claude</a>
+      <span>Opens Claude with Elevate filled in. Press Add there, then Allow here.</span></div>
+    <p class="ai-how">For ChatGPT or another assistant, add a custom connector in its settings and give it this address. It will bring you back here to sign in and press Allow.</p>
     <div class="ai-addr"><code>${esc(ai.address)}</code><button class="btn" data-act="ai-copy">Copy</button></div>
     ${rows}</section>`;
 }
