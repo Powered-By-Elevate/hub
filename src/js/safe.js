@@ -35,6 +35,11 @@ const PATHD = /^[MLCZ0-9 .\-]{10,40000}$/;
 const nums = (v, n, lo, hi) => Array.isArray(v) && v.length >= n && v.length <= Math.max(n, 2000) && v.every(x => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi);
 function layers(v) {
   if (!v || typeof v !== 'object') return null;
+  if (v.kind === 'compass') {   // tenant/motif_compass.py: one blade, how many, the centre, the star between them
+    if (![v.blade, v.star].every(d => typeof d === 'string' && PATHD.test(d))) return null;
+    if (!nums(v.box, 2, 1, 4000) || v.box.length !== 2 || !nums(v.c, 2, -4000, 4000) || v.c.length !== 2 || !nums([v.n, v.r], 2, 1, 4000) || v.n > 24) return null;
+    return { kind: 'compass', box: v.box.slice(), c: v.c.slice(), n: Math.round(v.n), r: v.r, blade: v.blade, star: v.star };
+  }
   const R = v.rays || {}, F = v.floor || {}, C = v.curl || {};
   if (![v.body, v.sky, v.sea].every(d => typeof d === 'string' && PATHD.test(d))) return null;
   if (!nums(v.box, 2, 1, 4000) || v.box.length !== 2 || !nums(v.sun, 3, -4000, 4000) || v.sun.length !== 3) return null;

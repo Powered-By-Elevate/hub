@@ -8,6 +8,7 @@
 
 import { brandVars } from './color.js';
 import { set as setTide } from './tide.js';
+import { set as setCompass } from './compass.js';
 import * as Safe from './safe.js';
 
 
@@ -212,8 +213,10 @@ export class Settings {
        the charm beside a hovered row, the tab icon) and gets these two only when he says so: brand.rider and brand.motif. */
     if (brand.rider && brand.charm) root.dataset.rider = '1'; else delete root.dataset.rider;
     if (brand.motif && brand.scene) root.dataset.scene = brand.scene; else delete root.dataset.scene;
-    const L = brand.motif && brand.scene === 'tide' ? brand.layers : null;
-    setTide(L);
+    const kind = brand.layers && brand.layers.kind === 'compass' ? 'compass' : 'tide';
+    const L = brand.motif && brand.layers && brand.scene === kind ? brand.layers : null;
+    setCompass(kind === 'compass' ? L : null);
+    setTide(kind === 'tide' ? L : null);
     if (L) { root.dataset.layers = '1';
     } else delete root.dataset.layers;
     if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }

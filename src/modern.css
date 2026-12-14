@@ -368,6 +368,11 @@
 @keyframes m-dial-settle { 0% { transform: rotate(-78deg); } 34% { transform: rotate(24deg); } 56% { transform: rotate(-11deg); } 74% { transform: rotate(5deg); } 88% { transform: rotate(-1.5deg); } 100% { transform: rotate(0); } }
 @keyframes m-dial-north { from { transform: rotate(-1.1deg); } to { transform: rotate(1.3deg); } }
 @keyframes m-dial-turn { to { transform: rotate(360deg); } }
+/* the compass from its traced parts (brand.layers kind "compass", js/compass.js): the blades come together and
+   the star swings as the needle, so the one-piece swing above stands down and the mark sits clear of the title */
+:root[data-look="modern"][data-scene="compass"][data-layers]:not([data-phone]) .m-wing { right: 11%; }
+:root[data-look="modern"][data-scene="compass"][data-layers]:not([data-phone]) .m-plane.p1 { --o: .42; }
+:root[data-look="modern"][data-scene="compass"][data-layers] .m-plane.p1 b { animation: none; }
 @media (max-width: 760px) { :root[data-look="modern"][data-scene="compass"] .m-wing { width: 46%; right: -4%; opacity: .7; } }
 
 /* ------------------------------------------------------------ the tide
