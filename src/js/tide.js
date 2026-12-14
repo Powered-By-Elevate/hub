@@ -5,7 +5,7 @@
    it comes in low, stands up, throws its lip forward, pitches over, breaks and runs out as wash, with the next one
    behind it, always standing on the sea's own lower edge (Matt, 2026-12-14: "like someone actually animated a
    crashing wave ... The lighter color needs to stay still ... The darker wave inside the lighter colored object is
-   what moves"). Everything is an SVG attribute set from one clock: no CSS transform on SVG content and nothing an
+   what moves"). The eye winks now and then. Everything is an SVG attribute set from one clock: no CSS transform on SVG content and nothing an
    engine has to interpret its own way. For someone who asked for less motion it is drawn once, as the mark is. */
 const NS = 'http://www.w3.org/2000/svg';
 let L = null, seq = 0;
@@ -33,7 +33,14 @@ export function mount(host) {
   const dark = el('path', { fill: '#000' }, mSea);
   el('path', { d: L.sky, fill: '#fff', 'fill-opacity': '.42', 'fill-rule': 'evenodd', mask: `url(#${id}s)` }, svg);
   el('path', { d: L.sea, fill: '#fff', 'fill-opacity': '.7', 'fill-rule': 'evenodd', mask: `url(#${id}w)` }, svg);
-  el('path', { d: L.body, fill: '#fff', 'fill-rule': 'evenodd' }, svg);
+  /* the eye is a hole in the body that can close: every so often it narrows to a line and opens again */
+  let eye = null;
+  if (L.eye) {
+    const mEye = el('mask', { id: id + 'e', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H }, defs);
+    el('rect', { width: W, height: H, fill: '#fff' }, mEye);
+    eye = el('path', { d: L.eye.d, fill: '#000' }, mEye);
+  }
+  el('path', Object.assign({ d: L.body, fill: '#fff', 'fill-rule': 'evenodd' }, eye ? { mask: `url(#${id}e)` } : {}), svg);
   host.appendChild(svg);
 
   const n = F.y.length, x0 = F.x, x1 = F.x + n - 1;
@@ -78,6 +85,11 @@ export function mount(host) {
     for (let i = 0; i < WAVES; i++) d += breaker(((t / RUN + i / WAVES) % 1 + 1) % 1);
     dark.setAttribute('d', d);
     rays.setAttribute('transform', `rotate(${f((t * 360 / 70) % 360)} ${cx} ${cy})`);
+    if (eye) {   // a wink: closed over a fifth of a second, held a beat, open again, about every nine seconds
+      const w = (t + 6.4) % 9.3, shut = w < .22 ? ss(0, .22, w) : w < .34 ? 1 : w < .62 ? 1 - ss(.34, .62, w) : 0;
+      const [ex, ey] = L.eye.c, k = 1 - .84 * shut;
+      eye.setAttribute('transform', `translate(${ex} ${f(ey + 1.2 * shut)}) scale(1 ${k.toFixed(3)}) translate(${-ex} ${-ey})`);
+    }
   }
   /* the mark as it is drawn: the curl where its maker put it */
   const still = () => { dark.setAttribute('d', breaker(.54)); };

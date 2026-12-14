@@ -41,8 +41,9 @@ function layers(v) {
   if (!nums([R.a0, R.n, R.r1, R.r2, R.w], 5, -4000, 4000) || R.n < 2 || R.n > 48 || R.w <= 0) return null;
   if (!nums(F.y, 8, -4000, 4000) || !nums(F.top, 8, -4000, 4000) || F.y.length !== F.top.length || !nums([F.x], 1, -4000, 4000)) return null;
   if (!nums([C.top, C.base], 2, -4000, 4000) || C.base - C.top < 1) return null;
+  const E = v.eye && typeof v.eye.d === 'string' && PATHD.test(v.eye.d) && nums(v.eye.c, 2, -4000, 4000) && v.eye.c.length === 2 ? { d: v.eye.d, c: v.eye.c.slice() } : null;
   return { box: v.box.slice(), body: v.body, sky: v.sky, sea: v.sea, sun: v.sun.slice(), rays: { a0: R.a0, n: Math.round(R.n), r1: R.r1, r2: R.r2, w: R.w },
-    floor: { x: F.x, y: F.y.slice(), top: F.top.slice() }, curl: { top: C.top, base: C.base } };
+    floor: { x: F.x, y: F.y.slice(), top: F.top.slice() }, curl: { top: C.top, base: C.base }, eye: E };
 }
 
 const text = (v, max, fallback = '') => (typeof v === 'string' ? v.slice(0, max) : fallback);
