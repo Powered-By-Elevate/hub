@@ -2922,3 +2922,26 @@ html[data-phone] .ai-addr .btn, html[data-phone] .ai-list .btn { min-height: 44p
 .cm-brief .cm-brief-as { margin-top: 8px; font-size: 13px; color: var(--ink-soft); }
 html[data-phone] .cm-brief { padding: 16px 16px 14px; }
 html[data-phone] .cm-brief p { font-size: 16px; }
+
+/* Thumb targets at phone width (Claire, 2026-12-15). Each control keeps its look and gets a
+   44 x 44 hit area from an invisible ::after, so nothing on the bar or the banner grows.
+   The bar wraps here instead of scrolling sideways, which is what cut off "tentative". */
+@media (max-width: 640px) {
+  #bar { flex-wrap: wrap; overflow-x: visible; row-gap: 2px; position: static; }
+  #bar .bar-tools { gap: 8px; }
+  #bar .bar-tools .btn { width: 36px; }
+  #bar .pill { flex: 0 1 auto; max-width: 100%; }
+  #bar .pill b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  #bar .bar-gap { display: none; }
+  .basis { overflow: visible; }
+  .basis button, .menu-toggle, #demo-note button, #bar .bar-tools .btn { position: relative; }
+  .basis button::after, .menu-toggle::after, #demo-note button::after, #bar .bar-tools .btn::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%);
+  }
+  .basis button:first-child { border-radius: 999px 0 0 999px; }
+  .basis button:last-child { border-radius: 0 999px 999px 0; }
+  .basis button { min-width: 40px; }
+  #demo-note button { min-width: 21px; }
+  #bar .pill::after { content: ""; position: absolute; inset: -5px 0; }
+  #bar .pill { position: relative; }
+}
