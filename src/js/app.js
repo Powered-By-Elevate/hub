@@ -464,7 +464,12 @@ function sourceLine(page) {
   }
   const cats = SOURCE_CATS[mod];
   if (!cats) return '';
-  const names = [...new Set(cats.flatMap(c => app.s.connectedIn(c).map(k => k.name)))];
+  /* On a client's own Hub, software the portal can connect by itself is named only once it IS connected: the
+     settings a client starts from list their industry's usual software, and the header once said a builder's
+     figures were "Read from Xero · Square" when only Procore was connected (Momo's walk, 2026-12-14). */
+  const flows = (app.s.tenant && app.s.tenant.connect && app.s.tenant.connect.flows) || {};
+  const really = k => !(app.s.tenant && app.s.live && flows[k.id]) || !!app.s.live[k.id];
+  const names = [...new Set(cats.flatMap(c => app.s.connectedIn(c).filter(really).map(k => k.name)))];
   if (!names.length) return '';
   return `Read from ${esc(names.join(' · '))}.`;
 }

@@ -320,22 +320,26 @@ export function brief(ctx, needing) {
   if (i < 1) return null;
   const rev = q.sum('rev', [at]), ni = q.sum('ni', [at]);
   if (!(Math.abs(rev) > 0.005)) return null;
-  const name = F.monthName(at, true), prev = q.months[i - 1], yago = q.months[i - 12];
+  const name = F.monthName(at, true), prev = q.months[i - 1];
+  /* the same month a year earlier by its name, never by counting back twelve rows, which a missing month would shift */
+  const yago = (() => { const m = `${Number(at.slice(0, 4)) - 1}${at.slice(4)}`; return q.months.includes(m) ? m : null; })();
   const pct = (now, was) => (Math.abs(was) > 0.005 ? (now - was) / Math.abs(was) * 100 : null);
   const moved = (p, than) => (p === null ? '' : Math.abs(p) < 1 ? `level with ${than}` : `${p > 0 ? 'up' : 'down'} <b>${F.num(Math.abs(p), Math.abs(p) < 10 ? 1 : 0)}%</b> on ${than}`);
   const out = [];
   const a = moved(pct(rev, q.sum('rev', [prev])), esc(F.monthName(prev, true).split(' ')[0])), b = yago ? moved(pct(rev, q.sum('rev', [yago])), `${esc(F.monthName(yago, true).split(' ')[0])} last year`) : '';
   out.push(`${esc(name)} brought in <b>${F.money(rev)}</b>${a || b ? ', ' + [a, b].filter(Boolean).join(' and ') : ''}.`);
-  const kept = rev > 0 ? ni / rev * 100 : null;
-  out.push(ni >= 0 ? `You kept <b>${F.money(ni)}</b> of it${kept !== null ? `, about <b>${F.num(Math.round(kept))} cents</b> of every dollar` : ''}.`
+  /* cents of every dollar only where that is a thing: money came in and what was kept is part of it */
+  const kept = rev > 0 && ni >= 0 && ni <= rev ? ni / rev * 100 : null;
+  out.push(ni >= 0 ? (kept !== null ? `You kept <b>${F.money(ni)}</b> of it, about <b>${F.num(Math.round(kept))} cents</b> of every dollar.` : `The month ended <b>${F.money(ni)}</b> ahead.`)
     : `The month ran at a loss of <b>${F.money(-ni)}</b>.`);
   try {
     const w = q.window('ytd', at), ya = q.yearAgoWindow('ytd', at), yr = q.sum('rev', w), ly = q.sum('rev', ya), p = pct(yr, ly);
-    if (w.length > 1 && p !== null) out.push(`For the year so far that is <b>${F.money(yr)}</b>, ${Math.abs(p) < 1 ? 'level with' : `<b>${F.num(Math.abs(p), Math.abs(p) < 10 ? 1 : 0)}%</b> ${p > 0 ? 'ahead of' : 'behind'}`} the same months last year.`);
+    if (w.length > 1 && p !== null) out.push(`From ${esc(F.monthName(w[0], true).split(' ')[0])} through ${esc(F.monthName(at, true).split(' ')[0])} that is <b>${F.money(yr)}</b>, ${Math.abs(p) < 1 ? 'level with' : `<b>${F.num(Math.abs(p), Math.abs(p) < 10 ? 1 : 0)}%</b> ${p > 0 ? 'ahead of' : 'behind'}`} the same months last year.`);
   } catch (e) { /* no year to compare */ }
   try {
     if (s.role.money === 'full' && q.kpiIds().includes('cashDays')) { const k = q.kpi('cashDays', 'ttm', at), cash = q.bal('cash', at);
-      if (Number.isFinite(k.value) && Math.abs(cash) > 0.005) out.push(`Cash stood at <b>${F.money(cash)}</b>, about <b>${F.num(Math.round(k.value))} days</b> of running costs.`); }
+      if (cash < -0.005) out.push(`The bank was overdrawn by <b>${F.money(-cash)}</b>.`);
+      else if (cash > 0.005) out.push(`Cash stood at <b>${F.money(cash)}</b>${Number.isFinite(k.value) && k.value >= 1 ? `, about <b>${F.num(Math.round(k.value))} days</b> of running costs` : ''}.`); }
   } catch (e) { /* no cash in this view */ }
   if (needing) out.push(`${F.countWord(needing, true)} ${needing === 1 ? 'thing needs' : 'things need'} a look, listed below.`);
   const open = at !== q.view.month ? ` ${esc(F.monthName(q.view.month, true))} is still ${esc(q.openWord(q.view.month))}, so it is left out.` : '';
@@ -348,7 +352,7 @@ function briefSection(ctx, needing) {
 
 export function watchFlags(ctx) {
   const { q, s } = ctx;
-  if (q.unitScoped || !s.pages().some(p => p.id === 'fin-dash')) return [];
+  if (q.unitScoped || s.role.money === 'none' || !s.pages().some(p => p.id === 'fin-dash')) return [];   // a level with no money sees no money said
   const closed = q.data.meta.closedThrough, at = closed && q.months.includes(closed) && closed <= q.view.month ? closed : q.view.month;
   const i = q.months.indexOf(at), hist = q.months.slice(Math.max(0, i - 12), i);
   if (i < 0 || hist.length < 8) return [];
@@ -374,7 +378,7 @@ export function watchFlags(ctx) {
     if (past.length >= 8 && q.months.some(m => Math.abs(q.cost([m])) > 0.005)) { const st = stats(past); if (st.m - now > 8 && now < st.lo) out.push({ id: 'watch-gm', card: true, go: 'fin-dash', name: 'Margin well under its usual level', tag: 'Margin', kind: 'warn',
       why: `<b>${F.num(now, 1)}%</b> in ${esc(name)}, against a usual <b>${F.num(st.m, 1)}%</b>`, value: (st.m - now) / 100 * rev }); }
   }
-  try { if (q.kpiIds().includes('cashDays')) { const k = q.kpi('cashDays', 'ttm', at); if (Number.isFinite(k.value) && k.value < 30) out.push({ id: 'watch-cash', card: true, go: 'fin-dash', name: 'Cash is thin', tag: 'Cash', kind: 'bad',
+  try { if (s.role.money === 'full' && q.kpiIds().includes('cashDays')) { const k = q.kpi('cashDays', 'ttm', at); if (Number.isFinite(k.value) && k.value >= 0 && k.value < 30) out.push({ id: 'watch-cash', card: true, go: 'fin-dash', name: 'Cash is thin', tag: 'Cash', kind: 'bad',
     why: `About <b>${F.num(Math.round(k.value))} days</b> of running costs in the bank at the end of ${esc(name)}`, value: q.bal('cash', at) }); } } catch (e) { /* no cash balance in this view */ }
   return out;
 }
