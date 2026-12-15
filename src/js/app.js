@@ -970,11 +970,18 @@ function booksDesk() {
   const r = booksRoutes(app.s);
   if (!r) return;
   if (r.sample) { app.books = app.books || JSON.parse(JSON.stringify(r.sample)); if (app.page === 'books-home') render(); return; }
+  /* this host has no desk (Matt, 2026-12-15: the desk belongs to the bookkeeping site, this portal is the setup
+     stop before it): the page leaves the menu, and is remembered so the next load never draws it */
+  const noDesk = () => { try { localStorage.setItem('hub-no-desk', '1'); } catch (e) { /* private window */ }
+    if (app.s.tenant) app.s.tenant.books = null; app.books = null;
+    if (app.page === 'books-home') go('home'); else render(); };
+  try { if (localStorage.getItem('hub-no-desk') === '1') { if (app.s.tenant) app.s.tenant.books = null; } } catch (e) { /* none */ }
+  if (!booksRoutes(app.s)) { if (app.page === 'books-home') go('home'); return; }
   fetch(r.inbox, { cache: 'no-store', credentials: 'same-origin' })
     /* a host with no desk answers the route with its sign-in page or a 404: that is "not set up", not a failure
        (Momo, 2026-12-15: a client read "could not be read just now" on a desk that was never switched on) */
     .then(x => (x.ok && /json/.test(x.headers.get('content-type') || '') ? x.json() : (x.ok || x.status === 404 ? { off: true } : { none: true })))
-    .then(d => { app.books = d && typeof d === 'object' ? d : { none: true }; })
+    .then(d => { if (d && d.off) return noDesk(); try { localStorage.removeItem('hub-no-desk'); } catch (e) { /* none */ } app.books = d && typeof d === 'object' ? d : { none: true }; })
     .catch(() => { app.books = { none: true }; })
     /* drawn apart from the read: an answer that lands before the first draw used to throw inside the read's own
        chain and be recorded as "the desk could not be read" (seen on a phone, one load in two, 2026-12-10) */
