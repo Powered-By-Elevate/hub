@@ -201,8 +201,8 @@ export function overview(ctx) {
   const figs = tiles([
     { label: 'Gross bookings', value: F.usd(m.gross), sub: had ? delta(m.gross, y.gross) : 'what guests paid, on nights stayed' },
     Number.isFinite(m.payout) ? { label: 'Payout to you', value: F.usd(m.payout), sub: had && Number.isFinite(y.payout) ? delta(m.payout, y.payout) : `after the booking site's fee${Number.isFinite(m.feeRate) ? ` (${(m.feeRate * 100).toFixed(1)}%)` : ''}` }
-      : { label: 'Payout to you', value: '—', sub: `the booking site's fee is recorded on ${F.num(m.feeKnown)} of ${F.num(m.feeSeen)} bookings` },
-    { label: 'Occupancy', value: share(m.occ), sub: had ? delta(m.occ, y.occ, { pts: true }) : `${F.num(m.nights)} of ${F.num(m.open)} nights` },
+      : { label: 'Payout to you', value: '—', sub: `the booking site's fee is recorded on ${F.num(m.feeKnown)} of ${F.plural(m.feeSeen, 'booking', 'bookings')}` },
+    { label: 'Occupancy', value: share(m.occ), sub: had ? delta(m.occ, y.occ, { pts: true }) : `${F.num(m.nights)} of ${F.plural(m.open, 'night', 'nights')}` },
     { label: 'Average nightly rate', value: rate(m.adr), sub: had ? delta(m.adr, y.adr) : 'gross over nights booked' },
     { label: 'Per available night', value: rate(m.revpar), sub: had ? delta(m.revpar, y.revpar) : 'gross over every night open' },
     { label: 'Stays', value: F.num(m.stays), sub: had ? delta(m.stays, y.stays) : 'check-ins in the period' },
@@ -240,7 +240,7 @@ export function calendar(ctx) {
     return `<div class="st-row"><div class="st-rname"><b>${esc(p.name)}</b><span>${share(booked.occ)} booked</span></div><div class="st-track">${bars}</div></div>`; }).join('');
   const all = measure(st, props, today, today + days * DAY);
   return M.page(M.head({ eyebrow: 'Rentals', title: 'Calendar', stamp: stamp(st),
-    line: `Over the next five weeks <b>${F.num(all.nights)}</b> of <b>${F.num(all.open)}</b> nights are booked, <b>${share(all.occ)}</b>, worth <b>${F.usd(all.gross)}</b>.` })
+    line: `Over the next five weeks <b>${F.num(all.nights)}</b> of <b>${F.num(all.open)}</b> ${F.noun(all.open, 'night', 'nights')} are booked, <b>${share(all.occ)}</b>, worth <b>${F.usd(all.gross)}</b>.` })
     + chips(ctx, st) + M.section({ title: 'The next five weeks', note: 'Each bar runs from a check-in to a check-out. A gap is a night still open.',
       body: `<div class="st-cal"><div class="st-row head"><div class="st-rname"></div><div class="st-days">${head}</div></div>${rows}</div>` }));
 }
@@ -258,7 +258,7 @@ export function bookings(ctx) {
   const withFee = kept.filter(b => Number.isFinite(b.fee)), fee = withFee.reduce((t, b) => t + b.fee, 0), feeOn = withFee.reduce((t, b) => t + (b.gross || 0), 0), gross = kept.reduce((t, b) => t + (b.gross || 0), 0);
   const figs = tiles([
     { label: 'Bookings', value: F.num(kept.length), sub: list.length > kept.length ? `${F.num(list.length - kept.length)} cancelled` : 'none cancelled' },
-    { label: 'Average stay', value: kept.length ? `${(kept.reduce((t, b) => t + Math.round((D(b.out) - D(b.in)) / DAY), 0) / kept.length).toFixed(1)} nights` : '—', sub: `${F.num(m.nights)} nights in the period` },
+    { label: 'Average stay', value: kept.length ? `${F.plural(Number((kept.reduce((t, b) => t + Math.round((D(b.out) - D(b.in)) / DAY), 0) / kept.length).toFixed(1)), 'night', 'nights', 1)}` : '—', sub: `${F.plural(m.nights, 'night', 'nights')} in the period` },
     { label: 'Booking site fees', value: withFee.length ? F.usd(fee) : '—', sub: withFee.length ? `${(fee / (feeOn || 1) * 100).toFixed(1)}% of gross, recorded on ${F.num(withFee.length)} of ${F.num(kept.length)}` : 'not recorded on these bookings' },
     ...chans.slice(0, 2).map(([k, v]) => ({ label: esc(k), value: F.usd(v.gross), sub: `${F.num(v.n)} ${v.n === 1 ? 'booking' : 'bookings'}` })),
   ]);
@@ -290,7 +290,7 @@ export function glance(ctx) {
     /* the strip across the top of Start here: three from the rentals, then whatever the books send (misc.js) */
     strip: books => tiles([
       { from: 'Rentals', go: 'stay-home', label: 'Gross bookings', value: F.usd(m.gross), sub: had ? delta(m.gross, y.gross) : 'what guests paid, on nights stayed' },
-      { from: 'Rentals', go: 'stay-home', label: 'Occupancy', value: share(m.occ), sub: had ? delta(m.occ, y.occ, { pts: true }) : `${F.num(m.nights)} of ${F.num(m.open)} nights` },
+      { from: 'Rentals', go: 'stay-home', label: 'Occupancy', value: share(m.occ), sub: had ? delta(m.occ, y.occ, { pts: true }) : `${F.num(m.nights)} of ${F.plural(m.open, 'night', 'nights')}` },
       { from: 'Rentals', go: 'stay-home', label: 'Nightly rate', value: rate(m.adr), sub: had ? delta(m.adr, y.adr) : 'gross over nights booked' },
       ...books,
     ]),

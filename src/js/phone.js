@@ -270,25 +270,26 @@ function home(ctx, app) {
   const q = ctx.q, per = period(q), w = per.w;
   if (!q.months.some(m => Math.abs(q.sum('rev', [m])) > 0.005 || Math.abs(q.sum('ni', [m])) > 0.005)) { const alt = workHome(ctx); if (alt) return alt; }
   const rev = q.sum('rev', w), ni = q.sum('ni', w), cost = rev - ni;
-  const ago = q.sum('rev', q.yearAgoWindow());
-  const kept = rev > 0 ? ni / rev : NaN;
+  const ya = q.sameMonthsLastYear(), ago = ya.length ? q.sum('rev', ya) : 0;
+  const kept = rev > 0 && ni >= 0 && ni <= rev ? ni / rev : NaN;
   const closed = q.data.meta.closedThrough || '';
   const open = per.month > closed;
+  const cents = Number.isFinite(kept) ? Math.round(kept * 100) : null;
   const line = !(rev > 0) ? 'No income has been recorded for this period yet.'
-    : ni >= 0 ? `You kept ${F.money(ni)} of the ${F.money(rev)} that came in, about ${Math.round(kept * 100)} cents of every dollar.`
+    : ni >= 0 ? (cents !== null ? `You kept ${F.money(ni)} of the ${F.money(rev)} that came in, about ${cents} ${cents === 1 ? 'cent' : 'cents'} of every dollar.` : `This period ended ${F.money(ni)} ahead on ${F.money(rev)} of income.`)
       : `You spent ${F.money(-ni)} more than the ${F.money(rev)} that came in.`;
   const st = stays(ctx);
   let fourth = tile('Kept per dollar', Number.isFinite(kept) ? Math.round(kept * 100) + '¢' : '—');
   let soon = '';
   if (st) {
     const sp = span(ctx, st), m = measure(st, st.properties, sp.from, sp.to);
-    fourth = tile('Occupancy', pctWord(m.occ), `${F.num(m.nights)} nights`);
+    fourth = tile('Occupancy', pctWord(m.occ), `${F.plural(m.nights, 'night', 'nights')}`);
     const today = st.asOf;
     const next = st.bookings.filter(b => b.status !== 'cancelled' && b.in >= today).sort((a, b) => a.in < b.in ? -1 : 1).slice(0, 3);
     const name = id => (st.properties.find(p => p.id === id) || {}).name || '';
     if (next.length) soon = `<section class="ph-card"><h3>Coming up</h3><ul class="ph-list">${next.map(b => `<li>
       <span class="ph-date"><b>${esc(shortDay(b.in).split(' ')[1])}</b>${esc(shortDay(b.in).split(' ')[0])}</span>
-      <div><b>${esc(b.guest || 'Guest')}</b><span>${esc(name(b.p))} · ${Math.max(1, Math.round((D(b.out) - D(b.in)) / DAY))} nights</span></div></li>`).join('')}</ul></section>`;
+      <div><b>${esc(b.guest || 'Guest')}</b><span>${esc(name(b.p))} · ${F.plural(Math.max(1, Math.round((D(b.out) - D(b.in)) / DAY)), 'night', 'nights')}</span></div></li>`).join('')}</ul></section>`;
   }
   const todo = openQuestions(app);
   return `${top(ctx)}${seg(q)}
@@ -360,7 +361,7 @@ function propSheet(ctx, id) {
     ${pr ? `<div class="ph-lines">${row('Income', F.money(pr.income))}${row('Costs', F.money(pr.costs))}${row('Profit', F.money(pr.net), 'total')}</div>` : ''}
     <h3>Booked ahead</h3>
     ${ahead.length ? `<ul class="ph-list">${ahead.map(b => `<li><span class="ph-date"><b>${esc(shortDay(b.in).split(' ')[1])}</b>${esc(shortDay(b.in).split(' ')[0])}</span>
-      <div><b>${esc(b.guest || 'Guest')}</b><span>${Math.max(1, Math.round((D(b.out) - D(b.in)) / DAY))} nights · ${esc(b.ch || '')}</span></div></li>`).join('')}</ul>` : '<p class="ph-sub">Nothing booked ahead.</p>'}`;
+      <div><b>${esc(b.guest || 'Guest')}</b><span>${F.plural(Math.max(1, Math.round((D(b.out) - D(b.in)) / DAY)), 'night', 'nights')} · ${esc(b.ch || '')}</span></div></li>`).join('')}</ul>` : '<p class="ph-sub">Nothing booked ahead.</p>'}`;
 }
 
 /* ------------------------------------------------------------------- money */

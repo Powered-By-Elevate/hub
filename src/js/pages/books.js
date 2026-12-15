@@ -72,7 +72,7 @@ export function desk(ctx) {
   const { s } = ctx;
   const b = ctx.books;
   const head = (line, stamp = '') => M.head({ eyebrow: 'Bookkeeping', title: 'Your bookkeeper', line, stamp });
-  if (!routes(s)) {
+  if (!routes(s) || (b && b.off)) {
     return M.page(head('This is where your bookkeeper asks about a charge and where you hand over statements. It switches on when your books are set up.'));
   }
   if (!b) return M.page(head('Reading what your bookkeeper has asked.'));

@@ -28,12 +28,13 @@ export function dash(ctx) {
      or lives on its own page. */
   const { q, s, cfg } = ctx;
   if (q.unitScoped) return dashUnit(ctx);
-  const w = q.window(), ya = q.yearAgoWindow();
-  const rev = q.revenue(w), revYa = q.revenue(ya);
+  const w = q.window(), ya = q.sameMonthsLastYear();
+  const rev = q.revenue(w), revYa = ya.length ? q.revenue(ya) : 0;
   const cor = q.sum('cor', w), gp = rev - q.cost(w), oh = q.sum('oh', w), ni = q.sum('ni', w);
   const t = s.totals;
   const bRev = q.sum('rev', w, q.scopeEntities, 'bud');
-  const growth = revYa ? (rev - revYa) / revYa * 100 : NaN;
+  const growth = revYa ? (rev - revYa) / Math.abs(revYa) * 100 : NaN;
+  const sameWord = w.length === 1 ? 'month' : 'months';
   const vsPlan = rev - bRev;
   const last12 = q.months.slice(-12);
   const cash = q.bal('cash'), ar = q.bal('ar'), ap = q.bal('ap');
@@ -49,11 +50,11 @@ export function dash(ctx) {
   const ledger = (s.connectedIn('finance')[0] || {}).name || '';
   const figs = M.figures([
     { label: 'Revenue', value: F.money(rev), spark: q.series('rev', last12), go: 'fin-pl',
-      sub: Number.isFinite(growth) ? `<b>${growth >= 0 ? '+' : ''}${F.pct(growth)}</b> on the same months last year` : '' },
+      sub: Number.isFinite(growth) ? `<b>${growth >= 0 ? '+' : ''}${F.pct(growth)}</b> on the same ${sameWord} last year` : '' },
     { label: t.gp, value: F.money(gp), go: s.pages().some(p => p.id === 'fin-margin') ? 'fin-margin' : 'fin-pl',
       spark: last12.map(m => q.sum('rev', [m]) - q.sum('cor', [m])), sub: `<b>${pct(gp)}</b> of revenue kept after direct cost` },
     { label: t.ni, value: F.money(ni), spark: q.series('ni', last12), go: 'fin-pl', sub: `<b>${pct(ni)}</b> of revenue, after everything` },
-    { label: 'Cash today', value: F.money(cash), spark: last12.map(m => q.bal('cash', m)), go: 'fin-cash', sub: `<b>${F.num(cd.value, 0)} days</b> of running cost` },
+    { label: 'Cash today', value: F.money(cash), spark: last12.map(m => q.bal('cash', m)), go: 'fin-cash', sub: `<b>${F.plural(cd.value, 'day', 'days')}</b> of running cost` },
   ]);
 
   const revSeries = q.series('rev', last12);
@@ -70,7 +71,7 @@ export function dash(ctx) {
       hasPlan ? { k: 'Plan for the same months', v: F.money(bRev) } : null,
       hasPlan ? { k: vsPlan >= 0 ? 'Ahead of plan' : 'Behind plan', v: F.money(Math.abs(vsPlan)), hl: true } : null,
       { k: 'Best month', v: esc(F.monthName(best, true)), sub: F.money(Math.max(...revSeries)) },
-      { k: 'Last year, same months', v: F.money(revYa) },
+      ya.length ? { k: `Last year, same ${sameWord}`, v: F.money(revYa) } : null,
     ]),
   });
 
@@ -98,10 +99,10 @@ export function dash(ctx) {
     body: C.line({ series: [{ name: 'Cash', values: last12.map(m => q.bal('cash', m)) }],
       labels: last12.map(mN), fmt: v => F.money(v), height: 210, legend: false }),
     aside: M.facts([
-      { k: 'Cash in the bank', v: F.money(cash), sub: `${F.num(cd.value, 0)} days of running cost`, hl: true },
+      { k: 'Cash in the bank', v: F.money(cash), sub: `${F.plural(cd.value, 'day', 'days')} of running cost`, hl: true },
       ...(Math.abs(ar) > 0.5 || Math.abs(ap) > 0.5 ? [
-        { k: 'Owed to us', v: F.money(ar), sub: `paid in ${F.num(dso(q), 0)} days on average` },
-        { k: 'We owe', v: F.money(ap), sub: `paid in ${F.num(dpo(q), 0)} days on average` },
+        { k: 'Owed to us', v: F.money(ar), sub: `paid in ${F.plural(dso(q), 'day', 'days')} on average` },
+        { k: 'We owe', v: F.money(ap), sub: `paid in ${F.plural(dpo(q), 'day', 'days')} on average` },
         { k: net >= 0 ? 'Coming in, net' : 'Going out, net', v: F.money(Math.abs(net)) }] : []),
     ]),
   });
@@ -143,7 +144,7 @@ function verdictLine(ctx, m) {
     },
     education: () => {
       const e = q.kpi('enrolled'), fr = q.kpi('fillRate'), ps = q.kpi('perStudent');
-      return `<b>${F.num(e.value)}</b> students fill <b>${F.pct(fr.value, 0)}</b> of the seats,
+      return `<b>${F.num(e.value)}</b> ${F.noun(e.value, 'student', 'students')} fill <b>${F.pct(fr.value, 0)}</b> of the seats,
         at <b>${F.exact(ps.value)}</b> of revenue each.`;
     },
     econdev: () => {
@@ -154,7 +155,7 @@ function verdictLine(ctx, m) {
     healthcare: () => {
       const v = q.kpi('visits'), pv = q.kpi('perVisit'), cr = q.kpi('collectRate');
       return `<b>${F.num(v.value)}</b> patient visits at <b>${F.exact(pv.value, 2)}</b> each,
-        with <b>${F.pct(cr.value, 1)}</b> of what payers allowed collected.`;
+        with <b>${F.pct(cr.value, 1)}</b> of what insurers and patients owed collected.`;
     },
     retail: () => {
       const sp = q.kpi('salesPerSqft'), bk = q.kpi('basket');
@@ -163,7 +164,7 @@ function verdictLine(ctx, m) {
     },
     restaurants: () => {
       const pc = q.kpi('primeCost'), ck = q.kpi('avgCheck'), ss = q.kpi('sameStore');
-      return `Prime cost ran <b>${F.pct(pc.value)}</b> of sales on an average check of
+      return `Prime cost ran <b>${F.pct(pc.value)}</b> of sales, against a target of 60%, on an average check of
         <b>${F.exact(ck.value, 2)}</b>, with same-store sales
         ${ss.value >= 0 ? 'up' : 'down'} <b>${F.pct(Math.abs(ss.value))}</b> on a year ago.`;
     },
@@ -219,7 +220,7 @@ export function pl(ctx) {
      in a fold. The month-by-month revenue line is on the dashboard. */
   const { q, s, cfg } = ctx;
   const names = plNames(s).map;
-  const w = q.window(), ya = q.yearAgoWindow();
+  const w = q.window(), ya = q.sameMonthsLastYear();
   const revV = q.sum('rev', w), rev = revV || 1;
   const lines = s.statement.pl;
   const ledger = (s.connectedIn('finance')[0] || {}).name || '';
@@ -304,7 +305,59 @@ export function margin(ctx) {
     return { u, rev, cost, gp: rev - cost, gm: rev ? (rev - cost) / rev * 100 : 0 };
   }).filter(r => r.rev > 0).sort((a, b) => a.gm - b.gm);
   const title = ind.pages && ind.pages['fin-margin'] ? ind.pages['fin-margin'].name : 'Margin & drivers';
-  if (!rows.length) return M.page(M.head({ eyebrow: 'Finance', title, line: `No ${esc(ind.unit.many)} in scope carry revenue over this window.` }));
+  const trendOnly = !!(ind.pages && ind.pages['fin-margin'] && ind.pages['fin-margin'].trendOnly);
+  const hasLedgerRev = q.months.some(m => Math.abs(q.sum('rev', [m])) > 0.005);
+  const direct = q.months.some(m => Math.abs(q.cost([m])) > 0.005);
+  const gmSeries = q.months.map(m => { const r = q.sum('rev', [m]), c = q.sum('cor', [m]); return r ? (r - c) / r * 100 : null; });
+  const ebSeries = q.months.map(m => { const r = q.sum('rev', [m]); return r ? q.sum('ebitda', [m]) / r * 100 : null; });
+  const niSeries = q.months.map(m => { const r = q.sum('rev', [m]); return r ? q.sum('ni', [m]) / r * 100 : null; });
+  const trend = M.section({
+    title: 'Is margin holding', src: ledger,
+    note: `${F.monthsWord(q.months.length, true)}, ${direct ? 'before overhead and after it' : 'operating and net profit as a share of revenue'}.`,
+    body: C.line({ series: direct ? [
+      { name: s.totals.gm, values: gmSeries },
+      { name: `${s.totals.ebitda} margin`, values: ebSeries },
+    ] : [
+      { name: `${s.totals.ebitda} margin`, values: ebSeries },
+      { name: `${s.totals.ni} margin`, values: niSeries },
+    ], labels: q.months.map(mN), fmt: v => F.pct(v, 0), height: 230, zeroBase: false }),
+  });
+
+  /* An organization whose units are other companies' projects does not earn a margin on each one,
+     so ranking them would put invented margins against real names (`trendOnly`, OneSpartanburg, 2026-12-04).
+     A ledger-only company whose books do not split revenue by unit falls back to the same company-wide
+     margin view rather than claiming no revenue exists beside a populated Statement tab (AG, 2026-12-15). */
+  if (trendOnly || !rows.length) {
+    if (!hasLedgerRev) return M.page(M.head({ eyebrow: 'Finance', title, line: 'No revenue is booked in the ledger yet.',
+      stamp: `Books as of ${esc(F.monthName(q.view.month, true))}` }));
+    const rv = q.sum('rev', w), gmNow = rv ? (rv - q.sum('cor', w)) / rv * 100 : 0;
+    const ebNow = rv ? q.sum('ebitda', w) / rv * 100 : 0, niNow = rv ? q.sum('ni', w) / rv * 100 : 0;
+    const primarySeries = (direct ? gmSeries : niSeries).filter(v => v !== null);
+    const primaryLabel = direct ? s.totals.gm : `${s.totals.ni} margin`;
+    const whyNoUnits = trendOnly ? ''
+      : ` Revenue is booked at the company level rather than by ${esc(ind.unit.one)}, so this view shows company-wide margin over time.`;
+    const line = !rv
+      ? `No revenue is booked over this window.${whyNoUnits}`
+      : direct
+        ? `${esc(s.totals.gm)} is <b>${F.pct(gmNow)}</b> over the ${esc(F.monthsWord(w.length).toLowerCase())} in view, and <b>${F.pct(ebNow)}</b> is left after overhead.${whyNoUnits}`
+        : `<b>${F.pct(niNow)}</b> of ${F.money(rv)} in revenue is left as ${esc(s.totals.niLc)} over the ${esc(F.monthsWord(w.length).toLowerCase())} in view.${whyNoUnits}`;
+    const cards = direct ? [
+      { label: s.totals.gm, value: F.pct(gmNow), note: 'in view, before overhead' },
+      { label: `${s.totals.ebitda} margin`, value: F.pct(ebNow), note: 'in view, after overhead' },
+    ] : [
+      { label: `${s.totals.ebitda} margin`, value: F.pct(ebNow), note: 'in view, operating profit' },
+      { label: `${s.totals.ni} margin`, value: F.pct(niNow), note: `in view, after every cost` },
+    ];
+    if (primarySeries.length) {
+      cards.push(
+        { label: 'Highest month', value: F.pct(Math.max(...primarySeries)), note: `${primaryLabel.toLowerCase()}, ${F.monthsWord(q.months.length, true).toLowerCase()}` },
+        { label: 'Lowest month', value: F.pct(Math.min(...primarySeries)), note: `${primaryLabel.toLowerCase()}, ${F.monthsWord(q.months.length, true).toLowerCase()}` },
+      );
+    }
+    return M.page(M.head({ eyebrow: 'Finance', title, line,
+      stamp: `Books as of ${esc(F.monthName(q.view.month, true))}` }) +
+      `<div class="cm-strip">${U.strip(cards)}</div>` + trend);
+  }
 
   const total = rows.reduce((a, r) => a + r.rev, 0);
   const avg = total ? rows.reduce((a, r) => a + r.gp, 0) / total * 100 : 0;
@@ -332,33 +385,6 @@ export function margin(ctx) {
       rule: avg, ruleLabel: `blended ${avg.toFixed(1)}%`, height: 320 }),
     foldLabel: 'See revenue against margin',
   });
-
-  const gmSeries = q.months.map(m => { const r = q.sum('rev', [m]), c = q.sum('cor', [m]); return r ? (r - c) / r * 100 : null; });
-  const trend = M.section({
-    title: 'Is margin holding', src: ledger,
-    note: `${F.monthsWord(q.months.length, true)}, before overhead and after it.`,
-    body: C.line({ series: [
-      { name: s.totals.gm, values: gmSeries },
-      { name: `${s.totals.ebitda} margin`, values: q.months.map(m => { const r = q.sum('rev', [m]); return r ? q.sum('ebitda', [m]) / r * 100 : null; }) },
-    ], labels: q.months.map(mN), fmt: v => F.pct(v, 0), height: 230, zeroBase: false }),
-  });
-
-  /* An organization whose units are other companies' projects does not earn a margin on each one,
-     so ranking them would put invented margins against real names. `trendOnly` keeps the page to
-     the organization's own margin over time (OneSpartanburg, 2026-12-04). */
-  if (ind.pages && ind.pages['fin-margin'] && ind.pages['fin-margin'].trendOnly) {
-    const rv = q.sum('rev', w), gmNow = rv ? (rv - q.sum('cor', w)) / rv * 100 : 0, ebNow = rv ? q.sum('ebitda', w) / rv * 100 : 0;
-    const gms = gmSeries.filter(v => v !== null);
-    return M.page(M.head({ eyebrow: 'Finance', title,
-      line: `${esc(s.totals.gm)} is <b>${F.pct(gmNow)}</b> over the ${esc(F.monthsWord(w.length).toLowerCase())} in view, and <b>${F.pct(ebNow)}</b> is left after overhead.`,
-      stamp: `Books as of ${esc(F.monthName(q.view.month, true))}` }) +
-      `<div class="cm-strip">${U.strip([
-        { label: s.totals.gm, value: F.pct(gmNow), note: 'in view, before overhead' },
-        { label: `${s.totals.ebitda} margin`, value: F.pct(ebNow), note: 'in view, after overhead' },
-        { label: 'Highest month', value: F.pct(Math.max(...gms)), note: `${s.totals.gm.toLowerCase()}, ${F.monthsWord(q.months.length, true).toLowerCase()}` },
-        { label: 'Lowest month', value: F.pct(Math.min(...gms)), note: `${s.totals.gm.toLowerCase()}, ${F.monthsWord(q.months.length, true).toLowerCase()}` },
-      ])}</div>` + trend);
-  }
 
   return M.page(M.head({ eyebrow: 'Finance', title,
     line: `<b>${esc(best.u.name)}</b> carries the margin at <b>${F.pct(best.gm)}</b>, and <b>${esc(worst.u.name)}</b> drags it at <b>${F.pct(worst.gm)}</b>.`,
@@ -434,7 +460,9 @@ export function cash(ctx) {
   const own = s.industry.lines || {};
   const sides = [{ name: 'Cash', value: cashNow }, { name: own.ar || 'Receivables', value: q.bal('ar') },
     { name: own.inv || (s.industry.id === 'construction' ? 'Inventory & work in hand' : 'Inventory'), value: q.bal('inv') }, { name: 'Other current', value: q.bal('oca') }];
-  const owed = [{ name: 'Payables', value: q.bal('ap') }, { name: own.accr || 'Accrued', value: q.bal('accr') }, { name: 'Current debt', value: q.bal('cd') }];
+  /* include ocl (other current liabilities) so working capital equals current assets minus current liabilities on Balance sheet */
+  const owed = [{ name: 'Payables', value: q.bal('ap') }, { name: own.accr || 'Accrued', value: q.bal('accr') },
+    { name: own.ocl || 'Other current', value: q.bal('ocl') }, { name: 'Current debt', value: q.bal('cd') }];
   const wc = sides.reduce((a, x) => a + x.value, 0) - owed.reduce((a, x) => a + x.value, 0);
   const vs = q.balSeries('cash', months);
   const low = Math.min(...vs), lowM = months[vs.indexOf(low)];
@@ -444,11 +472,11 @@ export function cash(ctx) {
     title: 'Will we run short', src: ledger, note: `Cash in the bank over ${F.monthsWord(months.length)}.`,
     body: C.line({ series: [{ name: 'Cash', values: vs }], labels: months.map(mN), fmt: v => F.money(v), height: 230, legend: false }),
     aside: M.facts([
-      { k: 'Cash today', v: F.money(cashNow), hl: true, sub: `${F.num(cd.value, 0)} days of running cost` },
+      { k: 'Cash today', v: F.money(cashNow), hl: true, sub: `${F.plural(cd.value, 'day', 'days')} of running cost` },
       { k: 'Low point', v: F.money(low), sub: esc(F.monthName(lowM, true)) },
       /* a business paid at the door and paying as it goes has nothing owed either way: the rows say nothing */
-      ...(Math.abs(q.bal('ar')) > 0.5 ? [{ k: 'Customers take', v: `${F.num(dso(q), 0)} days`, sub: `to pay ${F.money(q.bal('ar'))}` }] : []),
-      ...(Math.abs(q.bal('ap')) > 0.5 ? [{ k: 'We take', v: `${F.num(dpo(q), 0)} days`, sub: `to pay ${F.money(q.bal('ap'))}` }] : []),
+      ...(Math.abs(q.bal('ar')) > 0.5 ? [{ k: 'Customers take', v: `${F.plural(dso(q), 'day', 'days')}`, sub: `to pay ${F.money(q.bal('ar'))}` }] : []),
+      ...(Math.abs(q.bal('ap')) > 0.5 ? [{ k: 'We take', v: `${F.plural(dpo(q), 'day', 'days')}`, sub: `to pay ${F.money(q.bal('ap'))}` }] : []),
     ]),
   });
   const moved = M.section({
@@ -473,7 +501,7 @@ export function cash(ctx) {
     ]),
   });
   return M.page(M.head({ eyebrow: 'Finance', title: 'Cash & working capital',
-    line: `<b>${F.money(cashNow)}</b> on hand, <b>${F.num(cd.value, 0)} days</b> of running cost.`,
+    line: `<b>${F.money(cashNow)}</b> on hand, <b>${F.plural(cd.value, 'day', 'days')}</b> of running cost.`,
     stamp: `As of ${esc(F.monthName(q.view.month, true))}` }) + runway
     /* a ledger that sends balances and no cash-flow split has nothing to draw here: three zeros are not a finding */
     + (flows.some(r => Math.abs(r.operating || 0) + Math.abs(r.investing || 0) + Math.abs(r.financing || 0) > 0.5) ? moved : '') + wcSec);
@@ -491,7 +519,9 @@ export function balance(ctx) {
   const by = side => lines.filter(l => l.side === side);
   const total = side => by(side).reduce((a, l) => a + q.bal(l.id, month), 0);
   const assets = total('asset'), liab = total('liab'), eq = total('equity');
-  const prior = q.months[q.months.indexOf(month) - 12] || q.months[0];
+  const yaM = `${Number(month.slice(0, 4)) - 1}${month.slice(4)}`;
+  const hasYa = q.months.includes(yaM);
+  const prior = hasYa ? yaM : q.months[0];
   const tie = Math.abs(assets - (liab + eq));
   const block = (side, label) => U.table({
     cols: [{ name: label, w: '40%' }, { name: F.monthName(month), n: true }, { name: F.monthName(prior), n: true }, { name: 'Change', n: true }],
@@ -514,7 +544,7 @@ export function balance(ctx) {
     aside: M.facts([
       { k: 'Assets', v: F.money(assets) },
       { k: 'Liabilities', v: F.money(liab) },
-      { k: 'Equity', v: F.money(eq), hl: true, sub: `${F.money(eqPrior)} a year earlier` },
+      { k: 'Equity', v: F.money(eq), hl: true, sub: `${F.money(eqPrior)} ${hasYa ? 'a year earlier' : `in ${esc(F.monthName(prior, true))}`}` },
       { k: 'Ties to the cent', v: tie < 1 ? '<span class="cm-up">Yes</span>' : `<span class="cm-down">Out by ${F.money(tie)}</span>` },
     ]),
     fold: `<div class="cm-two">${block('asset', 'Assets')}<div>${block('liab', 'Liabilities')}${block('equity', 'Equity')}</div></div>`,
@@ -567,7 +597,7 @@ export function statements(ctx) {
           ${U.btn('Figures as CSV', { act: 'export-pack', arg: p.id, sm: true, ico: 'download' })}</div></div>`).join('')}</div>`,
   });
   return M.page(M.head({ eyebrow: 'Finance', title: 'Statements & packs',
-    line: closed ? `Ready to send through <b>${esc(F.monthName(closed, true))}</b>. ${signed} of ${months.length} months are signed off${
+    line: closed ? `Ready to send through <b>${esc(F.monthName(closed, true))}</b>. ${signed} of ${F.plural(months.length, 'month', 'months')} are signed off${
       tentative ? `, and the ${tentative === 1 ? 'one' : tentative} after ${tentative === 1 ? 'is' : 'are'} tentative and stay${tentative === 1 ? 's' : ''} out of every pack` : ''}.` : 'No month is signed off yet.',
     stamp: q.scopeEntities.length === 1 ? '' : `${q.scopeEntities.length} ${s.entityWord.many}` }) + list);
 }
@@ -683,14 +713,18 @@ function unitCost(q, u, months, ind) {
 }
 
 function dso(q) {
-  const w = q.months.slice(-3);
-  const rev = q.sum('rev', w) / w.length / 30.4;
+  const end = q.months.indexOf(q.view.month);
+  const i = end < 0 ? q.months.length - 1 : end;
+  const w = q.months.slice(Math.max(0, i - 2), i + 1);
+  const rev = q.sum('rev', w) / Math.max(1, w.length) / 30.4;
   return rev ? q.bal('ar') / rev : 0;
 }
 
 function dpo(q) {
-  const w = q.months.slice(-3);
-  const cost = q.sum('cor', w) / w.length / 30.4;
+  const end = q.months.indexOf(q.view.month);
+  const i = end < 0 ? q.months.length - 1 : end;
+  const w = q.months.slice(Math.max(0, i - 2), i + 1);
+  const cost = q.sum('cor', w) / Math.max(1, w.length) / 30.4;
   return cost ? q.bal('ap') / cost : 0;
 }
 
@@ -868,7 +902,7 @@ function spendView(ctx, sp, mine) {
       `${esc(t.who || '')}, the same amount at the same merchant within two days, the second on ${esc(t.d)}.`)))
     .concat(noReceipt.length ? [task('Receipts', 'warn', `${F.num(noReceipt.length)} ${noReceipt.length === 1 ? 'charge has' : 'charges have'} no receipt`,
       `${F.money(tot(noReceipt))} in ${esc(period)}. The largest: ${noReceipt.slice(0, 3).map(t => `${esc(t.merchant || '')} ${F.money(t.amt)}`).join(', ')}.`)] : [])
-    .concat(!mine && idle.length >= 3 ? [task('Cards', '', `${F.num(idle.length)} of ${F.num(deck.length)} cards had no charge in twelve months`,
+    .concat(!mine && idle.length >= 3 ? [task('Cards', '', `${F.num(idle.length)} of ${F.plural(deck.length, 'card', 'cards')} had no charge in twelve months`,
       'An issued card nobody uses is still a card that can be charged. Close them or keep them on purpose.')] : [])
     .concat(!mine && open.length ? [task('Limits', '', `${F.num(open.length)} ${open.length === 1 ? 'card has' : 'cards have'} no limit set`,
       'A limit is the cheapest control a card has.')] : []);

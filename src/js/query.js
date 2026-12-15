@@ -102,11 +102,18 @@ export class Q {
     }).filter(m => this.months.includes(m));
   }
 
+  /* the same window one year earlier, only when every month of this window exists a year ago */
+  sameMonthsLastYear(basis = this.view.basis, month = this.view.month) {
+    const w = this.window(basis, month);
+    const ya = this.yearAgoWindow(basis, month);
+    return ya.length === w.length ? ya : [];
+  }
+
   basisMoves(page) {
     /* A position, a schedule or a roster is as-of its month and never moves. Swept
        2026-12-04: eleven pages offered the switch and read the same under all four
        windows, every HR page among them. The gate now runs that sweep. */
-    const fixed = ['fin-balance', 'fin-close', 'fin-statements', 'docs-home', 'settings', 'pipeline-home',
+    const fixed = ['fin-balance', 'fin-cash', 'fin-close', 'fin-statements', 'docs-home', 'settings', 'pipeline-home',
       'ops-watch', 'ops-units', 'ops-grid', 'ops-season',
       'hr-home', 'hr-people', 'hr-time', 'hr-hiring', 'hr-compliance', 'stay-calendar', 'stay-books', 'fin-fit'];
     /* ponytail: the second operations page is a different page in each industry, and in
@@ -252,13 +259,15 @@ export class Q {
 
     switch (id) {
       case 'revenue': {
-        /* against last year only when last year holds every one of the same months: a year that starts part way
-           through would compare nine months with three and call it growth (AG and Claire, 2026-12-15) */
-        const v = this.revenue(w), pv = p.length === w.length ? this.revenue(p) : 0;
+        /* against the same months last year, only when last year holds every one of them: priorWindow
+           compared Jan-Oct against Mar-Dec while calling it the same months last year (AG, 2026-12-15) */
+        const ya = this.sameMonthsLastYear(basis, month);
+        const v = this.revenue(w), pv = ya.length ? this.revenue(ya) : 0;
         const d = pct(v, pv);
+        const unit = w.length === 1 ? 'month' : 'months';
         return K('Revenue', v, 'usd', { delta: d, spark: this.series('rev', this.months.slice(-12)),
           sparkOf: 'Revenue by month', sparkDisplay: 'usd',
-          note: pv && Number.isFinite(d) ? `${d >= 0 ? 'Up' : 'Down'} ${Math.abs(d).toFixed(1)}% on the same months last year` : 'Everything earned in the period' });
+          note: pv && Number.isFinite(d) ? `${d >= 0 ? 'Up' : 'Down'} ${Math.abs(d).toFixed(1)}% on the same ${unit} last year` : 'Everything earned in the period' });
       }
       case 'grossMargin': {
         const r = this.revenue(w), c = this.cost(w);
@@ -277,7 +286,9 @@ export class Q {
       }
       case 'cashDays': {
         const cash = this.bal('cash', month);
-        const spend = (this.sum('cor', w) + this.sum('oh', w)) / Math.max(1, w.length) / 30.4;
+        /* trailing twelve months of running costs so runway is one figure across Home, Finance, Cash, Brief and Watch */
+        const tw = this.window('ttm', month);
+        const spend = (this.sum('cor', tw) + this.sum('oh', tw)) / Math.max(1, tw.length) / 30.4;
         return K('Days of cash', spend ? cash / spend : 0, 'days',
           { note: 'Cash divided by what a day costs to run', spark: this.months.slice(-12).map(m => this.bal('cash', m)),
             sparkOf: 'Cash on hand by month', sparkDisplay: 'usd' });
@@ -376,13 +387,13 @@ export class Q {
         const ms = new Set(w);
         const rows = t.monthly.filter(r => ms.has(r.m));
         return K('Hotel occupancy', rows.length ? rows.reduce((a, r) => a + r.occupancy, 0) / rows.length : 0, 'pct',
-          { note: `${fmtInt(t.anchor.rooms)} rooms in ${fmtInt(t.anchor.hotels)} hotels` });
+          { note: `${F.plural(t.anchor.rooms, 'room', 'rooms')} in ${F.plural(t.anchor.hotels, 'hotel', 'hotels')}` });
       }
       case 'enrolled':
         return K('Students enrolled', this.factAt('enrolled', month), 'num');
       case 'fillRate': {
         const e = this.factAt('enrolled', month), c = this.factAt('capacity', month);
-        return K('Seats filled', c ? e / c * 100 : 0, 'pct', { note: `${fmtInt(c - e)} seats open` });
+        return K('Seats filled', c ? e / c * 100 : 0, 'pct', { note: `${F.plural(fmtInt(c - e), 'seat', 'seats')} open` });
       }
       case 'perStudent': {
         const e = this.factAt('enrolled', month);
@@ -425,7 +436,7 @@ export class Q {
         const v = s ? (this.factSum('foodUsd', w) + this.factSum('laborUsd', w)) / s * 100 : 0;
         const was = pv ? (this.factSum('foodUsd', p) + this.factSum('laborUsd', p)) / pv * 100 : NaN;
         return K('Prime cost', v, 'pct', { invert: true, delta: v - was, deltaUnit: 'pp',
-          note: 'Food and labor as a share of sales' });
+          note: 'Food and labor as a share of sales. Target 60% or less' });
       }
       case 'foodCost': {
         const s = this.factSum('sales', w);
@@ -476,7 +487,7 @@ export class Q {
       }
       case 'collectRate':
         return K('Collection rate', this.factAvg('collect', month, this.units, 'visits'), 'pct',
-          { note: 'Collected against what payers allowed' });
+          { note: 'Collected against what insurers and patients owed' });
       case 'arDays':
         return K('Days in A/R', this.factAvg('arDays', month, this.units, 'visits'), 'days', { invert: true });
       case 'noShow':
@@ -539,8 +550,8 @@ export class Q {
         return K('Burn multiple', netNew ? -ni / netNew : 0, 'ratio', { invert: true });
       }
       case 'ruleOf40': {
-        const r = this.revenue(w), ya = this.revenue(this.yearAgoWindow(basis, month));
-        const growth = ya ? (r - ya) / ya * 100 : 0;
+        const r = this.revenue(w), yaW = this.sameMonthsLastYear(basis, month), ya = yaW.length ? this.revenue(yaW) : 0;
+        const growth = ya ? (r - ya) / Math.abs(ya) * 100 : 0;
         const margin = r ? this.sum('ebitda', w) / r * 100 : 0;
         return K('Rule of 40', growth + margin, 'pct',
           { note: `${growth.toFixed(0)}% growth plus ${margin.toFixed(0)}% EBITDA margin` });

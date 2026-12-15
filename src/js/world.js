@@ -155,7 +155,8 @@ function count(host) {
     const t0 = performance.now(), dur = 720;
     const fmt = v => { const s = v.toFixed(dec); return comma ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : s; };
     const step = now => {
-      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      /* a frame's own clock can read earlier than t0: unclamped, the first frame counted below zero ("$-49K", Momo 2026-12-15) */
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
       /* repainted while counting: the new paint starts its own count, and only a count that finished is remembered */
       if (!node.isConnected) return;
       if (k >= 1) counted.set(key, full);

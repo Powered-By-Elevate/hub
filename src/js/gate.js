@@ -246,7 +246,7 @@ export function console_({ cfg, rows, display }) {
       </section>
       <div class="ec-stats" data-rise>
         ${stat('Clients', rows.length, 'on this console')}
-        ${stat('Companies', ents, `${units.toLocaleString('en-US')} units of work`)}
+        ${stat('Companies', ents, `${F.plural(units, 'unit', 'units')} of work`)}
         ${stat('Revenue this year', F.figure(F.usd(rev)), 'every client, year to date')}
         ${stat('Waiting on a close', open, open === 1 ? 'client with a tentative month' : 'clients with a tentative month')}
       </div>

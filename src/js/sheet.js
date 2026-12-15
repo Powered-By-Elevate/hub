@@ -11,8 +11,11 @@ const UNIT = { usd: 'money', pct: 'percent', num: 'count', days: 'days', x: 'rat
 /* everything the page could show this person, as plain named figures */
 export function sheet(q, s) {
   const m = q.view.month, meta = q.data.meta || {};
+  const closed = meta.closedThrough || '', isOpen = !!(closed && m > closed);
   const out = { company: (s.data.brand && s.data.brand.name) || meta.company || '', currency: meta.currency || 'USD',
-    latestMonth: F.monthName(m, true), booksReconciledThrough: meta.closedThrough ? F.monthName(meta.closedThrough, true) : 'not stated',
+    latestMonth: F.monthName(m, true),
+    ...(isOpen ? { latestMonthStatus: q.openWord(m), lastFinishedMonth: F.monthName(closed, true) } : {}),
+    booksReconciledThrough: closed ? F.monthName(closed, true) : 'not stated',
     viewingAs: s.role && s.role.name, figures: [], byMonth: [], statement: [], balances: [] };
   let ids = []; try { ids = q.kpiIds(); } catch (e) { /* none */ }
   for (const [basis, label] of PERIODS) for (const id of ids) {
@@ -25,13 +28,14 @@ export function sheet(q, s) {
   for (const mm of months) {
     const row = { month: F.monthName(mm, true), revenue: r0(q.revenue([mm])), directCost: r0(q.cost([mm])) };
     if (!q.unitScoped) row.netIncome = r0(q.sum('ni', [mm]));
+    if (closed && mm > closed) row.status = q.openWord(mm);
     out.byMonth.push(row);
   }
   if (!q.unitScoped && s.statement) {
-    const w = q.window('ytd', m), ya = q.yearAgoWindow('ytd', m);
+    const w = q.window('ytd', m), ya = q.sameMonthsLastYear('ytd', m);
     for (const l of s.statement.pl || []) {
-      const v = q.sum(l.id, w), p = q.sum(l.id, ya);
-      if (v || p) out.statement.push({ line: l.name, thisYearToDate: r0(v), sameMonthsLastYear: r0(p) });
+      const v = q.sum(l.id, w), p = ya.length ? q.sum(l.id, ya) : 0;
+      if (v || p) out.statement.push({ line: l.name, thisYearToDate: r0(v), ...(ya.length ? { sameMonthsLastYear: r0(p) } : {}) });
     }
     for (const l of s.statement.bs || []) { const v = q.bal(l.id, m); if (v) out.balances.push({ line: l.name, at: `end of ${F.monthName(m, true)}`, value: r0(v) }); }
   }

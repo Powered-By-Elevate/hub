@@ -10,11 +10,18 @@
 
    Only a Hub served by the portal has Ask: a demo has no one to ask. */
 import { sheet } from './sheet.js';
+import * as F from './fmt.js';
+import { needsALook } from './pages/misc.js';
 import { esc, icon } from './icons.js';
 
 export const available = s => !!(s && s.tenant && typeof s.tenant.signout === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout));
 
-export const facts = ctx => sheet(ctx.q, ctx.s);
+const plain = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+/* the sheet, plus what the home page itself flags, so "what should I worry about" is answered from the same list
+   the person sees (Momo, 2026-12-15: the question was refused as not being about the figures) */
+export const facts = ctx => { const o = sheet(ctx.q, ctx.s);
+  try { o.needsALook = needsALook(ctx).slice(0, 5).map(f => plain(f.name + ': ' + f.why).slice(0, 220)); } catch (e) { /* none */ }
+  return o; };
 
 function starters(ctx, f) {
   const has = name => f.figures.some(x => x.figure === name);
@@ -70,7 +77,7 @@ export function open() {
         <input id="ask-q" type="text" maxlength="300" autocomplete="off" spellcheck="true" enterkeyhint="send" placeholder="Ask about this page" aria-label="Your question">
         <button class="ask-go" type="submit" aria-label="Ask">${icon('arrow', 16)}</button></form>
       <details class="ask-facts"><summary>What it reads</summary>
-        <p>Only the figures on your own pages, as of ${esc(f.latestMonth)}: ${f.figures.length} headline figures, ${f.byMonth.length} months${f.statement.length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}. The question and these figures are read once, inside our own hosting, and are not kept or used to train anything. Written by a computer: check a number against its page before you act on it.</p></details>
+        <p>Only the figures on your own pages, as of ${esc(f.latestMonth)}${f.latestMonthStatus ? ` (${esc(f.latestMonthStatus)}, finished books through ${esc(f.lastFinishedMonth)})` : ''}: ${f.figures.length} headline figures, ${F.plural(f.byMonth.length, 'month', 'months')}${f.statement.length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}. The question and these figures are read once, inside our own hosting, and are not kept or used to train anything. Written by a computer: check a number against its page before you act on it.</p></details>
     </div>`;
   document.body.appendChild(w); document.documentElement.setAttribute('data-eai', '1');
   const input = w.querySelector('#ask-q'), bd = w.querySelector('.eai-bd'), chips = w.querySelector('.ask-chips');

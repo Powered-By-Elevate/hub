@@ -83,7 +83,7 @@ export function start(ctx) {
       ? `${greeting()}, ${s.data.session.name.split(' ')[0]} · ${s.data.session.title}`
       : `${greeting()} · ${role.name} view`,
     title: s.data.company,
-    line: esc((ind.headline.says || '{v}').replace('{v}', U.display(q.kpi(ind.headline.metric)))) + '.',
+    line: esc(F.inWindow((ind.headline.says || '{v}'), q.view.basis).replace('{v}', U.display(q.kpi(ind.headline.metric)))) + '.',
     stamp: `Books as of ${month}<br>${status}`,
   });
 
@@ -105,15 +105,20 @@ export function start(ctx) {
     const pts = (k.spark || []).filter(Number.isFinite);
     if (k.sparkOf && pts.length > 1) {
       const fmt = v => U.display({ value: v, display: k.sparkDisplay || k.display });
-      sparkNote = `${k.sparkOf}, last ${pts.length} months. Low ${fmt(Math.min(...pts))}, high ${fmt(Math.max(...pts))}.`;
+      sparkNote = `${k.sparkOf}, last ${F.plural(pts.length, 'month', 'months')}. Low ${fmt(Math.min(...pts))}, high ${fmt(Math.max(...pts))}.`;
     }
     return { id, slot, options, label: k.label, value: U.display(k), note: k.note ? esc(k.note) : '', spark: k.spark, sparkNote,
       ico: bright ? (KICO[id] || 'bars') : '' };
   })) + `</div>`;
+  /* State the exact window the headline tiles cover so nobody mistakes them for the brief's finished-month window */
+  const win = q.window();
+  const winName = { month: 'One month', ytd: 'Year to date', ttm: 'Trailing twelve months', fy: 'Fiscal year' }[q.view.basis] || 'Window';
+  const winSpan = win.length > 1 ? `${F.monthName(win[0], true)} to ${F.monthName(win[win.length - 1], true)}` : F.monthName(win[0], true);
+  const winNote = q.closed && q.view.month > q.closed
+    ? `<p class="cm-reads">${esc(`${winName}: ${winSpan}, including ${F.monthName(q.view.month, true)} (${q.openWord(q.view.month)})`)}.</p>`
+    : '';
 
-  const found = (ind.focus === 'tourism' && q.data.tourism ? tourismFlags(q) : flags(q, q.unitRows(), ind))
-    .concat(cardFlags(ctx)).concat(workFlags(ctx)).concat(watchFlags(ctx))
-    .sort((x, y) => (y.value || 0) - (x.value || 0));
+  const found = needsALook(ctx);
   const row = f => `<div class="cm-task" ${f.go ? `data-act="go" data-arg="${esc(f.go)}"` : `data-click="unit:${esc(f.id)}"`} tabindex="0">
       ${U.statusTag(f.tag, f.kind)}
       <span class="t"><b>${esc(f.name)}</b><span>${f.why}</span></span>
@@ -122,7 +127,7 @@ export function start(ctx) {
     title: 'What needs a look',
     note: found.length
       ? (found.some(f => f.card) ? `${F.countWord(found.length, true)} ${found.length === 1 ? 'thing' : 'things'}, the most at stake first.`
-        : ind.focus === 'tourism' ? `${F.countWord(found.length, true)} things across tourism, the most at stake first.`
+        : ind.focus === 'tourism' ? `${F.countWord(found.length, true)} ${found.length === 1 ? 'thing' : 'things'} across tourism, the most at stake first.`
         : `${F.countWord(found.length, true)} of your ${esc(ind.unit.many)}, the most at stake first.`)
       /* a client with no operations pages has no contracts, stores or clients to speak of */
       : s.pages().some(p => p.module === 'ops') ? `Nothing on your ${esc(ind.unit.many)} needs attention this month.` : 'Nothing needs your attention this month.',
@@ -146,7 +151,7 @@ export function start(ctx) {
   const wm = s.data.brand.watermark;
   const goBand = bright ? go.replace('<section class="cm-card"',
     `<section class="cm-card bx-band${wm ? ' has-wm' : ''}"${wm ? ` style="--wm:url('${esc(wm)}')"` : ''}`) : go;
-  const connected = Object.keys(s.data.connectors).map(id => s.connector(id)).filter(Boolean);
+  const connected = Object.keys(s.data.connectors).filter(id => s.isOn(id)).map(id => s.connector(id)).filter(Boolean);
   const reads = connected.length
     ? `<p class="cm-reads">Every figure is read from ${connected.slice(0, 4).map(c => `<b>${esc(c.name)}</b>`).join(', ')}${connected.length > 4 ? ` and ${connected.length - 4} more` : ''}. <button class="cm-link" data-act="conns">See every connection</button></p>`
     : '';
@@ -189,7 +194,7 @@ export function start(ctx) {
     return M.page(head2 + (bk && bk.due ? bk.strip : '') + strip + (ledgerWaits ? '' : briefSection(ctx, todo.length)) + rentals + two + fitSection(ctx) + (bk && !bk.due ? bk.card : '') + books + year + reads);
   }
   const bkm = booksMonthly(ctx);
-  return M.page(top + (bkm && bkm.due ? bkm.strip : '') + figs + briefSection(ctx, found.length) + salesSection(ctx) + needs + workSection(ctx) + fitSection(ctx) + (bkm && !bkm.due ? bkm.card : '') + appsRow + goBand + reads + other);
+  return M.page(top + (bkm && bkm.due ? bkm.strip : '') + figs + winNote + briefSection(ctx, found.length) + salesSection(ctx) + needs + workSection(ctx) + fitSection(ctx) + (bkm && !bkm.due ? bkm.card : '') + appsRow + goBand + reads + other);
 }
 
 /* Card spend, read off what the card program sent. One place computes it, for the home card and
@@ -222,7 +227,7 @@ function softwareCards(ctx, offered) {
     if (f) {
       const d = f.before ? (f.now - f.before) / f.before * 100 : null;
       const say = f.noReceipt ? `<b>${F.num(f.noReceipt)}</b> ${f.noReceipt === 1 ? 'charge is' : 'charges are'} missing a receipt`
-        : f.idle ? `<b>${F.num(f.idle)}</b> of ${F.num(f.cards)} cards not used this year` : 'Every charge has a receipt';
+        : f.idle ? `<b>${F.num(f.idle)}</b> of ${F.plural(f.cards, 'card', 'cards')} not used this year` : 'Every charge has a receipt';
       cards.push(`<button class="cm-app" data-act="go" data-arg="fin-spend"><span class="h">${tile(sp.source)}<span>Card spend · ${esc(String(sp.source || ''))}${sp.test ? ' test company' : ''}</span><span class="go">${icon('arrow', 14)}</span></span>
         <span class="v">${F.money(f.now)}</span><span class="s">${esc(month)}, ${F.num(f.n)} ${f.n === 1 ? 'charge' : 'charges'}${Number.isFinite(d) ? `, ${d >= 0 ? 'up' : 'down'} ${F.num(Math.abs(d), 0)}% on ${esc(F.monthName(f.prev))}` : ''}</span>
         <span class="f">${say}</span></button>`);
@@ -297,7 +302,7 @@ function tourismFlags(q) {
     why: `<b>${F.exact(cpm[0].v, 2)}</b> per thousand impressions against <b>${F.exact(mean, 2)}</b> across channels`, value: cpm[0].v * 100 });
   const stale = (q.data.pipeline.rows || []).filter(r => r.age > 120 && r.weight < 1).sort((a, b) => b.value - a.value)[0];
   if (stale) out.push({ id: 'pipe', go: 'pipeline-home', name: stale.name, tag: 'Stalled lead', kind: 'bad',
-    why: `<b>${F.money(stale.value)}</b> of group business at ${esc(stale.stage.toLowerCase())} for <b>${F.num(stale.age)}</b> days`, value: stale.value });
+    why: `<b>${F.money(stale.value)}</b> of group business at ${esc(stale.stage.toLowerCase())} for <b>${F.num(stale.age)}</b> ${F.noun(stale.age, 'day', 'days')}`, value: stale.value });
   return out;
 }
 
@@ -333,13 +338,13 @@ export function brief(ctx, needing) {
   out.push(ni >= 0 ? (kept !== null ? `You kept <b>${F.money(ni)}</b> of it, about <b>${F.num(Math.round(kept))} ${Math.round(kept) === 1 ? 'cent' : 'cents'}</b> of every dollar.` : `The month ended <b>${F.money(ni)}</b> ahead.`)
     : `The month ran at a loss of <b>${F.money(-ni)}</b>.`);
   try {
-    const w = q.window('ytd', at), ya = q.yearAgoWindow('ytd', at), yr = q.sum('rev', w), ly = q.sum('rev', ya), p = pct(yr, ly);
-    if (w.length > 1 && ya.length === w.length && p !== null) out.push(`From ${esc(F.monthName(w[0], true).split(' ')[0])} through ${esc(F.monthName(at, true).split(' ')[0])} that is <b>${F.money(yr)}</b>, ${Math.abs(p) < 1 ? 'level with' : `<b>${F.num(Math.abs(p), Math.abs(p) < 10 ? 1 : 0)}%</b> ${p > 0 ? 'ahead of' : 'behind'}`} the same months last year.`);
+    const w = q.window('ytd', at), ya = q.sameMonthsLastYear('ytd', at), yr = q.sum('rev', w), ly = ya.length ? q.sum('rev', ya) : 0, p = pct(yr, ly);
+    if (w.length > 1 && ya.length && p !== null) out.push(`From ${esc(F.monthName(w[0], true).split(' ')[0])} through ${esc(F.monthName(at, true).split(' ')[0])} that is <b>${F.money(yr)}</b>, ${Math.abs(p) < 1 ? 'level with' : `<b>${F.num(Math.abs(p), Math.abs(p) < 10 ? 1 : 0)}%</b> ${p > 0 ? 'ahead of' : 'behind'}`} the same months last year.`);
   } catch (e) { /* no year to compare */ }
   try {
     if (s.role.money === 'full' && q.kpiIds().includes('cashDays')) { const k = q.kpi('cashDays', 'ttm', at), cash = q.bal('cash', at);
       if (cash < -0.005) out.push(`The bank was overdrawn by <b>${F.money(-cash)}</b>.`);
-      else if (cash > 0.005) out.push(`Cash stood at <b>${F.money(cash)}</b>${Number.isFinite(k.value) && k.value >= 1 ? `, about <b>${F.num(Math.round(k.value))} days</b> of running costs` : ''}.`); }
+      else if (cash > 0.005) out.push(`Cash stood at <b>${F.money(cash)}</b>${Number.isFinite(k.value) && k.value >= 1 ? `, about <b>${F.plural(Math.round(k.value), 'day', 'days')}</b> of running costs` : ''}.`); }
   } catch (e) { /* no cash in this view */ }
   if (needing) out.push(`${F.countWord(needing, true)} ${needing === 1 ? 'thing needs' : 'things need'} a look, listed below.`);
   const open = at !== q.view.month ? ` ${esc(F.monthName(q.view.month, true))} is still ${esc(q.openWord(q.view.month))}, so it is left out.` : '';
@@ -353,6 +358,13 @@ function briefSection(ctx, needing) {
   return b ? `<section class="cm-brief" aria-label="The brief"><h2>${icon('bolt', 15)}The brief</h2><p>${b.text}</p><p class="cm-brief-as">${b.foot}</p></section>` : '';
 }
 
+/* everything the home page lists under "What needs a look", in its order: the page and Elevate AI read this one list */
+export function needsALook(ctx) {
+  const { q, s } = ctx, ind = s.industry;
+  return (ind.focus === 'tourism' && q.data.tourism ? tourismFlags(q) : flags(q, q.unitRows(), ind))
+    .concat(cardFlags(ctx)).concat(workFlags(ctx)).concat(watchFlags(ctx))
+    .sort((x, y) => (y.value || 0) - (x.value || 0));
+}
 export function watchFlags(ctx) {
   const { q, s } = ctx;
   if (q.unitScoped || s.role.money === 'none' || !s.pages().some(p => p.id === 'fin-dash')) return [];   // a level with no money sees no money said
@@ -367,7 +379,7 @@ export function watchFlags(ctx) {
     const z = (now - st.m) / st.sd, out_ = bad === 'low' ? now < st.lo && z < -1.8 : now > st.hi && z > 1.8;
     if (!out_) return;
     out.push({ id, card: true, go: 'fin-dash', name: `${label} ${bad === 'low' ? 'below' : 'above'} anything in the last year`, tag, kind: 'warn',
-      why: `<b>${F.money(now)}</b> in ${esc(name)}, against <b>${F.money(st.lo)}</b> to <b>${F.money(st.hi)}</b> over the ${hist.length} months before`, value: Math.abs(now - st.m) });
+      why: `<b>${F.money(now)}</b> in ${esc(name)}, against <b>${F.money(st.lo)}</b> to <b>${F.money(st.hi)}</b> over the ${F.plural(hist.length, 'month', 'months')} before`, value: Math.abs(now - st.m) });
   };
   const rev = q.sum('rev', [at]), ni = q.sum('ni', [at]), oh = q.sum('oh', [at]);
   judge('watch-rev', 'Revenue', rev, hist.map(m => q.sum('rev', [m])), 'low', 'Revenue');
@@ -387,10 +399,11 @@ export function watchFlags(ctx) {
        gives zero days and is not thin (AG, 2026-12-15). Both sort to the top, since little cash is the urgent end. */
     if (cash < -0.005) out.push({ id: 'watch-cash', card: true, go: 'fin-dash', name: 'The bank is overdrawn', tag: 'Cash', kind: 'bad',
       why: `Overdrawn by <b>${F.money(-cash)}</b> at the end of ${esc(name)}`, value: Number.MAX_SAFE_INTEGER });
-    else if (Number.isFinite(k.value) && k.value >= 1 && k.value < 30) out.push({ id: 'watch-cash', card: true, go: 'fin-dash', name: 'Cash is thin', tag: 'Cash', kind: 'bad',
-      why: `About <b>${F.num(Math.round(k.value))} ${Math.round(k.value) === 1 ? 'day' : 'days'}</b> of running costs in the bank at the end of ${esc(name)}`, value: Number.MAX_SAFE_INTEGER - 1 });
+    else if (Number.isFinite(k.value) && k.value > 0 && k.value < 30) out.push({ id: 'watch-cash', card: true, go: 'fin-dash', name: 'Cash is thin', tag: 'Cash', kind: 'bad',
+      why: k.value < 1 ? `Less than a day of running costs in the bank at the end of ${esc(name)}`
+        : `About <b>${F.num(Math.round(k.value))} ${Math.round(k.value) === 1 ? 'day' : 'days'}</b> of running costs in the bank at the end of ${esc(name)}`, value: Number.MAX_SAFE_INTEGER - 1 });
   } } catch (e) { /* no cash balance in this view */ }
-  return out;
+  return out.sort((a, b) => (b.value || 0) - (a.value || 0));
 }
 
 function cardFlags(ctx) {
@@ -411,7 +424,7 @@ function cardFlags(ctx) {
    to the task system's own address. */
 const taskLink = u => (typeof u === 'string' && /^https:\/\/app\.asana\.com\/[\w\-./?=&%#]*$/.test(u) ? u : '');
 const dayWord = (d, today) => { const n = Math.round((Date.parse(d) - Date.parse(today)) / 86400000);
-  return n < -1 ? `${-n} days late` : n === -1 ? 'due yesterday' : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `due ${new Date(Date.parse(d)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}`; };
+  return n < -1 ? `${F.plural(-n, 'day', 'days')} late` : n === -1 ? 'due yesterday' : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `due ${new Date(Date.parse(d)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })}`; };
 
 function workFlags(ctx) {
   const w = ctx.q.data.work;
@@ -437,7 +450,7 @@ function workSection(ctx) {
   const facts = M.facts([
     { k: 'Open tasks', v: F.num(open.length), hl: true, sub: `across ${F.num(w.projects.length)} ${w.projects.length === 1 ? 'project' : 'projects'}` },
     { k: 'Past due', v: F.num(late), sub: late ? 'oldest first, on the left' : 'nothing late' },
-    { k: `Finished, last ${F.num(w.doneDays || 30)} days`, v: F.num(done) },
+    { k: `Finished, last ${F.plural(w.doneDays || 30, 'day', 'days')}`, v: F.num(done) },
     ...(undated ? [{ k: 'With no due date', v: F.num(undated) }] : []),
   ]);
   return M.section({ title: 'The team\u2019s tasks', src: w.source || '',
@@ -469,7 +482,7 @@ function salesSection(ctx) {
   ]);
   const top = (sl.items || []).slice(0, 6);
   return M.section({ title: 'Sales', src: sl.source || '',
-    note: `Taken each day over the last thirty days${(sl.locations || []).length > 1 ? `, across ${F.num(sl.locations.length)} locations` : ''}. Revenue is the books' figure, on Finance.`,
+    note: `Taken each day over the last thirty days${(sl.locations || []).length > 1 ? `, across ${F.plural(sl.locations.length, 'location', 'locations')}` : ''}. Revenue is the books' figure, on Finance.`,
     body: C.line({ series: [{ name: 'Sales', values: vals }], labels, fmt: v => F.money(v), height: 210, legend: false }),
     aside: facts,
     fold: top.length ? U.table({ cols: [{ name: 'Item' }, { name: 'Sold', n: true }, { name: 'Sales', n: true }],
@@ -520,7 +533,7 @@ export function fitPage(ctx) {
       : '<p class="cm-quiet">Nothing carries the same name in two systems yet. When a deal, a job and a project of tasks are named alike, they are joined here.</p>' }) : '';
   return M.page(head(!(f.checks || []).length ? 'No two connected systems describe the same money yet.'
     : apart ? `<b>${F.num(apart)}</b> of <b>${F.num(f.checks.length)}</b> ${f.checks.length === 1 ? 'check is' : 'checks are'} apart.`
-    : `${f.checks.length === 1 ? 'The one check' : `All ${F.num(f.checks.length)} checks`} made between your systems ${f.checks.length === 1 ? 'holds' : 'hold'}.`)
+    : `${f.checks.length === 1 ? 'The one check' : `All ${F.plural(f.checks.length, 'check', 'checks')}`} made between your systems ${f.checks.length === 1 ? 'holds' : 'hold'}.`)
     + checks + names + M.section({ title: 'The rules these are judged by', body: rules }));
 }
 
@@ -727,7 +740,7 @@ export function pipeline(ctx) {
     title: 'What has stopped moving', src: crm,
     note: `${p.rows.filter(r => r.age > 120).length} of ${p.rows.length} ${noun.many} are past 120 days. The slowest are below, the oldest first.`,
     body: `<div class="cm-tasks">${ageRows.map(r => `<div class="cm-task is-static">
-      ${U.statusTag(`${r.age} days`, r.age > 120 ? 'bad' : r.age > 60 ? 'warn' : '')}
+      ${U.statusTag(`${F.plural(r.age, 'day', 'days')}`, r.age > 120 ? 'bad' : r.age > 60 ? 'warn' : '')}
       <span class="t"><b>${esc(r.name)}</b><span>${esc(r.stage)} · ${F.money(r.value)}</span></span>
       <span class="o">${esc(r.owner)}</span><span></span></div>`).join('')}</div>`,
   });

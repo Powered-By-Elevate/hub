@@ -971,7 +971,9 @@ function booksDesk() {
   if (!r) return;
   if (r.sample) { app.books = app.books || JSON.parse(JSON.stringify(r.sample)); if (app.page === 'books-home') render(); return; }
   fetch(r.inbox, { cache: 'no-store', credentials: 'same-origin' })
-    .then(x => (x.ok ? x.json() : { none: true }))
+    /* a host with no desk answers the route with its sign-in page or a 404: that is "not set up", not a failure
+       (Momo, 2026-12-15: a client read "could not be read just now" on a desk that was never switched on) */
+    .then(x => (x.ok && /json/.test(x.headers.get('content-type') || '') ? x.json() : (x.ok || x.status === 404 ? { off: true } : { none: true })))
     .then(d => { app.books = d && typeof d === 'object' ? d : { none: true }; })
     .catch(() => { app.books = { none: true }; })
     /* drawn apart from the read: an answer that lands before the first draw used to throw inside the read's own

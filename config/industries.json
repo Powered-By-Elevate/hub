@@ -430,7 +430,7 @@
       "headline": {
         "metric": "primeCost",
         "label": "Prime cost, food and labor as a share of sales",
-        "says": "The group runs at {v} prime cost"
+        "says": "The group runs at {v} prime cost, against a 60% target"
       },
       "kpis": [
         "revenue",

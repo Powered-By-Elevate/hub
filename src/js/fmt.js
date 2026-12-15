@@ -86,6 +86,21 @@ export function monthsWord(n, cap = false) {
   return `${countWord(n, cap)} month${n === 1 ? '' : 's'}`;
 }
 
+/* A count with its noun, so one reads as one: plural(1, 'day', 'days') is "1 day". dp keeps decimals (1.5 nights). */
+export function plural(v, one, many, dp = 0) {
+  const x = n(v);
+  return `${num(v, dp)} ${x === 1 ? one : many}`;
+}
+
+/* The window a figure covers, in words, so "this year" is never said over a twelve-month or one-month figure. */
+export function windowPhrase(basis) {
+  return { month: 'this month', ytd: 'so far this year', ttm: 'over the last twelve months', fy: 'this year' }[basis] || 'this year';
+}
+export function inWindow(text, basis) { return String(text).replace(/ this year$/, ' ' + windowPhrase(basis)); }
+
+/* Just the noun for a count shown elsewhere, as in <b>1</b> day. */
+export function noun(v, one, many) { return n(v) === 1 ? one : many; }
+
 export function monthName(m, long = false) {
   if (!m) return HIDDEN;
   const [y, mm] = m.split('-').map(Number);

@@ -1099,6 +1099,86 @@ async function main() {
       ok(!!k.label && k.label !== k.id, `${ind}: kpi ${k.id} has a label`, k.label);
     }
 
+    /* ⛔ NUMBERS THAT MEAN THE SAME THING MUST AGREE ACROSS PAGES (AG, 2026-12-15).
+       1. Home Revenue tile YoY %, Finance Dashboard Revenue YoY %, and P&L Revenue against last year %
+          must all read the same year-ago window and match to the tenth of a percent.
+       2. Home tiles label their window when the month in view is still open.
+       3. Cash page Working Capital must equal Balance Sheet Current Assets minus Current Liabilities (incl. ocl).
+       4. Days of cash must agree across Home, Finance Dashboard, Cash page and basis switches. */
+    {
+      await page.evaluate("window.__hub.pick('role', 'exec'); window.__hub.pick('basis', 'ytd')");
+      await page.evaluate("window.__hub.go('home')");
+      const homeCheck = await page.evaluate(() => {
+        const rev = window.__hub.kpi('revenue');
+        const m = String(rev.note || '').match(/(Up|Down)\s+(\d+(?:\.\d+)?)%/);
+        const signed = m ? (m[1] === 'Down' ? -Number(m[2]) : Number(m[2])) : null;
+        const txt = document.getElementById('page').innerText;
+        const cdYtd = window.__hub.kpi('cashDays').value;
+        return { signed, note: rev.note, txt, cdYtd };
+      });
+      ok(homeCheck.signed !== null, `${ind}: home revenue tile shows YoY %`, homeCheck.note || '');
+      ok(/including\s+[A-Za-z]+\s+\d{4}\s+\(/i.test(homeCheck.txt),
+        `${ind}: home tiles label open-month window`, 'missing open-month window caption');
+
+      await page.evaluate("window.__hub.go('fin-dash')");
+      const dashCheck = await page.evaluate(() => {
+        const fig = [...document.querySelectorAll('.cm-fig')].find(el => /\bRevenue\b/i.test(el.innerText));
+        const m = fig ? fig.innerText.match(/([+-]?\d+(?:\.\d+)?)%\s+on the same months? last year/i) : null;
+        const cashFig = [...document.querySelectorAll('.cm-fig')].find(el => /\bCash today\b/i.test(el.innerText));
+        const dm = cashFig ? cashFig.innerText.match(/(\d+)\s+days?\s+of running cost/i) : null;
+        return { signed: m ? Number(m[1]) : null, text: fig ? fig.innerText.replace(/\s+/g, ' ') : '', cashDays: dm ? Number(dm[1]) : null };
+      });
+      ok(dashCheck.signed !== null && Math.abs(dashCheck.signed - homeCheck.signed) <= 0.1,
+        `${ind}: home revenue YoY % agrees with Finance Dashboard`,
+        `home=${homeCheck.signed}% vs dash=${dashCheck.signed}%`);
+
+      await page.evaluate("window.__hub.go('fin-pl')");
+      const plCheck = await page.evaluate(() => {
+        const fig = [...document.querySelectorAll('.cm-fig')].find(el => /Revenue against last year/i.test(el.innerText));
+        const m = fig ? fig.innerText.match(/([+-]?\d+(?:\.\d+)?)%/) : null;
+        return { signed: m ? Number(m[1]) : null, text: fig ? fig.innerText.replace(/\s+/g, ' ') : '' };
+      });
+      ok(plCheck.signed !== null && Math.abs(plCheck.signed - homeCheck.signed) <= 0.1,
+        `${ind}: home revenue YoY % agrees with P&L`,
+        `home=${homeCheck.signed}% vs pl=${plCheck.signed}%`);
+
+      await page.evaluate("window.__hub.go('fin-cash')");
+      const cashCheck = await page.evaluate(() => {
+        const b = l => window.__hub.bal(l);
+        const ca = b('cash') + b('ar') + b('inv') + b('oca');
+        const cl = b('ap') + b('accr') + b('ocl') + b('cd');
+        const expectedWc = ca - cl;
+        const facts = [...document.querySelectorAll('.cm-fact')];
+        const wcEl = facts.find(el => /Working capital/i.test(el.innerText));
+        const wcVal = wcEl ? wcEl.querySelector('.cm-fact-v, b, strong')?.innerText || wcEl.innerText : '';
+        const dm = document.getElementById('page').innerText.match(/(\d+)\s+days?\s+of running cost/);
+        return { expectedWc, wcVal: wcVal.replace(/\s+/g, ' '), cashDays: dm ? Number(dm[1]) : null };
+      });
+      const fmtCompact = v => {
+        const a = Math.abs(v), s = v < 0 ? '-' : '';
+        if (a >= 1e6) return `${s}$${(a / 1e6).toFixed(1)}M`;
+        if (a >= 1e3) return `${s}$${Math.round(a / 1e3)}K`;
+        return `${s}$${Math.round(a)}`;
+      };
+      const expectedWcStr = fmtCompact(cashCheck.expectedWc);
+      ok(cashCheck.wcVal.includes(expectedWcStr),
+        `${ind}: Cash page Working capital equals Balance Sheet CA minus CL`,
+        `expected ${expectedWcStr}, got "${cashCheck.wcVal}"`);
+
+      /* Days of cash must agree across Home, Finance Dashboard, Cash page and basis switches */
+      await page.evaluate("window.__hub.pick('basis', 'month')");
+      const cdMonth = await page.evaluate("window.__hub.kpi('cashDays').value");
+      await page.evaluate("window.__hub.pick('basis', 'ttm')");
+      const cdTtm = await page.evaluate("window.__hub.kpi('cashDays').value");
+      await page.evaluate("window.__hub.pick('basis', 'ytd')");
+      ok(Math.abs(homeCheck.cdYtd - cdMonth) < 0.01 && Math.abs(homeCheck.cdYtd - cdTtm) < 0.01,
+        `${ind}: Days of cash is invariant across Month, YTD and TTM`,
+        `month=${cdMonth.toFixed(1)}, ytd=${homeCheck.cdYtd.toFixed(1)}, ttm=${cdTtm.toFixed(1)}`);
+      ok(dashCheck.cashDays === Math.round(homeCheck.cdYtd) && cashCheck.cashDays === Math.round(homeCheck.cdYtd),
+        `${ind}: Days of cash agrees across Home, Finance Dashboard and Cash page`,
+        `home=${Math.round(homeCheck.cdYtd)}, dash=${dashCheck.cashDays}, cash=${cashCheck.cashDays}`);
+    }
+
     /* ⛔ HR IS A READ-ONLY DISPLAY OF THE COMPANY'S OWN HR SYSTEM (Matt, 2026-11-16: "we need to
        change the HR section to not host it's own platform, but instead be an integrated display of
        whatever software that company uses"). Six pages, each naming the system under its title with
@@ -2232,6 +2312,58 @@ async function main() {
   const cfg = await page.evaluate('window.__hub.config()');
   ok(!!cfg.brand && !!cfg.client && Array.isArray(cfg.connectors) && Array.isArray(cfg.roles),
     'the exported configuration carries brand, client, connectors and levels');
+
+  /* Ledger-only Margin & drivers (units carry no revenue while Statement has revenue),
+     partial-prior-year YoY suppression, and Elevate AI open-month tagging (AG, 2026-12-15). */
+  {
+    const synth = await page.evaluate(async () => {
+      const { Q } = await import('./js/query.js');
+      const { margin, dash, pl } = await import('./js/pages/finance.js');
+      const { sheet } = await import('./js/sheet.js');
+      const [inds, prodCfg] = await Promise.all([
+        fetch('./config/industries.json').then(r => r.json()),
+        fetch('./config/product.json').then(r => r.json()),
+      ]);
+      const indCfg = inds.industries[0];
+      const partialMonths = ['2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10'];
+      const plRows = partialMonths.flatMap(m => [
+        { m, e: 'co', l: 'rev', v: 9000 }, { m, e: 'co', l: 'cor', v: 0 },
+        { m, e: 'co', l: 'oh', v: 3000 }, { m, e: 'co', l: 'ebitda', v: 6000 }, { m, e: 'co', l: 'ni', v: 6000 },
+      ]);
+      const data = {
+        meta: { company: 'Family Co', months: partialMonths, closedThrough: '2026-09', closeBy: 'reconciled', lastFull: '2026-09' },
+        entities: [{ id: 'co', name: 'Family Co' }],
+        units: [{ id: 'u1', entity: 'co', name: 'Client A', status: 'Active' }],
+        pl: plRows, budget: [], bs: [{ m: '2026-10', e: 'co', l: 'cash', v: 50000 }], unitFacts: [], cash: [],
+      };
+      const q = new Q(data, indCfg);
+      const s = {
+        industry: { ...indCfg, unit: { one: 'client', many: 'clients', key: 'Client' } },
+        role: { id: 'owner', name: 'Owner', scope: 'all', money: 'full' },
+        data: { company: 'Family Co', brand: { name: 'Family Co' }, connectors: {} },
+        statement: prodCfg.statement,
+        totals: { gp: 'Gross profit', gm: 'Gross margin', ebitda: 'EBITDA', ni: 'Net income', niLc: 'net income', rev: 'Revenue', cor: 'Direct cost' },
+        entityWord: { one: 'company', One: 'Company', many: 'companies' },
+        connectedIn: () => [],
+        pages: () => [{ id: 'fin-dash' }, { id: 'fin-pl' }, { id: 'fin-margin' }],
+      };
+      const marginHtml = margin({ q, s, cfg: { product: prodCfg } });
+      const revKpi = q.kpi('revenue');
+      const dashHtml = dash({ q, s, cfg: { product: prodCfg } });
+      const plHtml = pl({ q, s, cfg: { product: prodCfg } });
+      const sh = sheet(q, s);
+      return {
+        marginOk: !/No clients in scope carry revenue/i.test(marginHtml) && /company-wide/i.test(marginHtml) && /Is margin holding/i.test(marginHtml),
+        partialOk: !Number.isFinite(revKpi.delta) && !/on the same months? last year/i.test(dashHtml) && !/Revenue against last year/i.test(plHtml),
+        sheetOk: sh.latestMonthStatus === 'in progress' && sh.lastFinishedMonth === 'September 2026'
+          && sh.byMonth[sh.byMonth.length - 1].status === 'in progress'
+          && !sh.statement.some(r => 'sameMonthsLastYear' in r),
+      };
+    });
+    ok(synth.marginOk, 'ledger-only Margin & drivers renders company-wide margin instead of claiming no revenue');
+    ok(synth.partialOk, 'partial prior year suppresses YoY comparison on Home, Finance Dashboard and P&L');
+    ok(synth.sheetOk, 'Elevate AI sheet tags open month, names last finished month, and omits partial-year last-year column');
+  }
 
   await browser.close();
   server.close();
