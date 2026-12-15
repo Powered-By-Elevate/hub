@@ -346,7 +346,7 @@ function briefSection(ctx, needing) {
   return b ? `<section class="cm-brief" aria-label="The brief"><h2>${icon('bolt', 15)}The brief</h2><p>${b.text}</p><p class="cm-brief-as">${b.foot}</p></section>` : '';
 }
 
-function watchFlags(ctx) {
+export function watchFlags(ctx) {
   const { q, s } = ctx;
   if (q.unitScoped || !s.pages().some(p => p.id === 'fin-dash')) return [];
   const closed = q.data.meta.closedThrough, at = closed && q.months.includes(closed) && closed <= q.view.month ? closed : q.view.month;

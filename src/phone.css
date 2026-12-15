@@ -387,3 +387,6 @@ html[data-phone][data-mast][data-scene="tide"] .ph-top.mast .ph-mark:has(img) { 
 html[data-phone] .ph-brief p { margin: 0 0 8px; font-size: 16px; line-height: 1.55; }
 html[data-phone] .ph-brief p b { font-weight: 650; white-space: nowrap; }
 html[data-phone] .ph-brief > span { display: block; font-size: 13px; opacity: .7; line-height: 1.4; }
+
+/* Watch on the phone home: what left its usual range (pages/misc.js watchFlags) */
+html[data-phone] .ph-watch div span b { font-weight: 650; display: inline; font-size: inherit; }
