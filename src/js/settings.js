@@ -349,7 +349,14 @@ export class Settings {
 
   roleById(id) { return this.data.roles.find(r => r.id === id); }
 
-  isOn(connectorId) { return !!this.data.connectors[connectorId] && !this.waiting(connectorId); }
+  /* On a client's own Hub, software the portal connects by itself counts as on only when the portal says it is
+     connected, everywhere a page asks (AG, 2026-12-15: the header was filtered and the Documents line, the card
+     headers and Start here were not). Before the portal's answer lands, the settings decide as they always did. */
+  isOn(connectorId) {
+    const f = this.tenant && this.tenant.connect && this.tenant.connect.flows;
+    if (f && f[connectorId] && this.live) return !!this.live[connectorId];
+    return !!this.data.connectors[connectorId] && !this.waiting(connectorId);
+  }
 
   /* software the client uses, set aside under My connectors before it sends anything: the shell is
      built for it, and its pages fill once it is connected (Matt, 2026-12-08) */

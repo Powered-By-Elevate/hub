@@ -252,7 +252,9 @@ export class Q {
 
     switch (id) {
       case 'revenue': {
-        const v = this.revenue(w), pv = this.revenue(p);
+        /* against last year only when last year holds every one of the same months: a year that starts part way
+           through would compare nine months with three and call it growth (AG and Claire, 2026-12-15) */
+        const v = this.revenue(w), pv = p.length === w.length ? this.revenue(p) : 0;
         const d = pct(v, pv);
         return K('Revenue', v, 'usd', { delta: d, spark: this.series('rev', this.months.slice(-12)),
           sparkOf: 'Revenue by month', sparkDisplay: 'usd',

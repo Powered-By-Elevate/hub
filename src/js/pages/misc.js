@@ -330,11 +330,11 @@ export function brief(ctx, needing) {
   out.push(`${esc(name)} brought in <b>${F.money(rev)}</b>${a || b ? ', ' + [a, b].filter(Boolean).join(' and ') : ''}.`);
   /* cents of every dollar only where that is a thing: money came in and what was kept is part of it */
   const kept = rev > 0 && ni >= 0 && ni <= rev ? ni / rev * 100 : null;
-  out.push(ni >= 0 ? (kept !== null ? `You kept <b>${F.money(ni)}</b> of it, about <b>${F.num(Math.round(kept))} cents</b> of every dollar.` : `The month ended <b>${F.money(ni)}</b> ahead.`)
+  out.push(ni >= 0 ? (kept !== null ? `You kept <b>${F.money(ni)}</b> of it, about <b>${F.num(Math.round(kept))} ${Math.round(kept) === 1 ? 'cent' : 'cents'}</b> of every dollar.` : `The month ended <b>${F.money(ni)}</b> ahead.`)
     : `The month ran at a loss of <b>${F.money(-ni)}</b>.`);
   try {
     const w = q.window('ytd', at), ya = q.yearAgoWindow('ytd', at), yr = q.sum('rev', w), ly = q.sum('rev', ya), p = pct(yr, ly);
-    if (w.length > 1 && p !== null) out.push(`From ${esc(F.monthName(w[0], true).split(' ')[0])} through ${esc(F.monthName(at, true).split(' ')[0])} that is <b>${F.money(yr)}</b>, ${Math.abs(p) < 1 ? 'level with' : `<b>${F.num(Math.abs(p), Math.abs(p) < 10 ? 1 : 0)}%</b> ${p > 0 ? 'ahead of' : 'behind'}`} the same months last year.`);
+    if (w.length > 1 && ya.length === w.length && p !== null) out.push(`From ${esc(F.monthName(w[0], true).split(' ')[0])} through ${esc(F.monthName(at, true).split(' ')[0])} that is <b>${F.money(yr)}</b>, ${Math.abs(p) < 1 ? 'level with' : `<b>${F.num(Math.abs(p), Math.abs(p) < 10 ? 1 : 0)}%</b> ${p > 0 ? 'ahead of' : 'behind'}`} the same months last year.`);
   } catch (e) { /* no year to compare */ }
   try {
     if (s.role.money === 'full' && q.kpiIds().includes('cashDays')) { const k = q.kpi('cashDays', 'ttm', at), cash = q.bal('cash', at);
@@ -343,7 +343,10 @@ export function brief(ctx, needing) {
   } catch (e) { /* no cash in this view */ }
   if (needing) out.push(`${F.countWord(needing, true)} ${needing === 1 ? 'thing needs' : 'things need'} a look, listed below.`);
   const open = at !== q.view.month ? ` ${esc(F.monthName(q.view.month, true))} is still ${esc(q.openWord(q.view.month))}, so it is left out.` : '';
-  return { text: out.join(' '), foot: `From the books through ${esc(name)}.${open}` };
+  /* figures that are samples say so here too, wherever the brief is shown (AG: the phone home narrated sample
+     books with no caveat) */
+  let sample = false; try { sample = !!(s.tenant && (ctx.cfg.connectors.connectors || []).some(c => c.cat === 'finance' && s.waiting && s.waiting(c.id))); } catch (e) { sample = false; }
+  return { text: out.join(' '), foot: `${sample ? 'Sample figures until your accounting is connected. ' : ''}From the books through ${esc(name)}.${open}` };
 }
 function briefSection(ctx, needing) {
   const b = brief(ctx, needing);
@@ -378,8 +381,15 @@ export function watchFlags(ctx) {
     if (past.length >= 8 && q.months.some(m => Math.abs(q.cost([m])) > 0.005)) { const st = stats(past); if (st.m - now > 8 && now < st.lo) out.push({ id: 'watch-gm', card: true, go: 'fin-dash', name: 'Margin well under its usual level', tag: 'Margin', kind: 'warn',
       why: `<b>${F.num(now, 1)}%</b> in ${esc(name)}, against a usual <b>${F.num(st.m, 1)}%</b>`, value: (st.m - now) / 100 * rev }); }
   }
-  try { if (s.role.money === 'full' && q.kpiIds().includes('cashDays')) { const k = q.kpi('cashDays', 'ttm', at); if (Number.isFinite(k.value) && k.value >= 0 && k.value < 30) out.push({ id: 'watch-cash', card: true, go: 'fin-dash', name: 'Cash is thin', tag: 'Cash', kind: 'bad',
-    why: `About <b>${F.num(Math.round(k.value))} days</b> of running costs in the bank at the end of ${esc(name)}`, value: q.bal('cash', at) }); } } catch (e) { /* no cash balance in this view */ }
+  try { if (s.role.money === 'full' && q.kpiIds().includes('cashDays')) {
+    const k = q.kpi('cashDays', 'ttm', at), cash = q.bal('cash', at);
+    /* an overdrawn bank is the loudest thing on the list, and "thin" needs a real count of days: no spend at all
+       gives zero days and is not thin (AG, 2026-12-15). Both sort to the top, since little cash is the urgent end. */
+    if (cash < -0.005) out.push({ id: 'watch-cash', card: true, go: 'fin-dash', name: 'The bank is overdrawn', tag: 'Cash', kind: 'bad',
+      why: `Overdrawn by <b>${F.money(-cash)}</b> at the end of ${esc(name)}`, value: Number.MAX_SAFE_INTEGER });
+    else if (Number.isFinite(k.value) && k.value >= 1 && k.value < 30) out.push({ id: 'watch-cash', card: true, go: 'fin-dash', name: 'Cash is thin', tag: 'Cash', kind: 'bad',
+      why: `About <b>${F.num(Math.round(k.value))} ${Math.round(k.value) === 1 ? 'day' : 'days'}</b> of running costs in the bank at the end of ${esc(name)}`, value: Number.MAX_SAFE_INTEGER - 1 });
+  } } catch (e) { /* no cash balance in this view */ }
   return out;
 }
 
