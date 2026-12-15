@@ -650,10 +650,10 @@ function bar() {
       title="Back to every client">${icon('arrow', 14)}<span class="pill-label">Elevate</span><b>Console</b></button>` : ''}
     ${one ? `<span class="pill pill-still" ${off}>
       <span class="pill-mark">${s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 18)}</span>
-      <span class="pill-label">${esc(s.entityWord.One)}</span><b>${esc(short(ent.name))}</b>
+      <span class="pill-label">${esc(s.entityWord.One)}</span><b title="${esc(ent.name)}">${esc(short(ent.name))}</b>
     </span>` : `<button class="pill" ${off} data-act="menu" data-arg="entity" aria-expanded="${app.menu === 'entity'}">
       <span class="pill-mark">${s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 18)}</span>
-      <span class="pill-label">${esc(s.entityWord.One)}</span><b>${esc(short(ent.name))}</b>${caret()}
+      <span class="pill-label">${esc(s.entityWord.One)}</span><b title="${esc(ent.name)}">${esc(short(ent.name))}</b>${caret()}
     </button>`}
     <button class="pill" ${off} data-act="menu" data-arg="month" aria-expanded="${app.menu === 'month'}">
       <span class="pill-label">As of</span><b>${esc(F.monthName(s.data.month, true))}</b>
@@ -690,7 +690,7 @@ function allLabel(q) {
 }
 
 function short(name) {
-  return name.length > 26 ? name.slice(0, 24) + '…' : name;
+  return name.length > 42 ? name.slice(0, 40) + '…' : name;
 }
 
 function caret() {

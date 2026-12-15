@@ -31,6 +31,16 @@ export function sheet(q, s) {
     if (closed && mm > closed) row.status = q.openWord(mm);
     out.byMonth.push(row);
   }
+  /* best and worst month worked out here, over the same twelve months the charts draw: the model picked the wrong
+     row from a list of thirteen (Momo, 2026-12-15) */
+  /* an open month is not a worst month: it has only part of its bookings in */
+  const last12 = out.byMonth.filter(r => !r.status).slice(-12), pick = (key, dir) => last12.filter(r => Number.isFinite(r[key]))
+    .reduce((a, r) => (!a || (dir > 0 ? r[key] > a[key] : r[key] < a[key]) ? r : a), null);
+  if (last12.length >= 3) {
+    const of = key => { const hi = pick(key, 1), lo = pick(key, -1); return hi && lo ? { highest: { month: hi.month, value: hi[key] }, lowest: { month: lo.month, value: lo[key] } } : null; };
+    const bw = { over: 'the last 12 finished months', revenue: of('revenue'), ...(!q.unitScoped ? { netIncome: of('netIncome') } : {}) };
+    if (bw.revenue) out.bestAndWorstMonth = bw;
+  }
   if (!q.unitScoped && s.statement) {
     const w = q.window('ytd', m), ya = q.sameMonthsLastYear('ytd', m);
     for (const l of s.statement.pl || []) {

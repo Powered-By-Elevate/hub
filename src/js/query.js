@@ -290,7 +290,7 @@ export class Q {
         const tw = this.window('ttm', month);
         const spend = (this.sum('cor', tw) + this.sum('oh', tw)) / Math.max(1, tw.length) / 30.4;
         return K('Days of cash', spend ? cash / spend : 0, 'days',
-          { note: 'Cash divided by what a day costs to run', spark: this.months.slice(-12).map(m => this.bal('cash', m)),
+          { note: `Cash at the end of ${['January','February','March','April','May','June','July','August','September','October','November','December'][Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}, divided by what a day costs to run`, spark: this.months.slice(-12).map(m => this.bal('cash', m)),
             sparkOf: 'Cash on hand by month', sparkDisplay: 'usd' });
       }
       /* Read from the job management system (Procore), for a client whose ledger is not connected
