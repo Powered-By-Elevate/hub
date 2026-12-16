@@ -44,7 +44,7 @@ function ok(cond, what, detail = '') {
 function serve() {
   const server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split('?')[0]);
-    let file = path.join(DIST, url === '/' ? 'index.html' : url);
+    let file = path.join(DIST, url === '/' ? 'index.html' : url.endsWith('/') ? url + 'index.html' : url);
     if (!file.startsWith(DIST)) { res.writeHead(403).end(); return; }
     fs.readFile(file, (err, body) => {
       if (err) { res.writeHead(404).end('not found'); return; }
@@ -2363,6 +2363,56 @@ async function main() {
     ok(synth.marginOk, 'ledger-only Margin & drivers renders company-wide margin instead of claiming no revenue');
     ok(synth.partialOk, 'partial prior year suppresses YoY comparison on Home, Finance Dashboard and P&L');
     ok(synth.sheetOk, 'Elevate AI sheet tags open month, names last finished month, and omits partial-year last-year column');
+  }
+
+
+  /* The rentals sample (prospects/harborlight, tenant/stays.py demo): a host with no client data behind it, so the
+     four Rentals pages can be walked. Invented people and money only. Every page must draw, say nothing
+     broken (no NaN, no undefined), and carry what the sample was built to show. */
+  {
+    const hp = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+    const herr = [];
+    hp.on('pageerror', e => herr.push(String(e)));
+    hp.on('console', m => { if (m.type() === 'error') herr.push(m.text()); });
+    await hp.goto(base + 'harborlight/', { waitUntil: 'domcontentloaded' });
+    await hp.waitForFunction(() => window.__hub !== undefined, null, { timeout: 20000 });
+    await hp.waitForTimeout(400);
+    const have = await hp.evaluate('window.__hub.pages()');
+    const want = ['stay-home', 'stay-calendar', 'stay-bookings', 'stay-books'];
+    ok(want.every(id => have.includes(id)), 'harborlight: the four Rentals pages are offered', have.join(','));
+    const text = () => hp.evaluate(() => document.body.innerText);
+    for (const id of want) {
+      for (const [w, h] of [[1440, 950], [390, 844]]) {
+        await hp.setViewportSize({ width: w, height: h });
+        await hp.evaluate(`window.__hub.pick('basis', 'ytd'); window.__hub.go('${id}')`);
+        await hp.waitForTimeout(300);
+        const t = await text();
+        ok(!/\b(NaN|undefined|Infinity|\[object)/.test(t), `harborlight/${id}/${w}: nothing broken in the text`);
+        ok(!/salty|turtle/i.test(t), `harborlight/${id}/${w}: no real client's name`);
+        const wide = await hp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        ok(wide <= 1, `harborlight/${id}/${w}: the page does not scroll sideways`, `${wide}px`);
+        if (w === 1440) {
+          if (id === 'stay-home') {
+            ok(['Lantern Hill Cottage', 'Pelican Row 3B', 'The Marsh Loft', 'Cedar Point House', 'Driftwood Flats 12'].every(n => t.includes(n)), 'harborlight: all five rentals on the overview');
+            ok(/Profit by rental/.test(t), 'harborlight: Profit by rental draws');
+          }
+          if (id === 'stay-calendar') ok((await hp.evaluate(() => document.querySelectorAll('.st-track b').length)) > 5, 'harborlight: the calendar has bookings on it');
+          if (id === 'stay-bookings') {
+            await hp.evaluate("window.__hub.pick('basis', 'ttm'); window.__hub.go('stay-bookings')");
+            await hp.waitForTimeout(300);
+            const tb = await text();
+            ok(/cancelled/.test(tb) && /A payout of/.test(tb) && /Cancelled\. The amount is what the booking was listed at/.test(tb), 'harborlight: cancelled bookings show a fee kept and a zero');
+          }
+          if (id === 'stay-books') {
+            ok(/In the books, no booking found/.test(t) && /Booked, not found in the books/.test(t), 'harborlight: the tie-out lists what is unmatched on both sides');
+            ok(/one-cent payouts/.test(t), 'harborlight: the one-cent payouts are named and left out');
+            ok(/payouts matched/i.test(t) && !/Nothing to compare yet/.test(t), 'harborlight: the tie-out is populated');
+          }
+        }
+      }
+    }
+    ok(herr.length === 0, 'harborlight: no page errors while walking Rentals', herr.slice(0, 2).join(' | '));
+    await hp.close();
   }
 
   await browser.close();

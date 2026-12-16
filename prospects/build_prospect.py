@@ -22,6 +22,9 @@ the published site at /<id>/. Anything private stays in local-only/. Its keys:
                  pages, headline, kpis, model, unitList, ...)
     brand        a config/brands.json entry; `logo` is a file path, inlined
     notice       the sample note (defaults to the demo's)
+    stays        true for a host: turns the Rentals pages on and fills them with tenant/stays.py demo(), an
+                 invented host (five rentals, bookings, payouts, profit by rental), so they can be walked with
+                 no client data
     modulesOff   product modules to leave out, e.g. ["people"]
     viewer       the one person the demo is made for: {name, title, role,
                  lands}. The Hub opens signed in as them, greets them by first
@@ -97,6 +100,8 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
     for key in spec.get("modulesOff") or []:   # a module the prospect has no use for (HR for a team of five)
         product["modules"].pop(key, None)
     product["tenant"] = {"id": spec["id"], "company": spec["displayName"], "sample": True}
+    if spec.get("stays"):   # a host: the Rentals pages are on, and the sample below fills them (tenant/stays.py demo)
+        product["tenant"]["stays"] = True
     product["demoNotice"] = spec.get("notice") or product.get("demoNotice", "")
     viewer = spec.get("viewer")
     if viewer:
@@ -117,6 +122,12 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
             lift = need.amount
     else:
         raise SystemExit("could not find an opening equity that keeps cash positive")
+
+    if spec.get("stays"):
+        sys.path.insert(0, str(HUB / "tenant"))
+        import stays  # noqa: E402
+        doc["stays"] = stays.demo()
+        ind["lines"] = {**(ind.get("lines") or {}), "cor": "Cost of stays", "facility": "The properties", "equip": "Repairs & furnishings"}
 
     configs = {"product": product, "brands": {**brands, "brands": {spec["id"]: brand}},
                "industries": {**inds, "industries": [ind]}, "connectors": conns, "roles": roles}

@@ -2846,6 +2846,8 @@ tr.ag-at td:first-child { box-shadow: inset 4px 0 0 #e0a21c; }
    on every client's dashboard. */
 #eai-launch { position: fixed; right: 22px; bottom: 22px; z-index: 880; display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 18px 0 16px; border: 0; border-radius: 999px; cursor: pointer;
   background: linear-gradient(110deg, #2e2e2e, #0c6980); color: #fff; font: 600 14.5px/1 var(--font-body, system-ui, sans-serif); box-shadow: 0 10px 28px rgba(0, 0, 0, .28); transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s; }
+/* room under the last row so the floating button never sits on a table's final lines (Momo, 2026-12-15) */
+:root[data-eai-launch] #main { padding-bottom: 84px; }
 #eai-launch:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(0, 0, 0, .32); }
 #eai-launch:active { transform: scale(.97); }
 #eai-launch:focus-visible { outline: 2px solid #e6c068; outline-offset: 3px; }

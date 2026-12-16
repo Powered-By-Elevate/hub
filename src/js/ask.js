@@ -52,7 +52,8 @@ const phone = () => document.documentElement.hasAttribute('data-phone');
 export const keep = ctx => {
   ctxNow = ctx;
   let b = document.getElementById('eai-launch');
-  if (!available(ctx.s)) { if (b) b.remove(); return; }
+  if (!available(ctx.s)) { if (b) b.remove(); delete document.documentElement.dataset.eaiLaunch; return; }
+  document.documentElement.dataset.eaiLaunch = '1';
   if (b) return;
   b = document.createElement('button'); b.id = 'eai-launch'; b.type = 'button'; b.setAttribute('aria-label', 'Open Elevate AI');
   b.innerHTML = '<i></i><span>Elevate AI</span>';

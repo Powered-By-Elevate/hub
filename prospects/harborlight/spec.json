@@ -1,0 +1,28 @@
+{
+ "id": "harborlight",
+ "displayName": "Harborlight Stays",
+ "industry": "services",
+ "stays": true,
+ "notice": "Sample figures for a demonstration. Harborlight Stays, its five rentals, every guest, booking, payout and amount are invented. Nothing here belongs to a real host.",
+ "overlay": {
+  "tagline": "Five short-term rentals, what they booked and what reached the bank",
+  "entities": [
+   {"id": "HLS", "name": "Harborlight Stays", "kind": "Short-term rentals"}
+  ],
+  "unit": {"one": "rental", "many": "rentals", "collection": "Rentals", "key": "Rental", "owner": ""},
+  "model": {"revM0": 52000, "units": 5, "crew": 2, "heads": 3},
+  "pages": {
+   "ops-home": {"name": "Rental overview"},
+   "ops-units": {"name": "Rentals"},
+   "ops-detail": {"name": "Rental"}
+  }
+ },
+ "brand": {
+  "name": "Harborlight Stays",
+  "mono": "HS",
+  "palette": {"accent": "#1F6F8B", "accentDeep": "#164F65", "accentLift": "#3E93B0", "tint": "#E6F2F6", "navy": "#14262E"},
+  "look": "bright"
+ },
+ "modulesOff": ["people"],
+ "viewer": {"name": "Avery Quinn", "title": "Owner", "role": "exec", "lands": "home"}
+}

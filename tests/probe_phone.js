@@ -217,6 +217,9 @@ async function open(browser, base, size) {
 async function main() {
   const sites = [];
   process.argv.forEach((a, i) => { if (a === '--site' && process.argv[i + 1]) sites.push(path.resolve(process.argv[i + 1])); });
+  /* the rentals sample is a public build of its own: walked in its own phone view with every other site */
+  const rentals = path.join(DIST, 'harborlight');
+  if (!process.argv.includes('--sites-only') && require('fs').existsSync(rentals)) sites.push(rentals);
   const browser = await chromium.launch();
 
   /* the demo: every industry at every level */
