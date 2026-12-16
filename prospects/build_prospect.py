@@ -124,9 +124,17 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
         raise SystemExit("could not find an opening equity that keeps cash positive")
 
     if spec.get("stays"):
-        sys.path.insert(0, str(HUB / "tenant"))
-        import stays  # noqa: E402
-        doc["stays"] = stays.demo()
+        # the generator lives in tenant/, which the public mirror holds back, so the sample it makes is kept beside
+        # the spec: made again wherever tenant/ exists, read from the file where it does not (2026-12-16: the public
+        # demo stopped building the day this sample landed, because its build could not import the generator)
+        kept = spec_path.parent / "stays.json"
+        if (HUB / "tenant" / "stays.py").exists():
+            sys.path.insert(0, str(HUB / "tenant"))
+            import stays  # noqa: E402
+            doc["stays"] = stays.demo()
+            kept.write_text(json.dumps(doc["stays"], separators=(",", ":")) + "\n", encoding="utf-8")
+        else:
+            doc["stays"] = json.loads(kept.read_text(encoding="utf-8"))
         ind["lines"] = {**(ind.get("lines") or {}), "cor": "Cost of stays", "facility": "The properties", "equip": "Repairs & furnishings"}
 
     configs = {"product": product, "brands": {**brands, "brands": {spec["id"]: brand}},

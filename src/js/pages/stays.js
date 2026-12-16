@@ -66,7 +66,9 @@ export function span(ctx, st) {
   const from = w.length ? monthStart(w[0]) : last - 365 * DAY;
   const to = Math.min(w.length ? monthEnd(w[w.length - 1]) : last, last);
   const words = { month: 'This month', ytd: 'So far this year', ttm: 'Over the last twelve months', fy: 'This year' };
-  return { from, to: Math.max(to, from + DAY), word: words[ctx.q.view.basis] || 'In this period' };
+  const end = Math.max(to, from + DAY);
+  const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  return { from, to: end, word: words[ctx.q.view.basis] || 'In this period', text: `${day(from)} to ${day(end - DAY)}` };
 }
 const yearBack = t => { const d = new Date(t); d.setUTCFullYear(d.getUTCFullYear() - 1); return d.getTime(); };
 
@@ -90,7 +92,8 @@ function none(ctx) {
   return M.page(M.head({ eyebrow: 'Rentals', title: 'Rentals',
     line: 'This is where your bookings, occupancy and nightly rate show once your booking system is connected.' }));
 }
-const stamp = st => `${st.sample ? 'Sample bookings' : esc(st.source || 'Bookings')} · through ${esc(shortDay(st.asOf))}`;
+/* with a period given, the stamp names the days actually counted, so the words and the figures cannot differ */
+const stamp = (st, sp) => `${st.sample ? 'Sample bookings' : esc(st.source || 'Bookings')} · ${sp ? esc(sp.text) : `through ${esc(shortDay(st.asOf))}`}`;
 
 function ring(v, colour) {
   const r = 17, c = 2 * Math.PI * r, on = Number.isFinite(v) ? Math.min(1, v) * c : 0;
@@ -226,7 +229,7 @@ export function overview(ctx) {
     fold: `<ol class="steps"><li><b>Gross bookings</b> is what guests paid, counted on the nights stayed, so a stay across a month end lands in both months.</li>
       <li><b>Payout</b> is that less the booking site's fee.</li><li><b>Occupancy</b> is booked nights over the nights each one could have been booked.</li>
       <li><b>Per available night</b> spreads the gross over every one of those nights, booked or not.</li></ol>`, foldLabel: 'How these are counted' });
-  return M.page(M.head({ eyebrow: 'Rentals', title: esc(st.title || 'Rentals'), line, stamp: stamp(st) }) + chips(ctx, st) + cards + figs + months + two + profit(ctx, st, sp) + soon);
+  return M.page(M.head({ eyebrow: 'Rentals', title: esc(st.title || 'Rentals'), line, stamp: stamp(st, sp) }) + chips(ctx, st) + cards + figs + months + two + profit(ctx, st, sp) + soon);
 }
 
 /* Five weeks ahead, a row per rental: each booking a bar from its check-in to its check-out. */
@@ -260,11 +263,12 @@ export function bookings(ctx) {
   const by = {};
   for (const b of kept) { const k = b.ch || 'Direct'; (by[k] = by[k] || { n: 0, gross: 0 }).n += 1; by[k].gross += b.gross || 0; }
   const chans = Object.entries(by).sort((a, b) => b[1].gross - a[1].gross);
-  const withFee = kept.filter(b => Number.isFinite(b.fee)), fee = withFee.reduce((t, b) => t + b.fee, 0), feeOn = withFee.reduce((t, b) => t + (b.gross || 0), 0), gross = kept.reduce((t, b) => t + (b.gross || 0), 0);
+  const withFee = kept.filter(b => Number.isFinite(b.fee)), fee = withFee.reduce((t, b) => t + b.fee, 0), feeOn = withFee.reduce((t, b) => t + (b.gross || 0), 0);
   const figs = tiles([
-    { label: 'Bookings', value: F.num(kept.length), sub: list.length > kept.length ? `not counting ${F.num(list.length - kept.length)} cancelled (${F.num(list.length)} listed in all)` : 'none cancelled' },
+    { label: 'Gross bookings', value: F.usd(m.gross), sub: 'what guests paid, on nights stayed' },
+    { label: 'Stays', value: F.num(m.stays), sub: 'check-ins in the period' },
     { label: 'Average stay', value: kept.length ? `${F.plural(Number((kept.reduce((t, b) => t + Math.round((D(b.out) - D(b.in)) / DAY), 0) / kept.length).toFixed(1)), 'night', 'nights', 1)}` : '—', sub: `${F.plural(m.nights, 'night', 'nights')} in the period` },
-    { label: 'Booking site fees', value: withFee.length ? F.usd(fee) : '—', sub: withFee.length ? `${(fee / (feeOn || 1) * 100).toFixed(1)}% of gross, recorded on ${F.num(withFee.length)} of ${F.num(kept.length)}` : 'not recorded on these bookings' },
+    { label: 'Booking site fees', value: withFee.length ? F.usd(fee) : '—', sub: withFee.length ? `${(fee / (feeOn || 1) * 100).toFixed(1)}% of their gross, recorded on ${F.num(withFee.length)} of ${F.num(kept.length)} bookings listed` : 'not recorded on these bookings' },
     ...chans.slice(0, 2).map(([k, v]) => ({ label: esc(k), value: F.usd(v.gross), sub: `${F.num(v.n)} ${v.n === 1 ? 'booking' : 'bookings'}` })),
   ]);
   const table = kept.length || list.length ? U.table({ maxHeight: '620px',
@@ -273,9 +277,9 @@ export function bookings(ctx) {
       esc(b.guest || '') + (live(b) ? '' : ` <span class="st-x">cancelled</span>${cancelNote(b)}`), esc(name(b.p)) || '<span class="cm-quiet">No rental named</span>', esc(b.ch || 'Direct'),
       F.num(Math.round((D(b.out) - D(b.in)) / DAY)), F.exact(b.gross || 0, 2), Number.isFinite(b.fee) ? F.exact(b.fee, 2) : '—', Number.isFinite(b.payout) ? F.exact(b.payout, 2) : '—'] })) })
     : '<p class="cm-quiet">No bookings fall in this period.</p>';
-  return M.page(M.head({ eyebrow: 'Rentals', title: 'Bookings', stamp: stamp(st),
-    line: `${sp.word}, <b>${F.num(kept.length)}</b> ${kept.length === 1 ? 'booking' : 'bookings'} touched the period, worth <b>${F.usd(gross)}</b> before fees.` })
-    + chips(ctx, st) + figs + M.section({ title: 'Every booking', note: 'Newest check-in first. The money is the whole booking, not only the nights in the period.', body: table }));
+  return M.page(M.head({ eyebrow: 'Rentals', title: 'Bookings', stamp: stamp(st, sp),
+    line: `${sp.word}, <b>${F.num(m.stays)}</b> ${m.stays === 1 ? 'stay' : 'stays'} checked in, worth <b>${F.usd(m.gross)}</b> on the nights inside the period. A stay that crosses the period's edge is counted by the nights inside it, the same as on the Rentals overview.` })
+    + chips(ctx, st) + figs + M.section({ title: 'Every booking', note: `Every booking that touches the period, newest check-in first (${F.num(kept.length)} live, ${F.num(list.length - kept.length)} cancelled). The money in the table is the whole booking, so it adds up to more than the figures above, which count only the nights inside the period.`, body: table }));
 }
 
 /* The pieces Start here shows for a host (pages/misc.js start): the same cards, figures and lists as the
@@ -348,7 +352,7 @@ export function tieout(ctx) {
     rows: openB.map(x => ({ cells: [esc(shortDay(x.in)) + `, ${x.in.slice(0, 4)}`, esc(name(x.p)), esc(x.guest || ''), F.exact(x.gross || 0, 2)] })) })
     : '<p class="cm-quiet">Every booking that should have paid out is in the books.</p>';
   return M.page(M.head({ eyebrow: 'Rentals', title: 'Books tie-out', stamp: `${esc(led)} through ${esc(shortDay(b.through))}`,
-    line: `So far in ${esc(year)}, ${esc(sys)} shows guests paid <b>${F.usd(booked)}</b> and ${esc(led)} holds <b>${F.usd(income)}</b> of rental income, <b>${pct.toFixed(1)}%</b> apart. <b>${F.num(b.matched)}</b> of <b>${F.num(b.payouts - pennies)}</b> payouts in the books match a booking to the dollar.` })
+    line: `So far in ${esc(year)}, ${esc(sys)} shows guests paid <b>${F.usd(booked)}</b> and ${esc(led)} holds <b>${F.usd(income)}</b> of rental income, <b>${pct.toFixed(1)}%</b> apart. <b>${F.num(b.matched)}</b> of <b>${F.num(b.payouts - pennies)}</b> payouts in the books match a booking to the dollar. This page counts money by the day the payout landed, so it will not equal the gross on the Rentals overview and Bookings pages, which count the nights stayed.` })
     + figs
     + M.section({ title: 'Month by month', note: 'A booking counts in the month its payout landed, which is the day after check-in. Taxes the booking site collects and remits are in neither column. Books kept from the booking site\u2019s own payout reports differ from the booking system in a few usual ways: a cancelled booking that still paid part, a changed reservation, and a payout that lands in a different month than the stay.', body: table })
     + `<div class="st-two">${M.section({ title: 'In the books, no booking found', note: `Payouts since the books begin, any year, in ${esc(led)} with no booking of the same amount near that date. Books kept by payout date hold several bookings in one payout, so some of these are expected.`, body: left })}

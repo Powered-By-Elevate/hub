@@ -2411,6 +2411,20 @@ async function main() {
         }
       }
     }
+    /* one counting rule: Rentals overview and Bookings show the same gross and the same stays for the same period */
+    {
+      const figs = () => hp.evaluate(() => { const o = {}; document.querySelectorAll('.st-tiles .cm-fig').forEach(f => { const l = f.querySelector('.cm-eyebrow'), v = f.querySelector('.cm-v'); if (l && v) o[l.textContent.trim()] = v.textContent.trim(); }); return o; });
+      await hp.setViewportSize({ width: 1440, height: 950 });
+      for (const b of ['month', 'ytd', 'ttm']) {
+        await hp.evaluate(`window.__hub.pick('basis', '${b}'); window.__hub.go('stay-home')`);
+        await hp.waitForTimeout(300);
+        const a = await figs();
+        await hp.evaluate("window.__hub.go('stay-bookings')");
+        await hp.waitForTimeout(300);
+        const c = await figs();
+        ok(!!a['Gross bookings'] && a['Gross bookings'] === c['Gross bookings'] && !!a['Stays'] && a['Stays'] === c['Stays'], `harborlight: overview and Bookings show the same gross and stays at ${b}`, `${a['Gross bookings']}/${a['Stays']} vs ${c['Gross bookings']}/${c['Stays']}`);
+      }
+    }
     ok(herr.length === 0, 'harborlight: no page errors while walking Rentals', herr.slice(0, 2).join(' | '));
     await hp.close();
   }
