@@ -81,7 +81,8 @@ export function span(ctx, st) {
   }
   const end = Math.max(to, from + DAY);
   const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-  return { from, to: end, word, name, text: name || `${day(from)} to ${day(end - DAY)}` };
+  const cap = !w.length || basis === 'ttm' ? 'last 12 months' : (basis === 'month' || w[0] === w[w.length - 1]) ? long(w[w.length - 1]) : basis === 'ytd' ? 'year to date' : 'this year';
+  return { from, to: end, word, name, cap, text: name || `${day(from)} to ${day(end - DAY)}` };
 }
 const yearBack = t => { const d = new Date(t); d.setUTCFullYear(d.getUTCFullYear() - 1); return d.getTime(); };
 
@@ -139,7 +140,7 @@ function card(st, p, i, sp) {
       <div class="st-name"><b>${esc(p.name)}</b>${p.detail ? `<span>${esc(p.detail)}</span>` : ''}</div>${ring(m.occ, '#fff')}</div>
     <div class="st-figs"><div><span>Gross</span><b>${F.usd(m.gross)}</b></div><div><span>Nightly rate</span><b>${Number.isFinite(m.adr) ? F.exact(m.adr, 0) : '—'}</b></div><div><span>Stays</span><b>${F.num(m.stays)}</b></div></div>
     <div class="st-spark">${area(occ, colour)}</div>
-    <div class="st-foot"><span>Occupancy, last 12 months</span>${p.base ? `<span>Base rate <b>${F.exact(p.base, 0)}</b></span>` : ''}</div>
+    <div class="st-foot"><span>Occupancy, ${esc(sp.cap)}</span>${p.base ? `<span>Base rate <b>${F.exact(p.base, 0)}</b></span>` : ''}</div>
   </article>`;
 }
 

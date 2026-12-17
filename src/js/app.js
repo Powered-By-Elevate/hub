@@ -662,7 +662,7 @@ function bar() {
     </button>
     <div class="basis" role="group" aria-label="Basis" ${off}>
       ${BASIS.map(b => {
-    const dead = !moves && b.id !== 'month';
+    const dead = !moves;
     return `<button data-act="basis" data-arg="${b.id}" aria-pressed="${s.data.basis === b.id}"
           ${dead ? 'disabled title="This page reads a position as of its month, so a window would not change a figure on it"' : ''}
         >${b.name}</button>`;

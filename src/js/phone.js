@@ -345,7 +345,10 @@ function rentals(ctx) {
       <div class="ph-next">${ng ? `<span class="ph-dot ${here ? 'good' : ''}"></span>${here ? `${esc(ng.guest || 'A guest')} is here until ${esc(shortDay(ng.out))}` : `Next: ${esc(ng.guest || 'a guest')}, ${esc(shortDay(ng.in))}`}` : 'Nothing booked ahead'}</div>
     </button>`;
   }).join('');
+  const mn = F.monthName(q.view.month, true);
+  const when = q.view.basis === 'month' ? mn : `January to ${mn}`;
   return `${top(ctx, 'Rentals')}${seg(q)}
+    <p class="ph-sub">${esc(when)}</p>
     <div class="ph-grid three">${tile('Booked', pctWord(all.occ))}${tile('Nights', F.num(all.nights))}${tile('Per night', Number.isFinite(all.adr) ? F.exact(all.adr, 0) : '—')}</div>
     ${cards}
     <p class="ph-foot">The calendar, bookings and books tie-out are there when you open this on a computer.</p>`;
