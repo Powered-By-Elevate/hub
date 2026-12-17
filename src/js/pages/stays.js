@@ -22,6 +22,7 @@ const monthEnd = m => Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 1);          /* t
 const monthStart = m => Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1, 1);
 const addMonths = (m, n) => { const d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 const dayWord = s => new Date(D(s)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const longDay = s => new Date(D(s)).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 const shortDay = s => new Date(D(s)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const rate = v => Number.isFinite(v) ? F.exact(v, 2) : '—';
 const share = v => Number.isFinite(v) ? F.pct(v * 100, 1) : '—';
@@ -65,10 +66,22 @@ export function span(ctx, st) {
   const last = D(st.asOf) + DAY;
   const from = w.length ? monthStart(w[0]) : last - 365 * DAY;
   const to = Math.min(w.length ? monthEnd(w[w.length - 1]) : last, last);
-  const words = { month: 'This month', ytd: 'So far this year', ttm: 'Over the last twelve months', fy: 'This year' };
+  const basis = ctx.q.view.basis, long = m => F.monthName(m, true);
+  /* name the window plainly: the picker works in finished months, so say which month it ends on */
+  let name = '', word = 'In this period';
+  if (w.length) {
+    const a = w[0], z = w[w.length - 1], finished = monthEnd(z) <= last;
+    const tail = finished ? ', the last finished month' : '';
+    if (basis === 'month' || a === z) { name = `${long(z)}${tail}`; word = `In ${long(z)}`; }
+    else {
+      const same = a.slice(0, 4) === z.slice(0, 4);
+      name = `${same ? F.monthName(a, true).split(' ')[0] : long(a)} to ${long(z)}`;
+      word = { ytd: 'So far this year', ttm: 'Over the last twelve months', fy: 'This year' }[basis] || word;
+    }
+  }
   const end = Math.max(to, from + DAY);
   const day = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-  return { from, to: end, word: words[ctx.q.view.basis] || 'In this period', text: `${day(from)} to ${day(end - DAY)}` };
+  return { from, to: end, word, name, text: name || `${day(from)} to ${day(end - DAY)}` };
 }
 const yearBack = t => { const d = new Date(t); d.setUTCFullYear(d.getUTCFullYear() - 1); return d.getTime(); };
 
@@ -294,7 +307,7 @@ export function glance(ctx) {
   const inHouse = st.bookings.filter(b => live(b) && D(b.in) <= today && D(b.out) > today).length;
   return {
     line: `${sp.word}, your ${esc(st.unit || 'rentals')} took in <b>${F.usd(m.gross)}</b> in bookings${Number.isFinite(up) ? `, <b>${up >= 0 ? 'up' : 'down'} ${Math.abs(up).toFixed(1)}%</b> on last year` : ''}, at <b>${share(m.occ)}</b> occupancy and <b>${rate(m.adr)}</b> a night.`,
-    stamp: stamp(st), source: st.source || '', sample: !!st.sample,
+    stamp: stamp(st), period: sp.name, source: st.source || '', sample: !!st.sample,
     cards: `<div class="st-cards st-cards--glance">${props.map(p => card(st, p, props.indexOf(p), sp)).join('')}</div>`,
     /* the strip across the top of Start here: three from the rentals, then whatever the books send (misc.js) */
     strip: books => tiles([
@@ -352,7 +365,7 @@ export function tieout(ctx) {
     rows: openB.map(x => ({ cells: [esc(shortDay(x.in)) + `, ${x.in.slice(0, 4)}`, esc(name(x.p)), esc(x.guest || ''), F.exact(x.gross || 0, 2)] })) })
     : '<p class="cm-quiet">Every booking that should have paid out is in the books.</p>';
   return M.page(M.head({ eyebrow: 'Rentals', title: 'Books tie-out', stamp: `${esc(led)} through ${esc(shortDay(b.through))}`,
-    line: `So far in ${esc(year)}, ${esc(sys)} shows guests paid <b>${F.usd(booked)}</b> and ${esc(led)} holds <b>${F.usd(income)}</b> of rental income, <b>${pct.toFixed(1)}%</b> apart. <b>${F.num(b.matched)}</b> of <b>${F.num(b.payouts - pennies)}</b> payouts in the books match a booking to the dollar. This page counts money by the day the payout landed, so it will not equal the gross on the Rentals overview and Bookings pages, which count the nights stayed.` })
+    line: `For payouts from January 1 to ${esc(longDay(b.through))}, ${esc(sys)} shows guests paid <b>${F.usd(booked)}</b> and ${esc(led)} holds <b>${F.usd(income)}</b> of rental income, <b>${pct.toFixed(1)}%</b> apart. <b>${F.num(b.matched)}</b> of <b>${F.num(b.payouts - pennies)}</b> payouts in the books match a booking to the dollar. This page counts money by the day the payout landed, so it will not equal the gross on the Rentals overview and Bookings pages, which count the nights stayed.` })
     + figs
     + M.section({ title: 'Month by month', note: 'A booking counts in the month its payout landed, which is the day after check-in. Taxes the booking site collects and remits are in neither column. Books kept from the booking site\u2019s own payout reports differ from the booking system in a few usual ways: a cancelled booking that still paid part, a changed reservation, and a payout that lands in a different month than the stay.', body: table })
     + `<div class="st-two">${M.section({ title: 'In the books, no booking found', note: `Payouts since the books begin, any year, in ${esc(led)} with no booking of the same amount near that date. Books kept by payout date hold several bookings in one payout, so some of these are expected.`, body: left })}

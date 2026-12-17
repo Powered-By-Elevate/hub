@@ -181,6 +181,7 @@ export function start(ctx) {
     const ledgerWaits = waiting.some(c => c.cat === 'finance');
     const strip = g.strip(kpis.slice(0, 3).map(id => { const k = q.kpi(id); return { from: ledgerWaits ? 'Books · sample' : 'Books', go: can('fin-dash') ? 'fin-dash' : '',
       label: esc(k.label), value: U.display(k), sub: k.note ? esc(k.note) : '' }; }));
+    const period = g.period ? `<p class="cm-reads">${esc(`These tiles cover ${g.period}. The stamp above shows how far the data runs.`)}</p>` : '';
     const rentals = M.section({ title: 'Your rentals', src: g.source, note: g.tonight,
       right: can('stay-home') ? U.btn('Open rentals', { act: 'go', arg: 'stay-home', sm: true, ico: 'arrow' }) : '', body: g.cards });
     const two = `<div class="st-two">${M.section({ title: 'This week', note: 'Check-ins and check-outs over the next seven days.',
@@ -191,7 +192,7 @@ export function start(ctx) {
       right: can('fin-dash') ? U.btn('Open finance', { act: 'go', arg: 'fin-dash', sm: true, ico: 'arrow' }) : '', body: figs });
     const year = M.section({ title: 'Bookings by month', note: 'By the month the nights fall in. Lighter bars are what is already booked ahead.', body: g.months });
     const bk = booksMonthly(ctx);
-    return M.page(head2 + (bk && bk.due ? bk.strip : '') + strip + (ledgerWaits ? '' : briefSection(ctx, todo.length)) + rentals + two + fitSection(ctx) + (bk && !bk.due ? bk.card : '') + books + year + reads);
+    return M.page(head2 + (bk && bk.due ? bk.strip : '') + strip + period + (ledgerWaits ? '' : briefSection(ctx, todo.length)) + rentals + two + fitSection(ctx) + (bk && !bk.due ? bk.card : '') + books + year + reads);
   }
   const bkm = booksMonthly(ctx);
   return M.page(top + (bkm && bkm.due ? bkm.strip : '') + figs + winNote + briefSection(ctx, found.length) + salesSection(ctx) + needs + workSection(ctx) + fitSection(ctx) + (bkm && !bkm.due ? bkm.card : '') + appsRow + goBand + reads + other);
