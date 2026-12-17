@@ -347,7 +347,8 @@ function rentals(ctx) {
   }).join('');
   return `${top(ctx, 'Rentals')}${seg(q)}
     <div class="ph-grid three">${tile('Booked', pctWord(all.occ))}${tile('Nights', F.num(all.nights))}${tile('Per night', Number.isFinite(all.adr) ? F.exact(all.adr, 0) : '—')}</div>
-    ${cards}`;
+    ${cards}
+    <p class="ph-foot">The calendar, bookings and books tie-out are there when you open this on a computer.</p>`;
 }
 
 function propSheet(ctx, id) {
