@@ -333,8 +333,10 @@ function rentals(ctx) {
   const st = stays(ctx), q = ctx.q, w = q.window(), sp = span(ctx, st);
   const all = measure(st, st.properties, sp.from, sp.to);
   const base = document.body.dataset.base || '';
+  let incomeTotal = 0;
   const cards = st.properties.map(p => {
     const m = measure(st, [p], sp.from, sp.to), pr = profitOf(st, p.id, w), ph = photo(p), ng = nextGuest(st, p.id)[0];
+    incomeTotal += pr ? pr.income : m.gross;
     const here = ng && ng.in <= st.asOf;
     return `<button class="ph-prop" data-act="psheet" data-arg="prop:${esc(p.id)}">
       <div class="ph-photo"${ph ? ` style="background-image:url('${esc(ph.startsWith('data:') ? ph : base + ph)}')"` : ''}>
@@ -350,7 +352,9 @@ function rentals(ctx) {
   return `${top(ctx, 'Rentals')}${seg(q)}
     <p class="ph-sub">${esc(when)}</p>
     <div class="ph-grid three">${tile('Booked', pctWord(all.occ))}${tile('Nights', F.num(all.nights))}${tile('Per night', Number.isFinite(all.adr) ? F.exact(all.adr, 0) : '—')}</div>
+    <p class="ph-sub">Income total: ${F.money(incomeTotal)}</p>
     ${cards}
+    <p class="ph-foot">Income and profit are from the books, by the day a payout landed, so they will not match the gross for nights stayed on a computer.</p>
     <p class="ph-foot">The calendar, bookings and books tie-out are there when you open this on a computer.</p>`;
 }
 

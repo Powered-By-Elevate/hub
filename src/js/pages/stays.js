@@ -355,7 +355,7 @@ export function tieout(ctx) {
   /* a month the books have not finished is not a short month: its difference closes once the rest of the month is in */
   const open = m => m === b.through.slice(0, 7) && b.through < `${m}-${String(new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()).padStart(2, '0')}`;
   const unfinished = rows.some(r => open(r.m));
-  const table = U.table({ cols: [col('Month'), col(`Guests paid (${sys})`, true), col(`Rental income (${led})`, true), col('Difference', true), col('Site fees', true), col('Reached the bank', true)],
+  const table = U.table({ cols: [col('Month'), col(`Guests paid (${sys})`, true), col(`Rental income (${led})`, true), col('Difference (books less bookings)', true), col('Site fees', true), col('Reached the bank', true)],
     rows: [...rows].reverse().map(r => ({ cells: [esc(F.monthName(r.m, true)) + (open(r.m) ? `, to ${esc(shortDay(b.through))}` : ''), F.exact(r.booked, 2), F.exact(r.income, 2),
       `<span class="${Math.abs(r.income - r.booked) < 1 ? 'cm-up' : ''}">${F.exact(r.income - r.booked, 2)}</span>`, F.exact(r.fees, 2), F.exact(r.income - r.fees, 2)] })) });
   const name = id => (st.properties.find(p => p.id === id) || {}).name || '';
