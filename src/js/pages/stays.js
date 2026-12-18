@@ -352,8 +352,11 @@ export function tieout(ctx) {
     { from: led, label: 'Reached the bank', value: F.usd(income - fees), sub: 'rental income less the fees' },
     { label: 'Payouts matched', value: `${F.num(b.matched)} of ${F.num(b.payouts - pennies)}`, sub: `to a booking, to the dollar${pennies ? `. ${F.plural(pennies, 'one-cent payout', 'one-cent payouts')} left out as rounding` : ''}` },
   ]);
+  /* a month the books have not finished is not a short month: its difference closes once the rest of the month is in */
+  const open = m => m === b.through.slice(0, 7) && b.through < `${m}-${String(new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()).padStart(2, '0')}`;
+  const unfinished = rows.some(r => open(r.m));
   const table = U.table({ cols: [col('Month'), col(`Guests paid (${sys})`, true), col(`Rental income (${led})`, true), col('Difference', true), col('Site fees', true), col('Reached the bank', true)],
-    rows: [...rows].reverse().map(r => ({ cells: [esc(F.monthName(r.m, true)), F.exact(r.booked, 2), F.exact(r.income, 2),
+    rows: [...rows].reverse().map(r => ({ cells: [esc(F.monthName(r.m, true)) + (open(r.m) ? `, to ${esc(shortDay(b.through))}` : ''), F.exact(r.booked, 2), F.exact(r.income, 2),
       `<span class="${Math.abs(r.income - r.booked) < 1 ? 'cm-up' : ''}">${F.exact(r.income - r.booked, 2)}</span>`, F.exact(r.fees, 2), F.exact(r.income - r.fees, 2)] })) });
   const name = id => (st.properties.find(p => p.id === id) || {}).name || '';
   const byId = new Map(st.bookings.map(x => [x.id, x]));
@@ -368,7 +371,7 @@ export function tieout(ctx) {
   return M.page(M.head({ eyebrow: 'Rentals', title: 'Books tie-out', stamp: `${esc(led)} through ${esc(shortDay(b.through))}`,
     line: `For payouts from January 1 to ${esc(longDay(b.through))}, ${esc(sys)} shows guests paid <b>${F.usd(booked)}</b> and ${esc(led)} holds <b>${F.usd(income)}</b> of rental income, <b>${pct.toFixed(1)}%</b> apart. <b>${F.num(b.matched)}</b> of <b>${F.num(b.payouts - pennies)}</b> payouts in the books match a booking to the dollar. This page counts money by the day the payout landed, so it will not equal the gross on the Rentals overview and Bookings pages, which count the nights stayed.` })
     + figs
-    + M.section({ title: 'Month by month', note: 'A booking counts in the month its payout landed, which is the day after check-in. Taxes the booking site collects and remits are in neither column. Books kept from the booking site\u2019s own payout reports differ from the booking system in a few usual ways: a cancelled booking that still paid part, a changed reservation, and a payout that lands in a different month than the stay.', body: table })
+    + M.section({ title: 'Month by month', note: (unfinished ? `The last month is still open: it runs to ${esc(shortDay(b.through))} only, so its difference closes once the month\u2019s books are in. ` : '') + 'A booking counts in the month its payout landed, which is the day after check-in. Taxes the booking site collects and remits are in neither column. Books kept from the booking site\u2019s own payout reports differ from the booking system in a few usual ways: a cancelled booking that still paid part, a changed reservation, and a payout that lands in a different month than the stay.', body: table })
     + `<div class="st-two">${M.section({ title: 'In the books, no booking found', note: `Payouts since the books begin, any year, in ${esc(led)} with no booking of the same amount near that date. Books kept by payout date hold several bookings in one payout, so some of these are expected.`, body: left })}
        ${M.section({ title: 'Booked, not found in the books', note: `Bookings from ${esc(sys)} since the books begin, whose payout is not in ${esc(led)} at the same amount.`, body: right })}</div>`
     + (manage ? `<p class="cm-quiet">${esc(led)} also holds ${F.usd(manage)} of management income in ${esc(year)}. It is not from these rentals' own bookings, so it sits outside this comparison and inside Finance.</p>` : ''));
