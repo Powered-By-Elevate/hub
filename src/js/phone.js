@@ -353,8 +353,8 @@ function rentals(ctx) {
     <p class="ph-sub">${esc(when)}</p>
     <div class="ph-grid three">${tile('Booked', pctWord(all.occ))}${tile('Nights', F.num(all.nights))}${tile('Per night', Number.isFinite(all.adr) ? F.exact(all.adr, 0) : '—')}</div>
     <p class="ph-sub">Income total: ${F.money(incomeTotal)}</p>
-    ${cards}
     <p class="ph-foot">Income and profit are from the books, by the day a payout landed, so they will not match the gross for nights stayed on a computer.</p>
+    ${cards}
     <p class="ph-foot">The calendar, bookings and books tie-out are there when you open this on a computer.</p>`;
 }
 
