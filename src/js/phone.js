@@ -329,16 +329,12 @@ function nextGuest(st, id) {
   return st.bookings.filter(b => b.status !== 'cancelled' && b.p === id && b.out > st.asOf).sort((a, b) => a.in < b.in ? -1 : 1);
 }
 
-/* Matt, 2026-12-18: the cards round each figure to the nearest $K, so five rounded cards can add to
-   $1K less than the rounded total. When they do not tie, the total shows one decimal. No figure changes. */
+/* The total reads in the same units as the cards: rounded $K with a short note when any card is
+   rounded, exact dollars when the cards are exact. No figure changes. */
 function totalWord(total, parts) {
-  const k = v => (Math.abs(v) >= 1e4 ? Math.round(Math.abs(v) / 1e3) : null);
-  const ks = parts.map(k);
-  if (Math.abs(total) >= 1e4 && ks.every(x => x !== null) && F.money(total) !== '\u2014'
-      && ks.reduce((a, b) => a + b, 0) !== k(total) && parts.every(v => v >= 0)) {
-    return '$' + (total / 1e3).toFixed(1) + 'K';
-  }
-  return F.money(total);
+  const word = F.money(total);
+  if (word === '\u2014' || !parts.some(v => Math.abs(v) >= 1e4)) return word;
+  return `${word}, cards are rounded`;
 }
 
 function rentals(ctx) {
