@@ -329,14 +329,28 @@ function nextGuest(st, id) {
   return st.bookings.filter(b => b.status !== 'cancelled' && b.p === id && b.out > st.asOf).sort((a, b) => a.in < b.in ? -1 : 1);
 }
 
+/* Matt, 2026-12-18: the cards round each figure to the nearest $K, so five rounded cards can add to
+   $1K less than the rounded total. When they do not tie, the total shows one decimal. No figure changes. */
+function totalWord(total, parts) {
+  const k = v => (Math.abs(v) >= 1e4 ? Math.round(Math.abs(v) / 1e3) : null);
+  const ks = parts.map(k);
+  if (Math.abs(total) >= 1e4 && ks.every(x => x !== null) && F.money(total) !== '\u2014'
+      && ks.reduce((a, b) => a + b, 0) !== k(total) && parts.every(v => v >= 0)) {
+    return '$' + (total / 1e3).toFixed(1) + 'K';
+  }
+  return F.money(total);
+}
+
 function rentals(ctx) {
   const st = stays(ctx), q = ctx.q, w = q.window(), sp = span(ctx, st);
   const all = measure(st, st.properties, sp.from, sp.to);
   const base = document.body.dataset.base || '';
   let incomeTotal = 0;
+  const shown = [];
   const cards = st.properties.map(p => {
     const m = measure(st, [p], sp.from, sp.to), pr = profitOf(st, p.id, w), ph = photo(p), ng = nextGuest(st, p.id)[0];
     incomeTotal += pr ? pr.income : m.gross;
+    shown.push(pr ? pr.income : m.gross);
     const here = ng && ng.in <= st.asOf;
     return `<button class="ph-prop" data-act="psheet" data-arg="prop:${esc(p.id)}">
       <div class="ph-photo"${ph ? ` style="background-image:url('${esc(ph.startsWith('data:') ? ph : base + ph)}')"` : ''}>
@@ -352,7 +366,7 @@ function rentals(ctx) {
   return `${top(ctx, 'Rentals')}${seg(q)}
     <p class="ph-sub">${esc(when)}</p>
     <div class="ph-grid three">${tile('Booked', pctWord(all.occ))}${tile('Nights', F.num(all.nights))}${tile('Per night', Number.isFinite(all.adr) ? F.exact(all.adr, 0) : '—')}</div>
-    <p class="ph-sub">Income total: ${F.money(incomeTotal)}</p>
+    <p class="ph-sub">Income total: ${totalWord(incomeTotal, shown)}</p>
     <p class="ph-foot">Income and profit are from the books, by the day a payout landed, so they will not match the gross for nights stayed on a computer.</p>
     ${cards}
     <p class="ph-foot">The calendar, bookings and books tie-out are there when you open this on a computer.</p>`;
