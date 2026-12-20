@@ -1371,7 +1371,9 @@ async function onClick(ev) {
       fetch(off, { method: 'POST', credentials: 'same-origin' }).then(async r => {
         if (r.ok) return liveConnections();
         const d = await r.json().catch(() => null);
-        if (r.status === 403 && d && d.error === 'fresh_signin') {
+        if (r.status === 403 && d && d.error === 'passkey_required') {
+          if (confirm('For your security, add a passkey before connecting or disconnecting software. Add a passkey now?')) location.href = d.setup && /^\/[A-Za-z0-9/_-]*$/.test(d.setup) ? d.setup : '/auth/passkey';
+        } else if (r.status === 403 && d && d.error === 'fresh_signin') {
           if (confirm('For your security, sign in again before changing a connection. Sign in again now?')) location.href = d.signout && /^\/[A-Za-z0-9/_-]*$/.test(d.signout) ? d.signout : '/auth/signout';
         } else alert('That did not disconnect. Please try again.');
       }).catch(() => { alert('That did not disconnect. Please try again.'); liveConnections(); });

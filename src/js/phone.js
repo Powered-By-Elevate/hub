@@ -329,10 +329,10 @@ function nextGuest(st, id) {
   return st.bookings.filter(b => b.status !== 'cancelled' && b.p === id && b.out > st.asOf).sort((a, b) => a.in < b.in ? -1 : 1);
 }
 
-/* The total reads in the same units as the cards: rounded $K with a short note when any card is
-   rounded, exact dollars when the cards are exact. No figure changes. */
+/* The total shows the exact dollar figure, the way the cards under it do. Display only, no figure
+   changes. A card of $10K or more is still compacted by money(), so the note says so then. */
 function totalTile(total, parts) {
-  const word = F.money(total);
+  const word = F.exact(total, 0);
   const rounded = word !== '\u2014' && parts.some(v => Math.abs(v) >= 1e4);
   return `<div class="ph-grid one">${tile('Income', word, rounded ? 'cards are rounded' : '')}</div>`;
 }
