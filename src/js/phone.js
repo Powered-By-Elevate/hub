@@ -331,10 +331,10 @@ function nextGuest(st, id) {
 
 /* The total reads in the same units as the cards: rounded $K with a short note when any card is
    rounded, exact dollars when the cards are exact. No figure changes. */
-function totalWord(total, parts) {
+function totalTile(total, parts) {
   const word = F.money(total);
-  if (word === '\u2014' || !parts.some(v => Math.abs(v) >= 1e4)) return word;
-  return `${word}, cards are rounded`;
+  const rounded = word !== '\u2014' && parts.some(v => Math.abs(v) >= 1e4);
+  return `<div class="ph-grid one">${tile('Income', word, rounded ? 'cards are rounded' : '')}</div>`;
 }
 
 function rentals(ctx) {
@@ -362,7 +362,7 @@ function rentals(ctx) {
   return `${top(ctx, 'Rentals')}${seg(q)}
     <p class="ph-sub">${esc(when)}</p>
     <div class="ph-grid three">${tile('Booked', pctWord(all.occ))}${tile('Nights', F.num(all.nights))}${tile('Per night', Number.isFinite(all.adr) ? F.exact(all.adr, 0) : '—')}</div>
-    <p class="ph-sub">Income total: ${totalWord(incomeTotal, shown)}</p>
+    ${totalTile(incomeTotal, shown)}
     <p class="ph-foot">Income and profit are from the books, by the day a payout landed, so they will not match the gross for nights stayed on a computer.</p>
     ${cards}
     <p class="ph-foot">The calendar, bookings and books tie-out are there when you open this on a computer.</p>`;
