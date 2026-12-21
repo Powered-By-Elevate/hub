@@ -2643,6 +2643,10 @@ body.embedded { --fit: 1; }
 .st-track { position: relative; height: 34px; border-radius: 8px; background: repeating-linear-gradient(to right, transparent 0, transparent calc(100% / 35 - 1px), var(--rule) calc(100% / 35 - 1px), var(--rule) calc(100% / 35)); border: 1px solid var(--rule); }
 .st-track b { position: absolute; top: 4px; bottom: 4px; border-radius: 6px; color: #fff; font-size: 11px; font-weight: 600; display: flex; align-items: center; overflow: hidden; }
 .st-track b span { padding: 0 8px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.st-track b { container-type: inline-size; }
+.st-track b .gi { display: none; }
+@container (max-width: 50px) { .st-track b .gf { display: none; } .st-track b .gi { display: block; padding: 0; width: 100%; text-align: center; overflow: visible; } }
+@container (max-width: 26px) { .st-track b .gi { font-size: 9.5px; letter-spacing: -.02em; } }
 @media (max-width: 900px) { .st-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-row { grid-template-columns: 110px minmax(520px, 1fr); } }
 
 .st-card[data-act] { cursor: pointer; transition: transform .16s ease, box-shadow .16s ease; }

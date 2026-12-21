@@ -254,11 +254,14 @@ export function calendar(ctx) {
   const { props } = pick(ctx, st), today = D(st.asOf), days = 35;
   const head = Array.from({ length: days }, (_, k) => { const t = today + k * DAY, d = new Date(t), wk = d.getUTCDay();
     return `<span class="${wk === 0 || wk === 6 ? 'we' : ''}${d.getUTCDate() === 1 || k === 0 ? ' m' : ''}">${d.getUTCDate() === 1 || k === 0 ? `<em>${d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })}</em>` : ''}${d.getUTCDate()}</span>`; }).join('');
+  /* a one- or two-night bar is too short for a name, so it carries the initials too and its own width picks
+     which one shows (a container query in hub.css): "Drew K." reads DK where it used to read "Dre…" */
+  const initials = g => String(g || '').split(/\s+/).map(w => (w.match(/[A-Za-z]/) || [''])[0].toUpperCase()).join('').slice(0, 2);
   const rows = props.map(p => {
     const colour = C.seriesColour(st.properties.indexOf(p));
     const bars = st.bookings.filter(b => live(b) && b.p === p.id && D(b.out) > today && D(b.in) < today + days * DAY).map(b => {
       const a = Math.max(0, (D(b.in) - today) / DAY + 0.5), z = Math.min(days, (D(b.out) - today) / DAY + 0.5);
-      return `<b style="left:${(a / days * 100).toFixed(2)}%;width:${((z - a) / days * 100).toFixed(2)}%;background:${colour}" title="${esc(b.guest || 'Guest')}: ${esc(shortDay(b.in))} to ${esc(shortDay(b.out))}${b.ch ? `, ${esc(b.ch)}` : ''}"><span>${esc(b.guest || '')}</span></b>`; }).join('');
+      return `<b style="left:${(a / days * 100).toFixed(2)}%;width:${((z - a) / days * 100).toFixed(2)}%;background:${colour}" title="${esc(b.guest || 'Guest')}: ${esc(shortDay(b.in))} to ${esc(shortDay(b.out))}${b.ch ? `, ${esc(b.ch)}` : ''}"><span class="gf">${esc(b.guest || '')}</span><span class="gi" aria-hidden="true">${esc(initials(b.guest))}</span></b>`; }).join('');
     const booked = measure(st, [p], today, today + days * DAY);
     return `<div class="st-row"><div class="st-rname"><b>${esc(p.name)}</b><span>${share(booked.occ)} booked</span></div><div class="st-track">${bars}</div></div>`; }).join('');
   const all = measure(st, props, today, today + days * DAY);
