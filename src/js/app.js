@@ -664,11 +664,15 @@ function bar() {
     <div class="basis" role="group" aria-label="Basis" ${off}>
       ${BASIS.map(b => {
     const dead = !moves;
+    const why = String(app.page).startsWith('stay-')
+      ? 'Rentals pages read the booking system day by day, so the period buttons apply to the Finance pages'
+      : 'This page reads a position as of its month, so a window would not change a figure on it';
     return `<button data-act="basis" data-arg="${b.id}" aria-pressed="${!dead && s.data.basis === b.id}"
-          ${dead ? 'disabled title="This page reads a position as of its month, so a window would not change a figure on it"' : ''}
+          ${dead ? `disabled title="${why}"` : ''}
         >${b.name}</button>`;
   }).join('')}
     </div>
+    ${!moves && String(app.page).startsWith('stay-') ? '<span class="basis-note">Read day by day. Periods apply to Finance.</span>' : ''}
     <span class="bar-gap"></span>
     <button class="pill" data-act="menu" data-arg="role" aria-expanded="${app.menu === 'role'}">
       ${who && who.kind === 'person'
