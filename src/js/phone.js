@@ -16,6 +16,7 @@ import { mount as cameraMount } from './camera.js';
 import * as U from './ui.js';
 import { esc, icon, brandMark } from './icons.js';
 import { measure, span, photo } from './pages/stays.js';
+import { bookingsOf, measure as bkMeasure } from './pages/bookings.js';
 import { agencyPhone, agencySheet, AG_PHONE } from './pages/agency.js';
 import { countUp } from './world.js';
 import { available as askOn } from './ask.js';
@@ -395,6 +396,22 @@ function propSheet(ctx, id) {
       <div><b>${esc(b.guest || 'Guest')}</b><span>${F.plural(Math.max(1, Math.round((D(b.out) - D(b.in)) / DAY)), 'night', 'nights')} · ${esc(b.ch || '')}</span></div></li>`).join('')}</ul>` : '<p class="ph-sub">Nothing booked ahead.</p>'}`;
 }
 
+/* ---------------------------------------------------------------- bookings */
+
+/* a studio's sessions and money from HoneyBook through Zapier (pages/bookings.js), the same figures as the page */
+function studio(ctx) {
+  const b = bookingsOf(ctx), m = bkMeasure(b);
+  const next = m.ahead.slice(0, 6);
+  return `${top(ctx, 'Bookings')}
+    <section class="ph-hero"><span class="ph-eyebrow">${m.ahead.length === 1 ? 'Session' : 'Sessions'} in the next 90 days</span>
+      <strong>${F.num(m.ahead.length)}</strong><p>Worth ${F.money(m.aheadValue)}, from ${esc(b.source || 'HoneyBook')} through ${esc(b.via || 'Zapier')}.</p></section>
+    <div class="ph-grid three">${tile(`Paid in ${m.year}`, F.money(m.received))}${tile('Still owed', F.money(m.stillOwed))}${tile('Inquiries', F.num(m.inquiries.length), 'not booked yet')}</div>
+    <section class="ph-card"><h3>Coming up</h3>${next.length ? `<ul class="ph-list">${next.map(x => `<li>
+      <span class="ph-date"><b>${esc(shortDay(x.date).split(' ')[1])}</b>${esc(shortDay(x.date).split(' ')[0])}</span>
+      <div><b>${esc(x.client || 'A client')}</b><span>${esc(x.type || x.name || '')}${Number.isFinite(x.total) && x.total - (x.paid || 0) > 0.005 ? ` · ${F.money(x.total - (x.paid || 0))} owed` : ' · paid'}</span></div></li>`).join('')}</ul>` : '<p class="ph-sub">Nothing booked over the next 90 days.</p>'}</section>
+    <p class="ph-foot">Every payment, invoice and inquiry is there when you open this on a computer.</p>`;
+}
+
 /* ------------------------------------------------------------------- money */
 
 const LINES = [['cor', 'Direct costs'], ['labor', 'Payroll'], ['facility', 'Facilities'], ['equip', 'Equipment'], ['sales', 'Marketing'],
@@ -432,6 +449,7 @@ function money(ctx) {
 function tabsFor(ctx, app, pages) {
   const t = [['home', 'Home', 'compass']];
   if (stays(ctx)) t.push(['stays', (ctx.s.pages().find(p => p.id === 'stay-home') || {}).name || 'Rentals', 'store']);
+  if (bookingsOf(ctx) && ctx.s.pages().find(p => p.id === 'bk-home')) t.push(['bookings', 'Bookings', 'clock']);
   /* an agency: its six chairs behind one tab, picked from a row of chips */
   if (ctx.q.data.agency && ctx.s.pages().find(p => p.id === 'ag-pulse')) t.push(['agency', 'Agency', 'gauge']);
   t.push(['money', 'Money', 'wallet']);
@@ -445,6 +463,7 @@ export function draw(ctx, app, pages) {
   if (!tabs.find(t => t[0] === state.tab)) state.tab = 'home';
   let body;
   if (state.tab === 'stays') body = rentals(ctx);
+  else if (state.tab === 'bookings') body = studio(ctx);
   else if (state.tab === 'agency') body = `${top(ctx, 'Agency')}<div class="ph-chips" role="tablist">${AG_PHONE.map(([id, name]) =>
     `<button class="${id === state.ag ? 'on' : ''}" data-act="pag" data-arg="${id}" role="tab" aria-selected="${id === state.ag}">${esc(name)}</button>`).join('')}</div>${agencyPhone(ctx, state.ag)}`;
   else if (state.tab === 'money') body = money(ctx);

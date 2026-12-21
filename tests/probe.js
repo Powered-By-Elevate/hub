@@ -2428,6 +2428,38 @@ async function main() {
     ok(herr.length === 0, 'harborlight: no page errors while walking Rentals', herr.slice(0, 2).join(' | '));
     await hp.close();
   }
+  /* The studio sample (prospects/fernhollow, tenant/zaprecords.py demo): invented HoneyBook records run through the
+     real Zapier mapping. The Bookings page and the Pipeline page it feeds must draw, say nothing broken, carry
+     the source line, and the phone must offer its Bookings tab. */
+  {
+    const fp = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+    const ferr = [];
+    fp.on('pageerror', e => ferr.push(String(e)));
+    fp.on('console', m => { if (m.type() === 'error') ferr.push(m.text()); });
+    await fp.goto(base + 'fernhollow/', { waitUntil: 'domcontentloaded' });
+    await fp.waitForFunction(() => window.__hub !== undefined, null, { timeout: 20000 });
+    await fp.waitForTimeout(400);
+    const have = await fp.evaluate('window.__hub.pages()');
+    ok(have.includes('bk-home') && have.includes('pipeline-home'), 'fernhollow: Bookings and Pipeline are offered', have.join(','));
+    for (const id of ['bk-home', 'pipeline-home']) {
+      for (const [w, h] of [[1440, 950], [390, 844]]) {
+        await fp.setViewportSize({ width: w, height: h });
+        await fp.evaluate(`window.__hub.go('${id}')`);
+        await fp.waitForTimeout(300);
+        const t = await fp.evaluate(() => document.body.innerText);
+        ok(!/\b(NaN|undefined|Infinity|\[object)/.test(t), `fernhollow/${id}/${w}: nothing broken in the text`);
+        const wide = await fp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        ok(wide <= 1, `fernhollow/${id}/${w}: the page does not scroll sideways`, `${wide}px`);
+        if (id === 'bk-home' && w === 1440) {
+          ok(/From HoneyBook through Zapier/.test(t), 'fernhollow: the Bookings page names its source');
+          ok(/Coming up/.test(t) && /Open inquiries/.test(t) && /Still owed/.test(t), 'fernhollow: sessions, inquiries and owed are on the page');
+          ok((await fp.evaluate(() => document.querySelectorAll('.cm-card table tbody tr').length)) > 5, 'fernhollow: the tables have rows');
+        }
+      }
+    }
+    ok(!ferr.length, 'fernhollow: no page errors', ferr.slice(0, 3).join(' | '));
+    await fp.close();
+  }
 
   await browser.close();
   server.close();

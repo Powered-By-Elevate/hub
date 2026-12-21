@@ -283,6 +283,7 @@ function doorWhy(id, ind) {
     'docs-home': 'The paperwork behind the figures',
     'books-home': 'Questions on your transactions, and where your statements go',
     'stay-home': 'Bookings, occupancy and nightly rate, with who is checking in next',
+    'bk-home': 'Sessions booked ahead, open inquiries, and what is paid and owed',
   }[id] || '';
 }
 

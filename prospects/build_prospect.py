@@ -25,6 +25,8 @@ the published site at /<id>/. Anything private stays in local-only/. Its keys:
     stays        true for a host: turns the Rentals pages on and fills them with tenant/stays.py demo(), an
                  invented host (five rentals, bookings, payouts, profit by rental), so they can be walked with
                  no client data
+    bookings     true for a studio: turns the Bookings page on and fills it, and the Pipeline page, with
+                 tenant/zaprecords.py demo(), invented HoneyBook records run through the real mapping
     modulesOff   product modules to leave out, e.g. ["people"]
     viewer       the one person the demo is made for: {name, title, role,
                  lands}. The Hub opens signed in as them, greets them by first
@@ -102,6 +104,8 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
     product["tenant"] = {"id": spec["id"], "company": spec["displayName"], "sample": True}
     if spec.get("stays"):   # a host: the Rentals pages are on, and the sample below fills them (tenant/stays.py demo)
         product["tenant"]["stays"] = True
+    if spec.get("bookings"):   # a studio: the Bookings page is on, and the sample below fills it (tenant/zaprecords.py demo)
+        product["tenant"]["bookings"] = True
     product["demoNotice"] = spec.get("notice") or product.get("demoNotice", "")
     viewer = spec.get("viewer")
     if viewer:
@@ -136,6 +140,20 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
         else:
             doc["stays"] = json.loads(kept.read_text(encoding="utf-8"))
         ind["lines"] = {**(ind.get("lines") or {}), "cor": "Cost of stays", "facility": "The properties", "equip": "Repairs & furnishings"}
+
+    if spec.get("bookings"):
+        # made again wherever tenant/ exists and kept beside the spec for the public mirror, which holds tenant/ back
+        kept = spec_path.parent / "bookings.json"
+        if (HUB / "tenant" / "zaprecords.py").exists():
+            sys.path.insert(0, str(HUB / "tenant"))
+            import zaprecords  # noqa: E402
+            got = zaprecords.demo()
+            kept.write_text(json.dumps(got, separators=(",", ":")) + "\n", encoding="utf-8")
+        else:
+            got = json.loads(kept.read_text(encoding="utf-8"))
+        doc["bookings"] = got["bookings"]
+        if got.get("pipeline"):
+            doc["pipeline"] = got["pipeline"]
 
     configs = {"product": product, "brands": {**brands, "brands": {spec["id"]: brand}},
                "industries": {**inds, "industries": [ind]}, "connectors": conns, "roles": roles}

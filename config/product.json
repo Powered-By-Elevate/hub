@@ -306,6 +306,14 @@
       "icon": "people",
       "hidden": true
     },
+    "bk-home": {
+      "module": "pipeline",
+      "name": "Bookings",
+      "rank": 45,
+      "icon": "clock",
+      "requires": "bookings",
+      "$note": "Sessions booked ahead, open inquiries, and paid against owed, from HoneyBook or other software through Elevate's Zapier app (tenant/zaprecords.py). On for a client whose Zaps send, or who picked Zapier."
+    },
     "pipeline-home": {
       "module": "pipeline",
       "name": "Pipeline",

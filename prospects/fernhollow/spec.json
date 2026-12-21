@@ -1,0 +1,22 @@
+{
+ "id": "fernhollow",
+ "displayName": "Fernhollow Photography",
+ "industry": "services",
+ "bookings": true,
+ "notice": "Sample figures for a demonstration. Fernhollow Photography, every client, session, inquiry, payment and amount are invented. Nothing here belongs to a real studio.",
+ "overlay": {
+  "tagline": "Sessions booked ahead, inquiries waiting, and what clients have paid",
+  "entities": [
+   {"id": "FHP", "name": "Fernhollow Photography", "kind": "Photography studio"}
+  ],
+  "model": {"revM0": 14000, "units": 12, "crew": 1, "heads": 2}
+ },
+ "brand": {
+  "name": "Fernhollow Photography",
+  "mono": "FP",
+  "palette": {"accent": "#5B7A4A", "accentDeep": "#435C36", "accentLift": "#7A9A68", "tint": "#EEF3EA", "navy": "#1E2A1A"},
+  "look": "bright"
+ },
+ "modulesOff": ["people"],
+ "viewer": {"name": "Rowan Ellis", "title": "Owner", "role": "exec", "lands": "home"}
+}

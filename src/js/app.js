@@ -19,6 +19,7 @@ import { miscPages } from './pages/misc.js';
 import { hrPages, HR_PAGES, payOf } from './pages/hr.js';
 import { booksPages, routes as booksRoutes } from './pages/books.js';
 import { staysPages } from './pages/stays.js';
+import { bookingsPages } from './pages/bookings.js';
 import { agencyPages } from './pages/agency.js';
 import { settings as settingsPage, connectSheet, keySheet, FONT_PAIRS, requestRoute } from './cms.js';
 import * as Chooser from './chooser.js';
@@ -39,7 +40,7 @@ const BASIS = [
   { id: 'ttm', name: 'TTM' }, { id: 'fy', name: 'FY' },
 ];
 
-const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, ...staysPages, ...agencyPages, settings: settingsPage };
+const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, ...staysPages, ...bookingsPages, ...agencyPages, settings: settingsPage };
 
 const app = {
   cfg: null, s: null, q: null, data: {},
