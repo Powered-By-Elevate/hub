@@ -93,7 +93,7 @@ export function brand(b, fallback) {
     watermark: image(src.watermark),
     motif: image(src.motif),
     layers: layers(src.layers),                /* the mark split into the parts that move (tenant/motif_layers.py): the tide turns its sky and breaks its sea */
-    scene: ['compass', 'tide', 'camera'].includes(src.scene) ? src.scene : '',   /* how the brand's mark moves in the band: flight (the default) or a compass settling */
+    scene: ['compass', 'tide', 'camera'].includes(src.scene || f.scene) ? (src.scene || f.scene) : '',   /* a brand saved before its scene existed keeps the deployment's */   /* how the brand's mark moves in the band: flight (the default) or a compass settling */
     charm: CHARMS.includes(src.charm) ? src.charm : '',
     rider: !!src.rider,                      /* the charm also rides the marked point of a line chart: only for a brand that asks */   /* a small brand detail that turns up on hover: see settings.js CHARM */                 /* the brand's own mark, drifting across each page's band in the modern look */
     look: src.look === 'bright' ? 'bright' : src.look === 'modern' ? 'modern' : '',
