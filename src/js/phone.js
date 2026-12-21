@@ -337,11 +337,14 @@ const cardShown = v => {
   if (a >= 1e4) return s * Math.round(a / 1e3) * 1e3;
   return s * Math.round(a);
 };
-function totalTile(income, profit, incomeParts) {
-  const word = F.exact(income, 0);
-  const rounded = word !== '\u2014' && incomeParts.some(v => Math.abs(v) >= 1e4);
-  const note = rounded ? `Cards are rounded, so they add to ${F.money(incomeParts.reduce((t, v) => t + cardShown(v), 0))}` : '';
-  return `<div class="ph-grid">${tile('Income', word, note)}${tile('Profit', profit === null ? '\u2014' : F.exact(profit, 0))}</div>`;
+/* The tiles are exact; each card is rounded on its own, so the cards can add to a little less or more. When they
+   do, one line under both tiles says what each row of cards adds to. */
+function totalTile(income, profit, incomeParts, profitParts) {
+  const adds = (total, parts) => { const t = parts.reduce((a, v) => a + cardShown(v), 0); return Math.round(t) !== Math.round(total) ? t : null; };
+  const i = adds(income, incomeParts), p = profit === null ? null : adds(profit, profitParts);
+  const note = i !== null && p !== null ? `Each card is rounded, so the Income cards add to ${F.money(i)} and the Profit cards to ${F.money(p)}.`
+    : i !== null ? `Each card is rounded, so the Income cards add to ${F.money(i)}.` : p !== null ? `Each card is rounded, so the Profit cards add to ${F.money(p)}.` : '';
+  return `<div class="ph-grid">${tile('Income', F.exact(income, 0))}${tile('Profit', profit === null ? '\u2014' : F.exact(profit, 0))}</div>${note ? `<p class="ph-foot">${note}</p>` : ''}`;
 }
 
 function rentals(ctx) {
@@ -349,12 +352,13 @@ function rentals(ctx) {
   const all = measure(st, st.properties, sp.from, sp.to);
   const base = document.body.dataset.base || '';
   let incomeTotal = 0, profitTotal = 0, profitMissing = 0;
-  const shown = [];
+  const shown = [], shownProfit = [];
   const cards = st.properties.map(p => {
     const m = measure(st, [p], sp.from, sp.to), pr = profitOf(st, p.id, w), ph = photo(p), ng = nextGuest(st, p.id)[0];
     incomeTotal += pr ? pr.income : m.gross;
     if (pr) profitTotal += pr.net; else profitMissing++;
     shown.push(pr ? pr.income : m.gross);
+    if (pr) shownProfit.push(pr.net);
     const here = ng && ng.in <= st.asOf;
     return `<button class="ph-prop" data-act="psheet" data-arg="prop:${esc(p.id)}">
       <div class="ph-photo"${ph ? ` style="background-image:url('${esc(ph.startsWith('data:') ? ph : base + ph)}')"` : ''}>
@@ -370,8 +374,8 @@ function rentals(ctx) {
   return `${top(ctx, 'Rentals')}${seg(q)}
     <p class="ph-sub">${esc(when)}</p>
     <div class="ph-grid three">${tile('Booked', pctWord(all.occ))}${tile('Nights', F.num(all.nights))}${tile('Per night', Number.isFinite(all.adr) ? F.exact(all.adr, 0) : '—')}</div>
-    ${totalTile(incomeTotal, profitMissing ? null : profitTotal, shown)}
-    <p class="ph-foot">Income and profit are from the books, by the day a payout landed, so they will not match the gross for nights stayed on a computer.</p>
+    ${totalTile(incomeTotal, profitMissing ? null : profitTotal, shown, shownProfit)}
+    <p class="ph-foot">Income and profit come from the books, counted on the day each payout landed.</p>
     ${cards}
     <p class="ph-foot">The calendar, bookings and books tie-out are there when you open this on a computer.</p>`;
 }

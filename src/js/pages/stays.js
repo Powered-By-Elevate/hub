@@ -33,7 +33,8 @@ const cancelNote = b => !(b.gross > 0) ? '' : Number.isFinite(b.payout) && b.pay
   ? ` <span class="cm-quiet">A payout of ${F.exact(b.payout, 2)} is still on record, so the guest paid something.</span>`
   : ` <span class="cm-quiet">Cancelled. The amount is what the booking was listed at, and the data does not say it was paid.</span>`;
 const col = (name, n = false) => ({ name, n });
-const tiles = figs => `<div class="st-tiles">${figs.map(f => `<div class="cm-fig"${f.go ? ` data-act="go" data-arg="${esc(f.go)}" tabindex="0" role="button"` : ''}>${f.from ? `<span class="st-from">${esc(f.from)}</span>` : ''}<span class="cm-eyebrow">${f.label}</span><span class="cm-v${f.nowrap ? ' st-nw' : ''}">${F.figure(f.value)}</span>${f.sub ? `<span class="cm-sub">${f.sub}</span>` : ''}</div>`).join('')}</div>`;
+/* a figure with no source line keeps an empty one, so every figure in the row sits on the same line */
+const tiles = figs => { const anyFrom = figs.some(f => f.from); return `<div class="st-tiles">${figs.map(f => `<div class="cm-fig"${f.go ? ` data-act="go" data-arg="${esc(f.go)}" tabindex="0" role="button"` : ''}>${f.from ? `<span class="st-from">${esc(f.from)}</span>` : anyFrom ? '<span class="st-from" aria-hidden="true">&nbsp;</span>' : ''}<span class="cm-eyebrow">${f.label}</span><span class="cm-v${f.nowrap ? ' st-nw' : ''}">${F.figure(f.value)}</span>${f.sub ? `<span class="cm-sub">${f.sub}</span>` : ''}</div>`).join('')}</div>`; };
 const key = (props, all) => `<div class="st-key">${props.map(p => `<span><i style="background:${C.seriesColour(all.indexOf(p))}"></i>${esc(p.name)}</span>`).join('')}</div>`;
 /* a photo is the client's own file or an embedded image, never an address somewhere else */
 export const photo = p => typeof p.photo === 'string' && (/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo) || /^img\/[A-Za-z0-9._/-]+\.(png|jpe?g|webp)$/.test(p.photo)) ? p.photo : '';
@@ -369,12 +370,18 @@ export function tieout(ctx) {
     rows: openB.map(x => ({ cells: [esc(shortDay(x.in)) + `, ${x.in.slice(0, 4)}`, esc(name(x.p)), esc(x.guest || ''), F.exact(x.gross || 0, 2)] })) })
     : '<p class="cm-quiet">Every booking that should have paid out is in the books.</p>';
   return M.page(M.head({ eyebrow: 'Rentals', title: 'Books tie-out', stamp: `${esc(led)} through ${esc(shortDay(b.through))}`,
-    line: `This page counts money by the day each payout landed, so it will not equal the gross on the Rentals overview and Bookings pages, which count the nights stayed. The month picked at the top (${esc(F.monthName(ctx.q.view.month, true))}) is the month the books are closed through. This page reads the booking system, which runs to ${esc(shortDay(b.through))}.` })
+    line: `This page counts money by the day each payout landed, so it will not equal the gross on the Rentals overview and Bookings pages, which count the nights stayed. ${bookMonth(ctx.q)} The table runs on past it to ${esc(shortDay(b.through))}, the last day in the booking system.` })
     + figs
     + M.section({ title: 'Month by month', note: (unfinished ? `The last month is still open: it runs to ${esc(shortDay(b.through))} only, so its difference closes once the month\u2019s books are in. ` : '') + 'A booking counts in the month its payout landed, which is the day after check-in. Taxes the booking site collects and remits are in neither column. Books kept from the booking site\u2019s own payout reports differ from the booking system in a few usual ways: a cancelled booking that still paid part, a changed reservation, and a payout that lands in a different month than the stay.', body: table })
     + `<div class="st-two">${M.section({ title: 'In the books, no booking found', note: `Payouts since the books begin, any year, in ${esc(led)} with no booking of the same amount near that date. Books kept by payout date hold several bookings in one payout, so some of these are expected.`, body: left })}
        ${M.section({ title: 'Booked, not found in the books', note: `Bookings from ${esc(sys)} since the books begin, whose payout is not in ${esc(led)} at the same amount.`, body: right })}</div>`
     + (manage ? `<p class="cm-quiet">${esc(led)} also holds ${F.usd(manage)} of management income in ${esc(year)}. It is not from these rentals' own bookings, so it sits outside this comparison and inside Finance.</p>` : ''));
+}
+
+/* the month picked at the top, said the way its pill says it: a signed-off month is closed, a later one is tentative */
+function bookMonth(q) {
+  const m = q.view.month, word = esc(F.monthName(m, true));
+  return !q.closed || m > q.closed ? `The month picked at the top, ${word}, is the latest month in the finance books and stays tentative until it is signed off.` : `The month picked at the top, ${word}, is closed in the finance books.`;
 }
 
 export const staysPages = { 'stay-home': overview, 'stay-calendar': calendar, 'stay-bookings': bookings, 'stay-books': tieout };
