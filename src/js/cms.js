@@ -383,6 +383,7 @@ function connCard(c, s) {
       : locked(s) || s.tenant ? `<span class="conn-on"><i class="dot"></i>${PROSPECT ? 'Sample' : 'Connected'}</span>`
         : '<span class="conn-on" title="Connected"><i class="dot"></i></span>' + U.btn('Disconnect', { act: 'disconnect', arg: c.id, sm: true }))
     : locked(s) ? ''
+      : flow && c.key ? U.btn('Create connection key', { act: 'conn-key', arg: c.id, kind: 'primary', sm: true })
       : flow ? `<a class="btn sm primary" href="${esc(flow)}">Connect</a>`
         /* in a client's own Hub, software the portal cannot connect by itself is a request to Elevate */
         : s.tenant && requestRoute(s) ? U.btn('Request', { act: 'connect', arg: c.id, sm: true })
@@ -393,6 +394,24 @@ function connCard(c, s) {
     <span class="conn-meta" hidden>${esc(c.api)}</span>
     ${action}
   </article>`;
+}
+
+/* a connection key, shown the one time the portal hands it over (connect/zapier/key keeps only its hash) */
+export function keySheet(c, key) {
+  return `<div class="sheet key-sheet">
+    <div class="sheet-head">
+      ${connTile(c)}
+      <div style="flex:1"><h3 style="font-size:17px">Your ${esc(c.name)} connection key</h3>
+        <div class="muted small">Paste it into the Elevate Hub app when ${esc(c.name)} asks for it</div></div>
+      <button class="btn ghost sm" data-act="sheet-close" aria-label="Close">${icon('close', 15)}</button>
+    </div>
+    <div class="sheet-body">
+      <div class="ai-addr"><code id="conn-key-val">${esc(key)}</code><button class="btn" data-act="key-copy">Copy</button></div>
+      <p style="margin:12px 0 0"><b>Copy it now: it will not be shown again.</b> If it is lost, disconnect ${esc(c.name)} here and create a new key: the old one stops working.</p>
+      <p class="muted small" style="margin:10px 0 0">Anyone with this key can send records into your dashboard, and nothing else. It cannot read anything.</p>
+    </div>
+    <div class="sheet-foot">${U.btn('Done', { act: 'sheet-close', kind: 'primary' })}</div>
+  </div>`;
 }
 
 export function requestRoute(s) {

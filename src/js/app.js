@@ -20,7 +20,7 @@ import { hrPages, HR_PAGES, payOf } from './pages/hr.js';
 import { booksPages, routes as booksRoutes } from './pages/books.js';
 import { staysPages } from './pages/stays.js';
 import { agencyPages } from './pages/agency.js';
-import { settings as settingsPage, connectSheet, FONT_PAIRS, requestRoute } from './cms.js';
+import { settings as settingsPage, connectSheet, keySheet, FONT_PAIRS, requestRoute } from './cms.js';
 import * as Chooser from './chooser.js';
 import * as World from './world.js';
 import * as Gate from './gate.js';
@@ -1083,7 +1083,9 @@ function liveConnections() {
       (Array.isArray(d.ready) ? d.ready : []).filter(id => /^[a-z0-9-]{1,40}$/.test(id)).forEach(id => {
         cn.flows = cn.flows || {}; cn.off = cn.off || {};
         const v = d.via && /^[a-z0-9-]{1,40}$/.test(d.via[id] || '') ? d.via[id] : id;
-        cn.flows[id] = cn.flows[id] || `/connect/${v}/start`; cn.off[id] = cn.off[id] || `/connect/${v}/disconnect`; });
+        /* software reached through Zapier connects by a key the Hub makes here, not a sign-in elsewhere */
+        const keyed = (app.s.connector(id) || {}).key === true;
+        cn.flows[id] = cn.flows[id] || `/connect/${v}/${keyed ? 'key' : 'start'}`; cn.off[id] = cn.off[id] || `/connect/${v}/disconnect`; });
       app.s.live = d.connected; if (app.page) render(); } })
     .catch(() => { /* the page keeps what the build says */ });
 }
@@ -1379,6 +1381,23 @@ async function onClick(ev) {
       }).catch(() => { alert('That did not disconnect. Please try again.'); liveConnections(); });
       break;
     }
+    /* a connection key (Zapier): made by the portal, shown once in a sheet, never kept by the Hub */
+    case 'conn-key': {
+      const to = connectRoutes().flows[arg], c = app.s.connector(arg);
+      if (!c || !c.key || !/^\/connect\/[a-z0-9-]+\/key$/.test(to || '')) break;
+      if (app.s.live && app.s.live[arg] && !confirm(`Make a new ${c.name} key? The one you have now stops working, so paste the new one into ${c.name} too.`)) break;
+      fetch(to, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(async r => {
+        const d = await r.json().catch(() => null);
+        if (r.ok && d && typeof d.key === 'string') { openSheet(keySheet(c, d.key)); liveConnections(); return; }
+        if (r.status === 403 && d && d.error === 'passkey_required') {
+          if (confirm('For your security, add a passkey before connecting or disconnecting software. Add a passkey now?')) location.href = d.setup && /^\/[A-Za-z0-9/_-]*$/.test(d.setup) ? d.setup : '/auth/passkey';
+        } else if (r.status === 403 && d && d.error === 'fresh_signin') {
+          if (confirm('For your security, sign in again before changing a connection. Sign in again now?')) location.href = d.signout && /^\/[A-Za-z0-9/_-]*$/.test(d.signout) ? d.signout : '/auth/signout';
+        } else alert('That did not make a key. Please try again.');
+      }).catch(() => alert('That did not make a key. Please try again.'));
+      break;
+    }
+    case 'key-copy': { const b = el, v = document.getElementById('conn-key-val'); if (v && navigator.clipboard) navigator.clipboard.writeText(v.textContent).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); }).catch(() => {}); break; }
     case 'connect': if (Site.locked(app.s)) break; {
       const c = app.s.connector(arg);
       if (c) openSheet(connectSheet(c, app.s));
