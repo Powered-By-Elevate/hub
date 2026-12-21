@@ -559,3 +559,18 @@
    its left edge in the older look) had left it over the label (Matt, 2026-12-10) */
 :root[data-look="modern"][data-charm] .cm-strip .strip-item::after { left: auto; bottom: auto; right: 16px; top: 14px; inset-inline-start: auto; border: 0; border-radius: 0; transform-origin: center; }
 :root[data-look="modern"][data-charm="turtle"] .cm-strip .strip-item::after { top: auto; bottom: 12px; }
+
+/* the camera (brand.scene "camera", js/camera.js): one drawn camera in full colour, no copies behind it, and the
+   band takes a warm wash when its flash goes off */
+/* the camera keeps a column of its own at the right of every band, so the print it hangs never lands on the
+   page's words or its stamp */
+@media screen { :root[data-look="modern"][data-scene="camera"]:not([data-phone]) :is(.cm-head, .page-head) { padding-right: calc(min(15%, 160px) + clamp(30px, 4vw, 56px)); } }
+:root[data-look="modern"][data-scene="camera"] .m-wing { right: clamp(14px, 2vw, 28px); width: min(15%, 160px); }
+:root[data-look="modern"][data-scene="camera"] .m-plane:is(.p2, .p3) { display: none; }
+:root[data-look="modern"][data-scene="camera"] .m-plane.p1 { aspect-ratio: 3 / 4; --w: 100%; --x: 0%; --y: 2%; --o: 1; --z: 24; animation: none; }
+:root[data-look="modern"][data-scene="camera"] .m-plane.p1 b { background: none; animation: none; }
+:root[data-look="modern"][data-scene="camera"] .m-plane::before, :root[data-look="modern"][data-scene="camera"] .m-plane b::after { display: none; }
+:root[data-look="modern"][data-scene="camera"] .m-sky::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(40% 90% at 88% 20%, #fffbe8, transparent 70%); opacity: var(--flash, 0); }
+@media (max-width: 760px) { :root[data-look="modern"][data-scene="camera"] .m-wing { width: 22%; right: 3%; opacity: 1; }
+  :root[data-look="modern"][data-scene="camera"]:not([data-phone]) :is(.cm-head, .page-head) { padding-right: calc(22% + 20px); } }

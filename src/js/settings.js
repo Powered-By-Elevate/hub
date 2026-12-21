@@ -9,6 +9,7 @@
 import { brandVars } from './color.js';
 import { set as setTide } from './tide.js';
 import { set as setCompass } from './compass.js';
+import { set as setCamera } from './camera.js';
 import * as Safe from './safe.js';
 
 
@@ -212,14 +213,18 @@ export class Settings {
        (the agency they were made for). Every other brand keeps the quiet details (the badge that turns over,
        the charm beside a hovered row, the tab icon) and gets these two only when he says so: brand.rider and brand.motif. */
     if (brand.rider && brand.charm) root.dataset.rider = '1'; else delete root.dataset.rider;
-    if (brand.motif && brand.scene) root.dataset.scene = brand.scene; else delete root.dataset.scene;
+    /* the camera is drawn, not traced: it needs no motif, only the brand's own mark for the print it develops */
+    const cam = brand.scene === 'camera' && brand.logo ? brand.logo : '';
+    setCamera(cam);
+    if ((brand.motif && brand.scene) || cam) root.dataset.scene = brand.scene; else delete root.dataset.scene;
     const kind = brand.layers && brand.layers.kind === 'compass' ? 'compass' : 'tide';
     const L = brand.motif && brand.layers && brand.scene === kind ? brand.layers : null;
     setCompass(kind === 'compass' ? L : null);
     setTide(kind === 'tide' ? L : null);
-    if (L) { root.dataset.layers = '1';
+    if (L || cam) { root.dataset.layers = '1';
     } else delete root.dataset.layers;
-    if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }
+    if (cam && !brand.motif) { root.dataset.motif = '1'; root.style.removeProperty('--motif'); }
+    else if (brand.motif) { root.dataset.motif = '1'; root.style.setProperty('--motif', `url("${brand.motif}")`); } else { delete root.dataset.motif; root.style.removeProperty('--motif'); }
     /* a client's page was written before this look existed and does not name its stylesheet */
     if (root.dataset.look === 'modern' && !document.querySelector('link[href*="modern.css"]')) {
       const l = document.createElement('link'); l.rel = 'stylesheet';

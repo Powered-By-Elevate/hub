@@ -392,3 +392,9 @@ html[data-phone] .ph-brief > span { display: block; font-size: 13px; opacity: .7
 
 /* Watch on the phone home: what left its usual range (pages/misc.js watchFlags) */
 html[data-phone] .ph-watch div span b { font-weight: 650; display: inline; font-size: inherit; }
+
+/* the camera on the phone hero: one camera at the right, in full colour */
+html[data-phone][data-scene="camera"] .ph-hero .m-wing { right: 3%; width: 21%; }
+html[data-phone][data-scene="camera"] .ph-hero { padding-right: calc(21% + 22px); }
+html[data-phone][data-scene="camera"] .ph-hero .m-plane.p1 { aspect-ratio: 3 / 4; --w: 100%; --x: 0%; --y: 2%; --o: 1; }
+html[data-phone][data-scene="camera"] .ph-hero .m-plane:is(.p2, .p3) { display: none; }
