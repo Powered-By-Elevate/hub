@@ -329,23 +329,31 @@ function nextGuest(st, id) {
   return st.bookings.filter(b => b.status !== 'cancelled' && b.p === id && b.out > st.asOf).sort((a, b) => a.in < b.in ? -1 : 1);
 }
 
-/* The total shows the exact dollar figure, the way the cards under it do. Display only, no figure
-   changes. A card of $10K or more is still compacted by money(), so the note says so then. */
-function totalTile(total, parts) {
-  const word = F.exact(total, 0);
-  const rounded = word !== '\u2014' && parts.some(v => Math.abs(v) >= 1e4);
-  return `<div class="ph-grid one">${tile('Income', word, rounded ? 'cards are rounded' : '')}</div>`;
+/* The totals show the exact dollar figure, the way the cards under them do. Display only, no figure
+   changes. A card of $10K or more is still compacted by money(), so the note says what the cards add to. */
+const cardShown = v => {
+  const a = Math.abs(v), s = v < 0 ? -1 : 1;
+  if (a >= 1e6) return s * Math.round(a / (a >= 1e8 ? 1e6 : 1e5)) * (a >= 1e8 ? 1e6 : 1e5);
+  if (a >= 1e4) return s * Math.round(a / 1e3) * 1e3;
+  return s * Math.round(a);
+};
+function totalTile(income, profit, incomeParts) {
+  const word = F.exact(income, 0);
+  const rounded = word !== '\u2014' && incomeParts.some(v => Math.abs(v) >= 1e4);
+  const note = rounded ? `Cards are rounded, so they add to ${F.money(incomeParts.reduce((t, v) => t + cardShown(v), 0))}` : '';
+  return `<div class="ph-grid">${tile('Income', word, note)}${tile('Profit', profit === null ? '\u2014' : F.exact(profit, 0))}</div>`;
 }
 
 function rentals(ctx) {
   const st = stays(ctx), q = ctx.q, w = q.window(), sp = span(ctx, st);
   const all = measure(st, st.properties, sp.from, sp.to);
   const base = document.body.dataset.base || '';
-  let incomeTotal = 0;
+  let incomeTotal = 0, profitTotal = 0, profitMissing = 0;
   const shown = [];
   const cards = st.properties.map(p => {
     const m = measure(st, [p], sp.from, sp.to), pr = profitOf(st, p.id, w), ph = photo(p), ng = nextGuest(st, p.id)[0];
     incomeTotal += pr ? pr.income : m.gross;
+    if (pr) profitTotal += pr.net; else profitMissing++;
     shown.push(pr ? pr.income : m.gross);
     const here = ng && ng.in <= st.asOf;
     return `<button class="ph-prop" data-act="psheet" data-arg="prop:${esc(p.id)}">
@@ -362,7 +370,7 @@ function rentals(ctx) {
   return `${top(ctx, 'Rentals')}${seg(q)}
     <p class="ph-sub">${esc(when)}</p>
     <div class="ph-grid three">${tile('Booked', pctWord(all.occ))}${tile('Nights', F.num(all.nights))}${tile('Per night', Number.isFinite(all.adr) ? F.exact(all.adr, 0) : '—')}</div>
-    ${totalTile(incomeTotal, shown)}
+    ${totalTile(incomeTotal, profitMissing ? null : profitTotal, shown)}
     <p class="ph-foot">Income and profit are from the books, by the day a payout landed, so they will not match the gross for nights stayed on a computer.</p>
     ${cards}
     <p class="ph-foot">The calendar, bookings and books tie-out are there when you open this on a computer.</p>`;

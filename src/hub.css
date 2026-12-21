@@ -2947,3 +2947,4 @@ html[data-phone] .cm-brief p { font-size: 16px; }
   #bar .pill::after { content: ""; position: absolute; inset: -5px 0; }
   #bar .pill { position: relative; }
 }
+.st-tiles .cm-v.st-nw { white-space: nowrap; }

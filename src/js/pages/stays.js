@@ -33,7 +33,7 @@ const cancelNote = b => !(b.gross > 0) ? '' : Number.isFinite(b.payout) && b.pay
   ? ` <span class="cm-quiet">A payout of ${F.exact(b.payout, 2)} is still on record, so the guest paid something.</span>`
   : ` <span class="cm-quiet">Cancelled. The amount is what the booking was listed at, and the data does not say it was paid.</span>`;
 const col = (name, n = false) => ({ name, n });
-const tiles = figs => `<div class="st-tiles">${figs.map(f => `<div class="cm-fig"${f.go ? ` data-act="go" data-arg="${esc(f.go)}" tabindex="0" role="button"` : ''}>${f.from ? `<span class="st-from">${esc(f.from)}</span>` : ''}<span class="cm-eyebrow">${f.label}</span><span class="cm-v">${F.figure(f.value)}</span>${f.sub ? `<span class="cm-sub">${f.sub}</span>` : ''}</div>`).join('')}</div>`;
+const tiles = figs => `<div class="st-tiles">${figs.map(f => `<div class="cm-fig"${f.go ? ` data-act="go" data-arg="${esc(f.go)}" tabindex="0" role="button"` : ''}>${f.from ? `<span class="st-from">${esc(f.from)}</span>` : ''}<span class="cm-eyebrow">${f.label}</span><span class="cm-v${f.nowrap ? ' st-nw' : ''}">${F.figure(f.value)}</span>${f.sub ? `<span class="cm-sub">${f.sub}</span>` : ''}</div>`).join('')}</div>`;
 const key = (props, all) => `<div class="st-key">${props.map(p => `<span><i style="background:${C.seriesColour(all.indexOf(p))}"></i>${esc(p.name)}</span>`).join('')}</div>`;
 /* a photo is the client's own file or an embedded image, never an address somewhere else */
 export const photo = p => typeof p.photo === 'string' && (/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo) || /^img\/[A-Za-z0-9._/-]+\.(png|jpe?g|webp)$/.test(p.photo)) ? p.photo : '';
@@ -350,7 +350,7 @@ export function tieout(ctx) {
     { label: 'Difference', value: F.usd(Math.abs(gap)), sub: `${pct.toFixed(1)}% ${gap >= 0 ? 'more in the books' : 'more in bookings'}` },
     { from: led, label: 'Booking site fees', value: F.usd(fees), sub: income ? `${(fees / income * 100).toFixed(1)}% of rental income` : '' },
     { from: led, label: 'Reached the bank', value: F.usd(income - fees), sub: 'rental income less the fees' },
-    { label: 'Payouts matched', value: `${F.num(b.matched)} of ${F.num(b.payouts - pennies)}`, sub: `to a booking, to the dollar${pennies ? `. ${F.plural(pennies, 'one-cent payout', 'one-cent payouts')} left out as rounding` : ''}` },
+    { nowrap: true, label: 'Payouts matched', value: `${F.num(b.matched)} of ${F.num(b.payouts - pennies)}`, sub: `to a booking, to the dollar${pennies ? `. ${F.plural(pennies, 'one-cent payout', 'one-cent payouts')} left out as rounding` : ''}` },
   ]);
   /* a month the books have not finished is not a short month: its difference closes once the rest of the month is in */
   const open = m => m === b.through.slice(0, 7) && b.through < `${m}-${String(new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()).padStart(2, '0')}`;
