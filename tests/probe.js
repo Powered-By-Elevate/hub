@@ -2282,6 +2282,19 @@ async function main() {
      than a clinic group signs contracts, so the counts differ. */
   if (list.length > 4) ok(dealCounts.size >= 5, 'the pipelines do not all hold the same number of deals', [...dealCounts].join(', '));
 
+  /* The cards on Start here (Matt, 2026-12-22, on "Average basket $75.57" with nothing under it: "what are these last 2
+     KPI's"). Every figure says what it is in words, and shows how it has moved. */
+  console.log('\nfigure cards');
+  for (const ind of list) {
+    await page.evaluate(`window.__hub.pick('industry', '${ind}')`);
+    await page.waitForFunction(i => window.__hub.settings().industry === i, ind); await page.waitForTimeout(250);
+    await page.evaluate("window.__hub.go('home')"); await page.waitForTimeout(250);
+    const c = await page.evaluate(() => { const n = q => document.querySelectorAll('.cm-strip ' + q).length;
+      return { cards: n('.strip-item'), trends: n('.strip-trend svg'), silent: [...document.querySelectorAll('.cm-strip .strip-item')].filter(x => !x.querySelector('.strip-note').textContent.trim()).map(x => x.querySelector('.strip-label').textContent.trim()) }; });
+    ok(c.cards > 0 && !c.silent.length, `${ind}: every figure card says what it means`, c.silent.join(', '));
+    ok(c.trends === c.cards, `${ind}: every figure card draws its trend`, `${c.trends} of ${c.cards}`);
+  }
+
   /* The packs (Matt, 2026-12-22). Every one printed the same two lists whatever its card promised, so the gate asks: does
      each hold its own pages, does every page fit its paper, and do the three statements lock together? */
   console.log('\npacks');

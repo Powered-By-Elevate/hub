@@ -9,6 +9,37 @@
    honestly change under a basis says so rather than offering a dead button. */
 
 import * as F from './fmt.js';
+/* What each figure means, in the words an owner would use, for every metric that writes no note of its own
+   (Matt, 2026-12-22, on a card reading "Average basket $75.57" and nothing else: "what are these last 2 KPI's"). */
+const PLAIN = {
+  enrolled: 'Every student on the rolls this month',
+  perStudent: 'What comes in for each student over a full year',
+  staffRatio: 'Students for every person on staff',
+  salesPerSqft: 'A full year of sales for each square foot of selling space',
+  basket: 'What a customer spends each time they buy',
+  foodCost: 'Of each dollar of sales, what goes to food',
+  laborCost: 'Of each dollar of sales, what goes to wages',
+  avgCheck: 'What one guest spends on a visit',
+  splh: 'Sales for every hour your team works',
+  visits: 'Every patient visit in the period',
+  perVisit: 'What comes in for each patient visit',
+  arDays: 'How long it takes to be paid after a visit',
+  noShow: 'Of all booked appointments, how many are missed',
+  perProvider: 'Patients one provider sees in a month',
+  oee: 'Of the time machines could run, how much made good parts',
+  costPerUnit: 'What it costs to make one unit',
+  scrapRate: 'Of everything made, how much is thrown out',
+  revPerMile: 'What comes in for every mile driven',
+  costPerMile: 'What it costs to drive one mile',
+  deadhead: 'Of all miles driven, how many were empty',
+  onTime: 'Of all loads, how many arrived on time',
+  cacPayback: 'How long a new customer takes to earn back what it cost to win them',
+  burnMultiple: 'Cash spent for each new dollar of yearly revenue',
+  roomNights: 'Hotel nights booked by groups and business travelers',
+  impressions: 'How many times an ad was seen',
+  arr: 'What every subscription adds up to over a year',
+};
+
 export class Q {
   constructor(data, industry) {
     this.data = data;
@@ -256,7 +287,7 @@ export class Q {
     const p = this.priorWindow(basis, month);
     const annual = 12 / Math.max(1, w.length);
     const K = (label, value, display, extra = {}) =>
-      ({ id, label, value, display, ...extra });
+      ({ id, label, value, display, note: PLAIN[id], ...extra });
 
     switch (id) {
       case 'revenue': {
@@ -408,7 +439,7 @@ export class Q {
       case 'salesPerSqft': {
         const sq = this.factAt('sqft', month);
         const r = this.revenue(w) * annual;
-        return K('Sales per sq ft', sq ? r / sq : 0, 'usdExact', { note: 'Annualised, selling area only' });
+        return K('Sales per sq ft', sq ? r / sq : 0, 'usdExact');
       }
       case 'basket': {
         const sales = this.factSum('sales', w);
@@ -420,12 +451,15 @@ export class Q {
             tx += t * c;
           }
         }
-        return K('Average basket', tx ? sales / tx : 0, 'usdExact');
+        return K(this.ind.online ? 'Average order' : 'Average sale', tx ? sales / tx : 0, 'usdExact');
       }
       case 'stockTurn': {
         const inv = this.bal('inv', month);
         const cogs = this.sum('cor', w) * annual;
-        return K('Stock turn', inv ? cogs / inv : 0, 'ratio', { note: 'Annualised cost of sales over inventory' });
+        const t = inv ? cogs / inv : 0, days = t > 0 ? Math.round(365 / t) : 0;
+        return K('Inventory turns', t, 'ratio', {
+          note: days ? `At this pace, everything in stock sells through about every ${F.plural(days, 'day', 'days')}` : 'How many times a year everything in stock sells through',
+          spark: this.balSeries('inv', this.months.slice(-12)), sparkOf: 'Stock on hand by month', sparkDisplay: 'usd' });
       }
       /* Restaurants. Food and labor are read off the locations, which the
          generator ties to the ledger's cost of sales and labor lines, so the
@@ -501,7 +535,7 @@ export class Q {
         return K('OEE', this.factAvg('oee', month, this.units, 'hoursAvl'), 'pct');
       case 'costPerUnit': {
         const made = this.factSum('produced', w) - this.factSum('scrap', w);
-        return K('Cost per unit', made ? this.cost(w) / made : 0, 'usdExact');
+        return K('Cost per unit', made ? this.cost(w) / made : 0, 'usdExact', { invert: true });
       }
       case 'scrapRate': {
         const made = this.factSum('produced', w), scrap = this.factSum('scrap', w);
@@ -534,7 +568,7 @@ export class Q {
           expansion += this.factSum('newArr', [m]) * 0.35;
         }
         return K('Net revenue retention', prev ? (prev - churn + expansion) / prev * 100 : 0, 'pct',
-          { note: 'Expansion taken as 35% of new ARR, a stated sample assumption' });
+          { note: 'What customers of a year ago pay now, against then. Assumes 35% of new ARR came from them' });
       }
       case 'cacPayback': {
         const seats = this.factAt('seats', month);

@@ -929,7 +929,7 @@ function category(ctx) {
     body: C.hbars({ rows: rows.map(r => ({ name: r.short, value: r.f.sales, note: `${F.num(r.f.units)} sold` })).sort((a, b) => b.value - a.value), fmt: v => F.money(v) }),
   }) : panel({
     col: 6, title: 'Sales per square foot',
-    note: 'Annualised, selling area only, so a flagship and a mall unit can be compared.',
+    note: 'A full year of sales, selling area only, so a flagship and a mall unit can be compared.',
     body: C.hbars({
       rows: rows.filter(r => r.f.sqft).map(r => ({
         name: r.short, value: r.f.sales * 12 / r.f.sqft, note: r.format,
@@ -965,8 +965,8 @@ category.answer = ctx => {
   }
   const rows = q.unitRows().filter(r => r.f.sqft);
   const best = rows.slice().sort((a, b) => (b.f.sales / b.f.sqft) - (a.f.sales / a.f.sqft))[0];
-  return `The estate trades at <b>${F.exact(sp.value)}</b> per square foot on a
-    <b>${F.exact(bk.value, 2)}</b> basket. <b>${esc(best ? best.name : '')}</b> is the densest at
+  return `The estate trades at <b>${F.exact(sp.value)}</b> per square foot, and the average sale is
+    <b>${F.exact(bk.value, 2)}</b>. <b>${esc(best ? best.name : '')}</b> is the densest at
     <b>${F.exact(best ? best.f.sales * 12 / best.f.sqft : 0)}</b>.`;
 };
 
@@ -1545,7 +1545,7 @@ function unitVerdict(q, u, f, ind) {
       return {
         title: `${name} sold <b>${F.money(f.sales)}</b> at <b>${F.pct(f.margin)}</b> margin.`,
         body: f.sqft
-          ? `That is <b>${F.exact(f.sales * 12 / f.sqft)}</b> per square foot annualised, from
+          ? `That is <b>${F.exact(f.sales * 12 / f.sqft)}</b> per square foot over a full year, from
              <b>${F.num(f.traffic)}</b> visitors converting at <b>${F.pct(f.conv, 1)}</b>.`
           : `<b>${F.num(f.units)}</b> sold, from <b>${F.num(f.traffic)}</b> visitors converting at <b>${F.pct(f.conv, 1)}</b>.`,
       };

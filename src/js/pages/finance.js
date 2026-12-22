@@ -161,7 +161,7 @@ function verdictLine(ctx, m) {
     retail: () => {
       const sp = q.kpi('salesPerSqft'), bk = q.kpi('basket');
       if (q.ind.online) return `The average order came to <b>${F.exact(bk.value, 2)}</b>.`;
-      return `Trading at <b>${F.exact(sp.value)}</b> per square foot on an average basket of
+      return `Trading at <b>${F.exact(sp.value)}</b> per square foot on an average sale of
         <b>${F.exact(bk.value, 2)}</b>.`;
     },
     restaurants: () => {

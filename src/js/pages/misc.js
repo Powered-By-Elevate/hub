@@ -96,6 +96,11 @@ export function start(ctx) {
     fillRate: 'gauge', staffRatio: 'people' };
   const figs = `<div class="cm-strip${hero ? ' bx-over' : ''}">` + U.strip(kpis.map((id, slot) => {
     const k = q.kpi(id);
+    /* a figure with no trend of its own draws itself, month by month, so no card is a number over empty space */
+    if (!k.spark && k.display !== 'profitable') {
+      const pts = q.months.slice(-12).map(m => q.kpi(id, 'month', m).value);
+      if (pts.length > 1 && pts.every(Number.isFinite) && Math.max(...pts) - Math.min(...pts) > 1e-9) Object.assign(k, { spark: pts, sparkOf: `${k.label} by month` });
+    }
     const options = q.kpiIds().map(oid => {
       const ok = q.kpi(oid);
       return { id: oid, label: ok.label, value: U.display(ok), note: ok.note || '' };
@@ -107,7 +112,10 @@ export function start(ctx) {
       const fmt = v => U.display({ value: v, display: k.sparkDisplay || k.display });
       sparkNote = `${k.sparkOf}, last ${F.plural(pts.length, 'month', 'months')}. Low ${fmt(Math.min(...pts))}, high ${fmt(Math.max(...pts))}.`;
     }
-    return { id, slot, options, label: k.label, value: U.display(k), note: k.note ? esc(k.note) : '', spark: k.spark, sparkNote,
+    /* green is better and red is worse: a cost reads the other way round, and stock or backlog is neither */
+    const rose = pts[pts.length - 1] >= pts[0];
+    const sparkColor = ['stockTurn', 'backlog'].includes(id) ? 'var(--ink-soft)' : k.invert ? (rose ? 'var(--bad)' : 'var(--good)') : null;
+    return { id, slot, options, label: k.label, value: U.display(k), note: k.note ? esc(k.note) : '', spark: k.spark, sparkNote, sparkColor,
       ico: bright ? (KICO[id] || 'bars') : '' };
   })) + `</div>`;
   /* State the exact window the headline tiles cover so nobody mistakes them for the brief's finished-month window */
