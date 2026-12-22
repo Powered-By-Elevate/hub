@@ -381,7 +381,7 @@ export function flags(q, rows, ind) {
       const p = (f.pct || 0) / 100;
       const proj = p > 0.05 ? (f.cost || 0) / p : 0;
       if (proj && f.estCost && proj > f.estCost * 1.05) {
-        add('Overrun', 'bad', `projected to finish <b>${F.money(proj - f.estCost)}</b> over the estimate`,
+        add('Overrun', 'bad', `${p >= 0.995 ? 'finished' : 'projected to finish'} <b>${F.money(proj - f.estCost)}</b> over the estimate`,
           proj - f.estCost);
       } else if ((f.earned || 0) - (f.billed || 0) > (f.contract || 0) * 0.04) {
         add('Under-billed', 'warn', `<b>${F.money(f.earned - f.billed)}</b> of work is done and not invoiced`,
@@ -1515,7 +1515,7 @@ function unitVerdict(q, u, f, ind) {
       const v = proj - (f.estCost || 0);
       const ou = (f.billed || 0) - (f.earned || 0);
       return {
-        title: `${name} is <b>${F.pct(f.pct, 0)}</b> complete and projected to finish
+        title: `${name} is <b>${F.pct(f.pct, 0)}</b> complete and ${p >= 0.995 ? 'finished' : 'projected to finish'}
           <b>${F.money(Math.abs(v))}</b> ${v > 0 ? 'over' : 'under'} its estimate.`,
         body: `Of a <b>${F.money(f.contract)}</b> contract, <b>${F.money(f.earned)}</b> has been earned and
           <b>${F.money(f.billed)}</b> invoiced, so billing is

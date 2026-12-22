@@ -30,6 +30,8 @@ the published site at /<id>/. Anything private stays in local-only/. Its keys:
                  tenant/zaprecords.py demo(), invented HoneyBook records run through the real mapping
     modulesOff   product modules to leave out, e.g. ["people"]
     pagesOff     single pages to leave out, e.g. ["ops-people"]
+    pagesKeep    the only pages a cold demo carries, in place of the two above (Matt, 2026-12-22: "better to give less
+                 and it be palatable"). Everything else is something they can ask for on the call
     viewer       the one person the demo is made for: {name, title, role,
                  lands}. The Hub opens signed in as them, greets them by first
                  name and lists them first on the sign-in. `role` is a view
@@ -40,6 +42,7 @@ from __future__ import annotations
 
 import base64
 import copy
+import html
 import json
 import mimetypes
 import re
@@ -107,6 +110,10 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
         product["modules"].pop(key, None)
     for key in spec.get("pagesOff") or []:     # one page of a module that stays (a shop with no store managers)
         product["pages"].pop(key, None)
+    keep = spec.get("pagesKeep")
+    if keep:
+        product["pages"] = {k: v for k, v in product["pages"].items() if k in keep or k.startswith("$")}
+        product["product"] = {**product["product"], "name": "Dashboard"}   # "BI" means nothing to an owner opening a cold email
     product["tenant"] = {"id": spec["id"], "company": spec["displayName"], "sample": True}
     if spec.get("stays"):   # a host: the Rentals pages are on, and the sample below fills them (tenant/stays.py demo)
         product["tenant"]["stays"] = True
@@ -132,6 +139,11 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
             lift = need.amount
     else:
         raise SystemExit("could not find an opening equity that keeps cash positive")
+
+    if keep:   # a cold demo ends on its last signed-off month: no half month to explain, and every chart stops where the page says
+        done = doc["meta"].get("closedThrough")
+        if done:
+            doc["meta"]["months"] = [m for m in doc["meta"]["months"] if m <= done]
 
     if doc.get("mkt"):   # the Marketing pages: a prospect's sample fills them, a client's own software has to
         product["tenant"]["marketing"] = True
@@ -170,7 +182,16 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
         out = inside(here, spec.get("out") or "dist")
         if out == here.resolve():
             raise SystemExit("a spec's `out` cannot be its own folder: the build empties it first")
-    return build(no_data=True, dist=out, configs=configs, data={ind["id"]: doc})
+    m = build(no_data=True, dist=out, configs=configs, data={ind["id"]: doc})
+    # what a shared link and the browser tab say: the company, never "BI"
+    page = out / "index.html"
+    t = f"A dashboard for {html.escape(spec['displayName'], quote=True)}"
+    tags = (f'<title>{t}</title>\n  <meta name="robots" content="noindex, nofollow">\n  <meta property="og:title" content="{t}">\n'
+            '  <meta property="og:description" content="Built by Elevate Managed Services, with sample figures.">\n'
+            f'  <meta property="og:image" content="https://demo.elevatemanagedservices.com/{spec["id"]}/preview.jpg">\n'
+            '  <meta name="twitter:card" content="summary_large_image">')
+    page.write_text(page.read_text(encoding="utf-8").replace("<title>BI</title>", tags, 1), encoding="utf-8")
+    return m
 
 
 def build_all(dist: Path) -> list[str]:

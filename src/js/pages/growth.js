@@ -105,7 +105,7 @@ function overview(x, ctx) {
         : { label: 'Came for free', value: F.pct(freeWon / Math.max(1, r.all.won) * 100, 0), sub: `of ${esc(won[1])}, with no ad behind them` },
     ]) +
     M.section({ title: `Where ${won[1]} come from`, note: `Everyone who arrived ${esc(when)}, by what brought them in.`,
-      body: `<div class="mk-bars">${C.hbars({ rows: ranked.map(c => ({ name: c.name, value: c.won, note: c.perWon ? `${cost(c.perWon)} each` : "no ad cost" })), fmt: v => N(v) })}</div>`,
+      body: `<div class="mk-bars">${C.hbars({ rows: ranked.map(c => ({ name: c.name, value: c.won, note: c.perWon ? `${cost(c.perWon)} each` : c.spend ? `${F.money(c.spend)} spent` : "no ad cost" })), fmt: v => N(v) })}</div>`,
       aside: M.facts([
         { k: 'Paid for with ads', v: N(r.ads.won), sub: `${F.pct(r.ads.won / Math.max(1, r.all.won) * 100, 0)} of the total` },
         { k: 'Came without an ad', v: N(freeWon), sub: free.map(c => esc(c.name)).join(', ') },

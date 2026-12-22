@@ -23,6 +23,7 @@ import { growthPhone } from './pages/growth.js';
 import { countUp } from './world.js';
 import { available as askOn } from './ask.js';
 import { brief, watchFlags } from './pages/misc.js';
+import { PROSPECT, bookLink } from './site.js';
 
 const DAY = 86400000;
 const D = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
@@ -228,9 +229,9 @@ function top(ctx, title) {
   const h = new Date().getHours();
   const hello = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (who ? ', ' + who : '');
   return `<header class="ph-top"><span class="ph-mark">${brand.logo ? `<img src="${esc(brand.logo)}" alt="">` : brandMark(brand, 36)}</span>
-    <div><small>${title ? esc(brand.name || '') : esc(hello)}</small><b>${esc(title || brand.name || '')}</b></div>
+    <div><small>${title ? esc(brand.name || '') : esc(hello)}${PROSPECT ? ' · Sample figures' : ''}</small><b>${esc(title || brand.name || '')}</b></div>
     ${askOn(ctx.s) ? `<button class="ph-me ph-ask" data-act="ask" aria-label="Open Elevate AI"><i class="eai-dot"></i></button>` : ''}
-    <button class="ph-me" data-act="psheet" data-arg="me" aria-label="Your account">${icon('people', 20)}</button></header>`;
+    ${PROSPECT ? '' : `<button class="ph-me" data-act="psheet" data-arg="me" aria-label="Your account">${icon('people', 20)}</button>`}</header>`;
 }
 
 function bars(q) {
@@ -492,6 +493,7 @@ export function draw(ctx, app, pages) {
   const key = state.tab + (state.tab === 'agency' ? '-' + state.ag : '');
   if (state.key && state.key !== key) requestAnimationFrame(() => { if (!document.body.dataset.lock) scrollTo({ top: 0, behavior: 'instant' }); });
   state.key = key;
+  if (PROSPECT) body += `<section class="ph-card ph-invite"><b>Would you like this with your own numbers?</b><span>We connect the software you already use, read only.</span><a class="ph-btn" href="${esc(bookLink(ctx.s))}" target="_blank" rel="noopener">Book a call</a></section>`;
   return `<div class="ph${enter ? ' enter' : ''}${dir}" data-ptab="${state.tab}" data-pview="${state.tab}${state.tab === 'agency' ? '-' + state.ag : ''}">${body}</div>`;
 }
 

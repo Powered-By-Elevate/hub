@@ -413,6 +413,8 @@ function render() {
   U.wireStrip(host, (slot, id) => { placeKpi(slot, id); render(); });
   World.arm(host);
   if (Site.locked(s)) readOnly(host);
+  /* a cold demo carries a handful of pages, so a button to one it leaves out is not drawn */
+  if (Site.PROSPECT) host.querySelectorAll('[data-act="go"]').forEach(el => { if (!pages.some(p => p.id === el.dataset.arg)) el.remove(); });
   /* After the markup is in and the charts are wired, so the measurement sees
      real geometry. Again on resize, because a row that fits at 1440 can be
      wildly mismatched at 900 once the columns reflow. */
@@ -583,10 +585,10 @@ function rail(pages) {
         <span>${esc(p.label)}</span><span class="place-what">${esc(p.label === p.name ? '' : p.name)}</span></button>`).join('')}` : ''}
     </div>
     <div class="rail-foot">
-      ${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>${who.email && who.email !== who.name
+      ${Site.PROSPECT ? '' : `${who && who.kind === 'person' ? `<b>${esc(who.name)}</b><br>${who.email && who.email !== who.name
     ? `<span class="rail-mail">${esc(who.email)}</span><br>` : ''}` : ''}
       ${who && who.titled ? `<span class="rail-title">${esc(who.title)}</span><br>` : `<b>${esc(s.role.name)}</b><br>`}
-      ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}
+      ${esc(Gate.scopeWord(s.role, s.entityWord))} · ${esc(Gate.moneyWord(s.role))}`}
       ${s.tenant && s.tenant.level
     ? (who && who.admin ? `<a class="rail-switch" href="/admin/">${icon('shield', 14)} Switch company</a>` : '')
       /* the client's own status page: its connections and every outage update (Matt, 2026-12-10) */
@@ -596,6 +598,7 @@ function rail(pages) {
       /* whose product this is, said once and quietly (Matt, 2026-12-09: the name under the logo says what it
          is, "and then some copyright in ... one of the corners that says something about Knowles Collective") */
       + `<span class="rail-credit">© ${new Date().getFullYear()} ${esc(F.host.name)}</span>`
+    : Site.PROSPECT ? `<span class="rail-credit">Sample figures. Made for you by Elevate Managed Services.</span>`
     : `<button class="rail-switch" data-act="${who && who.kind === 'staff' ? 'console' : who ? 'sign-out' : 'signin'}">
         ${icon(who && who.kind === 'staff' ? 'shield' : 'lock', 14)}
         ${who && who.kind === 'staff' ? 'Back to the Elevate console' : who ? 'Sign out' : 'Demo sign-in'}</button>`}
@@ -671,23 +674,24 @@ function bar() {
       ${caret()}
     </button>
     ${moves ? `<div class="basis" role="group" aria-label="Basis" ${off}>
-      ${BASIS.map(b => `<button data-act="basis" data-arg="${b.id}" aria-pressed="${s.data.basis === b.id}">${b.name}</button>`).join('')}
-    </div>` : `<button class="basis basis-off" ${off} data-act="menu" data-arg="basis-why" aria-expanded="${app.menu === 'basis-why'}"
+      ${BASIS.filter(b => !Site.PROSPECT || b.id === 'month' || b.id === 'ytd').map(b => `<button data-act="basis" data-arg="${b.id}" aria-pressed="${s.data.basis === b.id}">${b.name}</button>`).join('')}
+    </div>` : Site.PROSPECT ? '' : `<button class="basis basis-off" ${off} data-act="menu" data-arg="basis-why" aria-expanded="${app.menu === 'basis-why'}"
       aria-label="Month, YTD, TTM and FY do not apply on this page. Tap for why." title="${esc(basisWhy())}">
       ${BASIS.map(b => `<span>${b.name}</span>`).join('')}<span class="basis-q" aria-hidden="true">?</span>
     </button>`}
     ${!moves && String(app.page).startsWith('stay-') ? '<span class="basis-note">Read day by day. Periods apply to Finance.</span>' : ''}
     <span class="bar-gap"></span>
-    <button class="pill" data-act="menu" data-arg="role" aria-expanded="${app.menu === 'role'}">
+    ${Site.PROSPECT ? `<span class="pill pill-still pill-sample">Sample figures</span>
+    <a class="btn bar-book" href="${esc(Site.bookLink(s))}" target="_blank" rel="noopener">Book a call</a>` : `<button class="pill" data-act="menu" data-arg="role" aria-expanded="${app.menu === 'role'}">
       ${who && who.kind === 'person'
     ? `<span class="pill-label">Signed in</span><b>${esc(who.name)}</b>`
     : `<span class="pill-label">Viewing as</span><b>${esc(s.role.name)}</b>`}${caret()}
-    </button>
+    </button>`}
     <span class="bar-tools">
       <button class="btn ghost sm" data-act="theme-toggle" title="Light or dark">
         ${icon(s.data.theme === 'dark' ? 'sun' : 'moon', 17)}</button>
       <button class="btn ghost sm" data-act="print" title="Print this page">${icon('print', 17)}</button>
-      <button class="btn ghost sm" data-act="go" data-arg="settings" title="Settings">${icon('gear', 17)}</button>
+      ${Site.PROSPECT ? '' : `<button class="btn ghost sm" data-act="go" data-arg="settings" title="Settings">${icon('gear', 17)}</button>`}
     </span>`;
 }
 

@@ -9,6 +9,8 @@
    honestly change under a basis says so rather than offering a dead button. */
 
 import * as F from './fmt.js';
+/* the portal runs this file too, where there is no address bar */
+const PROSPECT = typeof location === 'object' && !!location && /^demo\.|(^|\.)elevate-demos\.pages\.dev$/.test(location.hostname || '');
 /* What each figure means, in the words an owner would use, for every metric that writes no note of its own
    (Matt, 2026-12-22, on a card reading "Average basket $75.57" and nothing else: "what are these last 2 KPI's"). */
 const PLAIN = {
@@ -359,6 +361,8 @@ export class Q {
       }
       case 'overUnder': {
         const billed = this.factAt('billed', month), earned = this.factAt('earned', month);
+        /* an owner reads "$970K of work not yet invoiced", never "-$970K billed ahead" */
+        if (PROSPECT && billed < earned) return K('Work not yet invoiced', round2(earned - billed), 'usd', { good: false, note: 'Finished, and still to be billed' });
         return K('Billed ahead of work', round2(billed - earned), 'usd',
           { good: billed - earned >= 0, note: 'Positive is billed ahead, negative is work not yet invoiced' });
       }

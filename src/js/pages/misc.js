@@ -11,6 +11,7 @@ import * as M from '../calm.js';
 import { flags } from './ops.js';
 import { esc, icon, brandMark, connTile, INDUSTRY_ICON } from '../icons.js';
 import { scene, motif } from '../scenes.js';
+import { PROSPECT, bookLink } from '../site.js';
 
 /* ⛔ TRUNCATE WHERE THE INFORMATION IS NOT.
 
@@ -81,7 +82,7 @@ export function start(ctx) {
     mark: s.data.brand.logo ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 46),
     eyebrow: s.data.session && s.data.session.named
       ? `${greeting()}, ${s.data.session.name.split(' ')[0]} · ${s.data.session.title}`
-      : `${greeting()} · ${role.name} view`,
+      : PROSPECT ? greeting() : `${greeting()} · ${role.name} view`,
     title: s.data.company,
     line: esc(F.inWindow((ind.headline.says || '{v}'), q.view.basis).replace('{v}', U.display(q.kpi(ind.headline.metric)))) + '.',
     stamp: `Books as of ${month}<br>${status}`,
@@ -148,11 +149,12 @@ export function start(ctx) {
   const offered = s.pages().filter(p => !['home', 'settings', 'ops-detail', 'hr-person'].includes(p.id));
   const appsRow = softwareCards(ctx, offered);
   const seen = new Set();
-  const firsts = offered.filter(p => !seen.has(p.module) && seen.add(p.module));
+  /* a prospect's demo has a handful of pages, so every one of them gets a door */
+  const firsts = PROSPECT ? offered.filter(p => !p.tabOf) : offered.filter(p => !seen.has(p.module) && seen.add(p.module));
   const go = M.section({
     title: 'Where to go',
-    note: `What the ${esc(role.name.toLowerCase())} level can open.`,
-    body: `<div class="cm-doors" style="--n:${Math.min(firsts.length, 5)}">${firsts.map(p => `<button class="cm-door" data-act="go" data-arg="${esc(p.id)}">
+    note: PROSPECT ? 'Each one opens on its answer.' : `What the ${esc(role.name.toLowerCase())} level can open.`,
+    body: `<div class="cm-doors" style="--n:${firsts.length > 5 ? Math.ceil(firsts.length / 2) : firsts.length}">${firsts.map(p => `<button class="cm-door" data-act="go" data-arg="${esc(p.id)}">
         <span class="i">${icon(p.icon || 'grid', 16)}</span><b>${esc(p.name)}</b><span>${esc(doorWhy(p.id, ind))}</span></button>`).join('')}</div>`,
   });
 
@@ -161,7 +163,7 @@ export function start(ctx) {
     `<section class="cm-card bx-band${wm ? ' has-wm' : ''}"${wm ? ` style="--wm:url('${esc(wm)}')"` : ''}`) : go;
   const connected = Object.keys(s.data.connectors).filter(id => s.isOn(id)).map(id => s.connector(id)).filter(Boolean);
   const reads = connected.length
-    ? `<p class="cm-reads">Every figure is read from ${connected.slice(0, 4).map(c => `<b>${esc(c.name)}</b>`).join(', ')}${connected.length > 4 ? ` and ${connected.length - 4} more` : ''}. <button class="cm-link" data-act="conns">See every connection</button></p>`
+    ? `<p class="cm-reads">Every figure is read from ${connected.slice(0, 4).map(c => `<b>${esc(c.name)}</b>`).join(', ')}${connected.length > 4 ? ` and ${connected.length - 4} more` : ''}.${PROSPECT ? '' : ' <button class="cm-link" data-act="conns">See every connection</button>'}</p>`
     : '';
 
   /* the demo's way back to the other industries (the probe reopens the chooser from here) */
@@ -203,7 +205,15 @@ export function start(ctx) {
     return M.page(head2 + (bk && bk.due ? bk.strip : '') + strip + period + (ledgerWaits ? '' : briefSection(ctx, todo.length)) + rentals + two + fitSection(ctx) + (bk && !bk.due ? bk.card : '') + books + year + reads);
   }
   const bkm = booksMonthly(ctx);
-  return M.page(top + (bkm && bkm.due ? bkm.strip : '') + figs + winNote + briefSection(ctx, found.length) + salesSection(ctx) + needs + workSection(ctx) + fitSection(ctx) + (bkm && !bkm.due ? bkm.card : '') + appsRow + goBand + reads + other);
+  return M.page(top + (bkm && bkm.due ? bkm.strip : '') + figs + winNote + briefSection(ctx, found.length) + salesSection(ctx) + needs + workSection(ctx) + fitSection(ctx) + (bkm && !bkm.due ? bkm.card : '') + appsRow + goBand + invite(s) + (PROSPECT ? '' : reads) + other);
+}
+
+/* The one ask in a prospect's demo, at the foot of the page they land on. */
+function invite(s) {
+  if (!PROSPECT) return '';
+  return `<section class="cm-invite"><div><h2>Would you like this with your own numbers?</h2>
+    <p>We connect the software you already use, read only. Thirty minutes is enough to see what it would show you.</p></div>
+    <a class="btn" href="${esc(bookLink(s))}" target="_blank" rel="noopener">Book a call</a></section>`;
 }
 
 /* Card spend, read off what the card program sent. One place computes it, for the home card and
@@ -376,7 +386,9 @@ function briefSection(ctx, needing) {
 /* everything the home page lists under "What needs a look", in its order: the page and Elevate AI read this one list */
 export function needsALook(ctx) {
   const { q, s } = ctx, ind = s.industry;
-  return (ind.focus === 'tourism' && q.data.tourism ? tourismFlags(q) : flags(q, q.unitRows(), ind))
+  /* a demo without the operations pages (a broker has no trucks) has nothing to open a unit in */
+  const units = !PROSPECT || s.pages().some(p => p.module === 'ops');
+  return (ind.focus === 'tourism' && q.data.tourism ? tourismFlags(q) : units ? flags(q, q.unitRows(), ind) : [])
     .concat(cardFlags(ctx)).concat(workFlags(ctx)).concat(watchFlags(ctx))
     .sort((x, y) => (y.value || 0) - (x.value || 0));
 }

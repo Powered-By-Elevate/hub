@@ -24,6 +24,13 @@ export const PUBLIC = /\/demo(\/|$)/.test(location.pathname) || /[?&]public\b/.t
 /* A personalized prospect demo (demo.elevatemanagedservices.com): its connections are samples, never live. */
 export const PROSPECT = /^demo\.|(^|\.)elevate-demos\.pages\.dev$/.test(location.hostname);
 
+/* Where a prospect goes when they want it (Matt, 2026-12-22: "from the original email, to the dashboard, to our website, to
+   booking a call ... LUXURY and also very user friendly"): the calendar, with their company already filled in. */
+export function bookLink(s) {
+  const ref = (location.pathname.match(/^\/([a-z0-9][a-z0-9-]{0,59})\//) || [])[1] || '';
+  return 'https://elevatemanagedservices.com/book?company=' + encodeURIComponent((s && s.data.company) || '') + (ref ? '&ref=' + ref : '');
+}
+
 /* A page framed inside another page (the Elevate website's dashboard tour):
    no menus, no front door, one page at a time, chosen by the frame's owner. */
 export const EMBED = /[?&]embed\b/.test(location.search);
