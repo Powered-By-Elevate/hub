@@ -465,8 +465,10 @@ function sourceLine(page) {
   }
   /* each marketing page names its own tools, not the whole list */
   if (page.startsWith('mkt-') && page !== 'mkt-home' && app.q.data.mkt) {
-    const k = app.q.data.mkt, ids = { 'mkt-ads': k.channels.filter(c => c.kind === 'paid').map(c => c.source), 'mkt-social': k.social.accounts.map(c => c.source),
-      'mkt-search': [k.search.source, 'google-analytics'], 'mkt-email': [k.email.source, k.outreach && k.outreach.source] }[page] || [];
+    /* a client may have connected one of them and not the rest */
+    const k = app.q.data.mkt, of = l => (l || []).map(c => c.source), se = k.search || {}, em = k.email || {};
+    const ids = { 'mkt-ads': of((k.channels || []).filter(c => c.kind === 'paid')), 'mkt-social': of((k.social || {}).accounts),
+      'mkt-search': [se.source, se.fixes && 'google-analytics'], 'mkt-email': [em.source, (k.outreach || {}).source] }[page] || [];
     const on = ids.map(id => id && app.s.isOn(id) && app.s.connector(id)).filter(Boolean).map(c => c.name);
     return on.length ? `Read from ${esc(on.join(' \u00b7 '))}.` : '';
   }

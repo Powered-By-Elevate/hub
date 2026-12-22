@@ -2455,6 +2455,21 @@ async function main() {
       }
       return { bad, seen };
     });
+    /* a client's own software, one part at a time: what is not connected is left out, and last year is compared only when
+       every month of it is there (Google keeps sixteen months, and a preview read "up 555%", 2026-12-22) */
+    const own = await mp.evaluate(async () => {
+      const { readMarketing, readBefore } = await import('./js/mktmath.js');
+      const ms = y => Array.from({ length: 10 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`), bad = [];
+      const k = { lead: ['a', 'b'], won: ['c', 'd'], search: { source: 's', terms: [], monthly: [...ms('2025').slice(8), ...ms('2026')].map(m => ({ m, clicks: 10, shown: 100 })), pages: [{ name: 'Home', by: { '2026-01': { visits: 7 }, '2025-10': { visits: 99 } } }] },
+        email: { source: 'e', monthly: [...ms('2025'), ...ms('2026')].map(m => ({ m, sent: 5, opened: 2, clicked: 1, value: 0 })), flows: [{ name: 'x', auto: true, by: { '2026-02': { sent: 5, opened: 2 } } }] } };
+      const r = readMarketing(k, ms('2026')), b = readBefore(k, ms('2025'));
+      if (b.search !== null || !b.email || b.email.sent !== 50) bad.push('last year');
+      if (r.search.clicks !== 100 || r.search.pages[0].visits !== 7) bad.push('months');
+      if (r.web || r.social || r.outreach || r.paid.length || r.email.people !== null) bad.push('a part nobody connected');
+      if (r.email.flows[0].sent !== 5) bad.push('emails');
+      return bad;
+    });
+    ok(!own.length, 'marketing: a client with only some of it connected reads true', own.join(','));
     ok(got.seen.length >= 8, 'marketing: every trade carries it', got.seen.join(','));
     ok(!got.bad.length, 'marketing: every list adds up to its channel and spend fits the ledger', got.bad.slice(0, 4).join(' | '));
     for (const ind of quick ? ['construction', 'retail'] : got.seen) {

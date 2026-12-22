@@ -413,8 +413,9 @@ export class Settings {
       if (base.only && !base.only.includes(this.industry.id)) continue;   /* a page only some industries carry */
       /* a page that exists only where the host answers for it (the bookkeeping desk needs tenant.books) */
       if (base.requires && !(this.tenant && this.tenant[base.requires])) continue;
-      /* a page only a demo's sample fills: a client gets it once their own marketing software sends (tenant.marketing) */
-      if (base.sample && this.tenant && !this.tenant[base.sample]) continue;
+      /* a page only a demo's sample fills: a client gets it once their own marketing software sends
+         (tenant.marketing: the pages it can fill, by name) */
+      if (base.sample && this.tenant) { const on = this.tenant[base.sample]; if (!on || (Array.isArray(on) && !on.includes(id))) continue; }
       /* its figures are the whole company's, so a level that sees one company never opens it (tenant/cut.py says the same) */
       if (base.sample && role.scope !== 'all') continue;
       const over = indPages[id] || {};

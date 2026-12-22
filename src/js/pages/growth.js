@@ -9,7 +9,7 @@ import * as U from '../ui.js';
 import * as M from '../calm.js';
 import * as C from '../chart.js';
 import { esc, icon, connTile } from '../icons.js';
-import { readMarketing, move, per } from '../mktmath.js';
+import { readMarketing, readBefore, move, per } from '../mktmath.js';
 
 const N = v => F.num(v);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -22,12 +22,13 @@ const softly = t => `<span class="muted">${t}</span>`;
 function read(ctx) {
   const { q, s, cfg } = ctx, k = q.data.mkt;
   if (!k) return null;
-  const have = new Set(k.monthly.map(r => r.m)), only = ms => ms.filter(m => have.has(m));
+  /* every month any connected part speaks for */
+  const have = new Set([k.monthly, ...['web', 'search', 'social', 'email', 'outreach'].map(p => k[p] && k[p].monthly)].flatMap(l => (l || []).map(r => r.m))), only = ms => ms.filter(m => have.has(m));
   const months = only(q.window()), before = only(q.sameMonthsLastYear());
   const upto = [...have].sort().filter(m => m <= q.view.month).slice(-12);
   const name = id => ((cfg.connectors.connectors || []).find(c => c.id === id) || { name: id }).name;
   return { k, name, r: readMarketing(k, months.length ? months : upto.slice(-1)), upto,
-    was: before.length === months.length && before.length ? readMarketing(k, before) : null,
+    was: before.length === months.length ? readBefore(k, before) : null,
     when: F.windowPhrase(q.view.basis), lead: k.lead, won: k.won, group: q.view.entity && q.view.entity !== '*' && q.data.entities.length > 1, s, q };
 }
 const none = () => M.page(M.head({ eyebrow: 'Marketing', title: 'Marketing', line: 'No marketing software is connected yet.' }));
@@ -46,20 +47,54 @@ const label = ms => ms.map(m => F.monthName(m));
 const pick = (rows, c, ms, key) => ms.map(m => rows.filter(r => r.m === m && (!c || r.c === c || r.a === c)).reduce((t, r) => t + (r[key] || 0), 0));
 
 /* ------------------------------------------------------------- 1. overview */
+/* the ways in to the other pages, for the parts that are connected */
+function doorsOf(x) {
+  const { r, k, when, lead, s } = x;
+  const doors = [
+    r.paid.length && ['mkt-ads', 'Paid ads', r.paid.slice(0, 1), F.money(r.ads.spend), `spent on ads, ${cost(per(r.ads.spend, r.ads.leads))} for each ${esc(lead[0])}`],
+    r.social && ['mkt-social', 'Social media', k.social.accounts.slice(0, 1), N(r.social.followers), `followers, ${N(r.social.gained)} of them new ${when}`],
+    r.search && ['mkt-search', 'Search & SEO', [{ source: k.search.source }], N(r.search.clicks), 'visits from people searching on Google'],
+    r.email && ['mkt-email', k.outreach ? 'Email & outreach' : 'Email', [{ source: k.email.source }], N(r.email.people === null ? r.email.sent : r.email.people), `${r.email.people === null ? 'emails sent' : 'people on the email list'}${r.email.sent ? `, ${F.pct(per(r.email.opened, r.email.sent) * 100, 0)} open what you send` : ''}`],
+  ].filter(Boolean);
+  const tile = id => { const c = s.connector(id); return c ? connTile(c) : ''; }, on = doors.filter(d => s.pages().some(p => p.id === d[0]));
+  return on.length ? `<div class="cm-apps mk-doors">${on.map(([id, name, from, v, say]) => `<button class="cm-app" data-act="go" data-arg="${id}">
+      <span class="h">${from.map(c => tile(c.source)).join('')}<span>${esc(name)}</span><span class="go">${icon('arrow', 14)}</span></span><span class="v">${v}</span><span class="s">${say}</span></button>`).join('')}</div>` : '';
+}
+function softwareOf(x, live) {
+  return live.length ? M.section({ title: 'The software behind these pages', note: `${esc(F.host.name)} connects each one for you. It is read once a day, and nobody types a figure in.`,
+    body: `<div class="mk-soft">${live.map(c => `<div>${connTile(c)}<span><b>${esc(c.name)}</b><small>${esc(GIVES[c.id] || 'Marketing results')}</small></span></div>`).join('')}</div>` }) : '';
+}
+/* a client's overview before their ad accounts are connected: who came to the website, what brought them, what they did */
+function overviewLive(x, live) {
+  const { r, was, k, lead, won, when } = x, w = r.web, e = r.email, g = r.search, sells = w && w.won > 0, does = w && w.leads > 0;
+  const top = w && [...w.channels].sort((a, b) => b.visits - a.visits)[0], best = does && [...w.channels].filter(c => c.visits >= 100 && c.leads).sort((a, b) => b.leads / b.visits - a.leads / a.visits)[0];
+  const line = [w && top ? `<b>${N(w.visits)}</b> visits to your website ${esc(when)}. <b>${esc(top.name)}</b> brought the most.` : '',
+    !w && g ? `Google sent you <b>${N(g.clicks)}</b> visits ${esc(when)} without an ad.` : '', !w && e ? (e.people === null ? `You sent <b>${N(e.sent)}</b> emails ${esc(when)}.` : `<b>${N(e.people)}</b> people are on your email list.`) : ''].filter(Boolean).join(' ');
+  const figs = [
+    w && { label: 'Website visits', value: N(w.visits), sub: was && was.web ? vs(w.visits, was.web.visits) : esc(when) },
+    does && { label: cap(lead[1]), value: N(w.leads), sub: was && was.web ? vs(w.leads, was.web.leads) : `about <b>1</b> in ${N(w.visits / w.leads)} visits` },
+    sells && { label: 'Online sales', value: F.money(w.value), sub: `from <b>${N(w.won)}</b> orders` },
+    g && { label: 'Visits from Google', value: N(g.clicks), sub: was && was.search ? vs(g.clicks, was.search.clicks) : 'none of them paid for' },
+    e && (e.people === null ? { label: 'Emails sent', value: N(e.sent), sub: e.sent ? `<b>${F.pct(e.opened / e.sent * 100, 0)}</b> were opened` : '' } : { label: 'People on the email list', value: N(e.people), sub: e.sent ? `<b>${F.pct(e.opened / e.sent * 100, 0)}</b> open what you send` : 'nothing sent yet' })].filter(Boolean).slice(0, 4);
+  return head(x, 'Marketing overview', line) + M.figures(figs) +
+    (w ? M.section({ title: 'Where visitors come from', src: x.name(k.web.source), note: `Everyone who came to the website ${esc(when)}, by what brought them.`,
+      body: `<div class="mk-bars">${C.hbars({ rows: [...w.channels].sort((a, b) => b.visits - a.visits).map(c => ({ name: c.name, value: c.visits, note: F.pct(c.visits / w.visits * 100, 0) })), fmt: v => N(v) })}</div>`,
+      aside: best ? M.facts([{ k: 'Worth the most attention', v: F.pct(best.leads / best.visits * 100, 1), sub: `of visits became ${a(esc(lead[0]))}, from: ${esc(best.name)}`, hl: true }, { k: 'Across every visit', v: F.pct(w.leads / w.visits * 100, 1), sub: 'the same measure, all together' }]) : '',
+      ...(does || sells ? { foldLabel: 'Every way in, start to finish',
+        fold: U.table({ cols: [col('What brought them', false, '34%'), col('Visits', true), ...(does ? [col(cap(lead[1]), true), col('For every 100 visits', true)] : []), ...(sells ? [col('Orders', true), col('Sales', true)] : [])],
+          rows: [...w.channels].sort((a, b) => b.visits - a.visits).map(c => ({ cells: [`<b>${esc(c.name)}</b>`, N(c.visits), ...(does ? [N(c.leads), F.num(c.leads / c.visits * 100, 1)] : []), ...(sells ? [N(c.won), F.money(c.value)] : [])] })) }) } : {}) }) +
+    M.section({ title: 'Is the website getting busier', note: 'Visits each month, for the last twelve months.',
+      body: C.line({ series: [{ name: 'Website visits', values: pick(k.web.monthly, '', x.upto, 'visits') }], labels: label(x.upto), fmt: v => N(v), height: 220, legend: false }) }) : '') +
+    doorsOf(x) + softwareOf(x, live);
+}
 function overview(x, ctx) {
-  const { r, was, k, lead, won, when, s, q } = x;
+  const live = x.s.connectorsIn('marketing').filter(c => x.s.isOn(c.id));
+  if (!x.r.paid.length) return overviewLive(x, live);
+  const { r, was, k, lead, won, when, q } = x;
   const line = q.sum('sales', r.months), cheap = r.paid.filter(c => c.perWon).sort((a, b) => a.perWon - b.perWon)[0];
   const free = r.channels.filter(c => !c.spend), freeWon = free.reduce((t, c) => t + c.won, 0);
   const cpw = per(r.ads.spend, r.ads.won), ranked = [...r.channels].sort((a, b) => b.won - a.won);
   const perLead = x.upto.map(m => per(r.paid.reduce((t, c) => t + pick(k.monthly, c.id, [m], 'spend')[0], 0), r.paid.reduce((t, c) => t + pick(k.monthly, c.id, [m], 'leads')[0], 0)));
-  const doors = [
-    ['mkt-ads', 'Paid ads', r.paid.slice(0, 1), F.money(r.ads.spend), `spent on ads, ${cost(per(r.ads.spend, r.ads.leads))} for each ${lead[0]}`],
-    ['mkt-social', 'Social media', k.social.accounts.slice(0, 1), N(r.social.followers), `followers, ${N(r.social.gained)} of them new ${when}`],
-    ['mkt-search', 'Search & SEO', [{ source: k.search.source }], N(r.search.clicks), 'visits from people searching on Google'],
-    ['mkt-email', x.k.outreach ? 'Email & outreach' : 'Email', [{ source: k.email.source }], N(r.email.people), `people on the email list, ${F.pct(per(r.email.opened, r.email.sent) * 100, 0)} open what you send`],
-  ];
-  const tile = id => { const c = s.connector(id); return c ? connTile(c) : ''; };
-  const live = s.connectorsIn('marketing').filter(c => s.isOn(c.id));
   return head(x, 'Marketing overview', `<b>${N(r.all.won)}</b> ${esc(r.all.won === 1 ? won[0] : won[1])} ${esc(when)} from <b>${F.money(r.ads.spend)}</b> of advertising.
       ${cheap ? `<b>${esc(cheap.name)}</b> finds them for the least.` : ''}`) +
     M.figures([
@@ -84,10 +119,7 @@ function overview(x, ctx) {
         { k: cap(when), v: cost(per(r.ads.spend, r.ads.leads)), sub: was ? vs(per(r.ads.spend, r.ads.leads), per(was.ads.spend, was.ads.leads), true) : '', hl: true },
         { k: 'Cheapest month', v: cost(Math.min(...perLead)), sub: esc(F.monthName(x.upto[perLead.indexOf(Math.min(...perLead))], true)) },
         { k: 'Dearest month', v: cost(Math.max(...perLead)), sub: esc(F.monthName(x.upto[perLead.indexOf(Math.max(...perLead))], true)) }]) }) +
-    `<div class="cm-apps mk-doors">${doors.filter(d => s.pages().some(p => p.id === d[0])).map(([id, name, from, v, say]) => `<button class="cm-app" data-act="go" data-arg="${id}">
-      <span class="h">${from.map(c => tile(c.source)).join('')}<span>${esc(name)}</span><span class="go">${icon('arrow', 14)}</span></span><span class="v">${v}</span><span class="s">${say}</span></button>`).join('')}</div>` +
-    (live.length ? M.section({ title: 'The software behind these pages', note: `${esc(F.host.name)} connects each one for you. It is read once a day, and nobody types a figure in.`,
-      body: `<div class="mk-soft">${live.map(c => `<div>${connTile(c)}<span><b>${esc(c.name)}</b><small>${esc(GIVES[c.id] || 'Marketing results')}</small></span></div>`).join('')}</div>` }) : '');
+    doorsOf(x) + softwareOf(x, live);
 }
 const GIVES = { 'google-ads': 'Ad spend and leads', 'meta-ads': 'Facebook and Instagram ads', 'linkedin-ads': 'Ads to other businesses', 'tiktok-ads': 'Video ads', 'google-analytics': 'Website visits',
   'search-console': 'Google searches and position', instagram: 'Followers and posts', 'facebook-pages': 'Followers and posts', 'linkedin-pages': 'Followers and posts', tiktok: 'Followers and videos',
@@ -141,27 +173,48 @@ function social(x) {
 
 /* --------------------------------------------------------- 4. search & SEO */
 function search(x) {
-  const { r, was, k, lead, when } = x, se = r.search, up = k.search.terms.filter(t => t.now < t.was).length, page1 = k.search.terms.filter(t => t.now <= 10).length;
-  const moved = t => t.now < t.was ? `<span class="delta up">up ${t.was - t.now}</span>` : t.now > t.was ? `<span class="delta down">down ${t.now - t.was}</span>` : softly('no change');
-  return head(x, 'Search & SEO', `Google sent you <b>${N(se.clicks)}</b> visits ${esc(when)} without an ad. You are on the first page for <b>${page1}</b> of the ${k.search.terms.length} searches that matter most.`) +
+  const { r, was, k, lead, when } = x, se = r.search, asks = se.pages.some(p => p.leads !== undefined), up = k.search.terms.filter(t => t.now < t.was).length, page1 = k.search.terms.filter(t => t.now <= 10).length;
+  const moved = t => t.was === null ? '<span class="delta up">new</span>' : t.now < t.was ? `<span class="delta up">up ${t.was - t.now}</span>` : t.now > t.was ? `<span class="delta down">down ${t.now - t.was}</span>` : softly('no change');
+  return head(x, 'Search & SEO', `Google sent you <b>${N(se.clicks)}</b> visits ${esc(when)} without an ad. ${k.search.terms.length ? `You are on the first page for <b>${page1}</b> of the ${k.search.terms.length} searches that ${asks ? 'matter most' : 'bring the most people'}.` : ''}`) +
     M.figures([
-      { label: 'Visits from Google', value: N(se.clicks), sub: was ? vs(se.clicks, was.search.clicks) : 'none of them paid for' },
+      { label: 'Visits from Google', value: N(se.clicks), sub: was && was.search ? vs(se.clicks, was.search.clicks) : 'none of them paid for' },
       { label: 'Times you were shown', value: N(se.shown), sub: 'in someone\u2019s Google results' },
-      { label: 'Clicked through', value: F.pct(se.rate * 100, 1), sub: 'of the times you were shown' },
-      { label: `${cap(lead[1])} from Google`, value: N(se.leads), sub: `about <b>1</b> in ${N(se.clicks / Math.max(1, se.leads))} visits` }]) +
+      { label: 'Clicked through', value: se.shown ? F.pct(se.rate * 100, 1) : 'none yet', sub: 'of the times you were shown' },
+      asks ? { label: `${cap(lead[1])} from Google`, value: N(se.leads), sub: `about <b>1</b> in ${N(se.clicks / Math.max(1, se.leads))} visits` }
+        : { label: 'On the first page', value: `${page1} of ${k.search.terms.length}`, sub: 'of your busiest searches' }]) +
     M.section({ title: 'Is Google sending more people', src: x.name(k.search.source), note: 'Visits each month from unpaid Google results.',
       body: C.line({ series: [{ name: 'Visits from Google', values: pick(k.search.monthly, '', x.upto, 'clicks') }], labels: label(x.upto), fmt: v => N(v), height: 220, legend: false }) }) +
     grid(sec(6, { title: 'Where you show up', note: `Position on Google today against three months ago. The first page is 1 to 10, and <b>${up}</b> of these ${up === 1 ? 'has' : 'have'} moved up.`,
       body: U.table({ cols: [col('What people type', false, '50%'), col('Position', true), col('Moved', true)], rows: k.search.terms.map(t => ({ cells: [`<b>${esc(t.q)}</b>`, t.now > 10 ? `<span class="mk-off">${t.now}</span>` : String(t.now), moved(t)] })) }) }) +
-    sec(6, { title: 'Where they land', note: 'The pages Google sends people to, and how many of them get in touch.',
-      body: U.table({ cols: [col('Page', false, '44%'), col('Visits', true), col(cap(lead[1]), true)], rows: [...se.pages].sort((a, b) => b.visits - a.visits).map(p => ({ cells: [`<b>${esc(p.name)}</b>`, N(p.visits), N(p.leads)] })) }) })) +
-    M.section({ title: 'What to fix on the website', note: `The site scores <b>${k.search.health}</b> out of 100 for how easily Google can read it. These are what hold it back.`,
-      body: `<ul class="mk-fix">${k.search.fixes.map(f => `<li>${U.statusTag(f.kind === 'bad' ? 'Fix first' : 'Fix next', f.kind)}<span><b>${esc(f.what)}</b><small>${esc(f.why)}</small></span></li>`).join('')}</ul>` });
+    sec(6, { title: 'Where they land', note: asks ? 'The pages Google sends people to, and how many of them get in touch.' : 'The pages Google sends the most people to.',
+      body: U.table({ cols: [col('Page', false, '44%'), col('Visits', true), ...(asks ? [col(cap(lead[1]), true)] : [])], rows: [...se.pages].sort((a, b) => b.visits - a.visits).slice(0, 8).map(p => ({ cells: [`<b>${esc(p.name)}</b>`, N(p.visits), ...(asks ? [N(p.leads)] : [])] })) }) })) +
+    (k.search.fixes ? M.section({ title: 'What to fix on the website', note: `The site scores <b>${k.search.health}</b> out of 100 for how easily Google can read it. These are what hold it back.`,
+      body: `<ul class="mk-fix">${k.search.fixes.map(f => `<li>${U.statusTag(f.kind === 'bad' ? 'Fix first' : 'Fix next', f.kind)}<span><b>${esc(f.what)}</b><small>${esc(f.why)}</small></span></li>`).join('')}</ul>` }) : '');
 }
 
 /* ------------------------------------------------------ 5. email & outreach */
+/* a client's own email software: every email it sent, and what people did with it */
+function emailLive(x) {
+  const { r, was, k, when } = x, e = r.email, em = k.email.monthly, sells = e.value > 0, rate = f => f.sent ? f.clicked / f.sent * 100 : 0;
+  const list = [...e.flows].sort((a, b) => b.clicked - a.clicked || b.sent - a.sent), big = list.filter(f => f.sent >= Math.max(50, e.sent * .01)), best = [...big].sort((a, b) => rate(b) - rate(a))[0];
+  const autos = list.filter(f => f.auto), autoSent = autos.reduce((t, f) => t + f.sent, 0);
+  return head(x, 'Email', `${e.people === null ? (e.sent ? `You sent <b>${N(e.sent)}</b> emails ${esc(when)}, and <b>${F.pct(e.opened / e.sent * 100, 0)}</b> were opened` : `Nothing was sent ${esc(when)}`) : `<b>${N(e.people)}</b> people are on the email list${e.sent ? `, and <b>${F.pct(e.opened / e.sent * 100, 0)}</b> open what you send` : ''}`}.${best ? ` <b>${esc(best.name)}</b> gets the most clicks for its size.` : ''}`) +
+    M.figures([
+      ...(e.people === null ? [] : [{ label: 'People on the list', value: N(e.people), sub: e.left ? `<b>${N(e.left)}</b> left ${esc(when)}` : 'as of the last reading' }]),
+      { label: 'Emails sent', value: N(e.sent), sub: was && was.email ? vs(e.sent, was.email.sent).replace(/<\/?span[^>]*>/g, '') : esc(when) },
+      { label: 'Opened', value: e.sent ? F.pct(e.opened / e.sent * 100, 0) : 'none yet', sub: 'Apple Mail opens some by itself, so read this as a guide' },
+      ...(sells ? [{ label: 'Sales from email', value: F.money(e.value), sub: was && was.email ? vs(e.value, was.email.value) : esc(when) }] : []),
+      ...(sells && e.people !== null ? [] : [{ label: 'Clicked a link', value: e.sent ? F.pct(e.clicked / e.sent * 100, 1) : 'none yet', sub: `<b>${N(e.clicked)}</b> clicks in all` }])]) +
+    M.section({ title: 'Which emails do the work', src: x.name(k.email.source), note: (list.length > 12 ? `The twelve with the most clicks, of ${N(list.length)} sent ${esc(when)}.` : `Every email sent ${esc(when)}, the most clicked first.`) + (k.email.note ? ` ${esc(k.email.note)}` : ''),
+      body: list.length ? U.table({ cols: [col('Email', false, '34%'), col('How it sends'), col('Sent', true), col('Opened', true), col('Clicked', true), ...(sells ? [col('Sales', true)] : [])],
+        rows: list.slice(0, 12).map(f => ({ cells: [`<b>${esc(f.name)}</b>`, f.auto ? 'By itself' : 'By hand', N(f.sent), F.pct(f.opened / f.sent * 100, 0), F.pct(rate(f), 1), ...(sells ? [F.money(f.value)] : [])] })) }) : softly('Nothing was sent in this period.'),
+      aside: best ? M.facts([{ k: 'Works hardest', v: F.pct(rate(best), 1), sub: `clicked a link in ${esc(best.name)}`, hl: true }, autoSent ? { k: 'Sent by themselves', v: N(autoSent), sub: 'with nobody pressing send' } : null]) : '' }) +
+    (em.some(m => m.people) ? M.section({ title: 'Is the list growing', note: 'People on the email list at the end of each month.',
+      body: C.line({ series: [{ name: 'People on the list', values: pick(em, '', x.upto, 'people') }], labels: label(x.upto), fmt: v => N(v), height: 210, legend: false }) }) : '');
+}
 function email(x) {
   const { r, was, k, lead, when } = x, e = r.email, o = r.outreach, em = k.email.monthly, open = e.opened / e.sent * 100;
+  if (e.live) return emailLive(x);
   const autos = e.flows.filter(f => f.auto), autoLeads = autos.reduce((t, f) => t + f.leads, 0), autoSent = autos.reduce((t, f) => t + f.sent, 0), has = r.channels.some(c => c.kind === 'email');
   const best = [...autos].sort((a, b) => b.leads / b.sent - a.leads / a.sent)[0];
   const steps = o && [['People found', o.found], ['Written to', o.wrote], ['Wrote back', o.replied], [cap(lead[1]), o.leads]];
@@ -192,12 +245,15 @@ export function growthPhone(ctx) {
   const x = read(ctx); if (!x) return '';
   const { r, lead, won, when } = x, ranked = [...r.channels].sort((a, b) => b.won - a.won), max = Math.max(1, ...ranked.map(c => c.won)), mv = move(r.campaigns);
   const card = (t, rows, foot = '') => `<section class="ph-card"><h3>${esc(t)}</h3>${rows.map(([a, b]) => `<div class="ph-line"><span>${esc(a)}</span><b>${b}</b></div>`).join('')}${foot ? `<p class="ph-foot">${foot}</p>` : ''}</section>`;
+  const w = r.web, ge = [r.search && ['Visits from Google', N(r.search.clicks)], r.email && r.email.people !== null && ['On the email list', N(r.email.people)], r.email && r.email.sent && ['Open what you send', F.pct(r.email.opened / r.email.sent * 100, 0)]].filter(Boolean);
+  const bars = (t, list, key) => `<section class="ph-card"><h3>${esc(t)}</h3>${list.map(c => `<div class="ph-spend"><div class="ph-line"><span>${esc(c.name)}</span><b>${N(c[key])}</b></div><div class="ph-track"><i style="width:${Math.max(2, c[key] / Math.max(1, list[0][key]) * 100).toFixed(1)}%"></i></div></div>`).join('')}</section>`;
+  if (!r.paid.length) return (w ? card(cap(when), [['Website visits', N(w.visits)], ...(w.leads ? [[cap(lead[1]), N(w.leads)]] : []), ...(w.won ? [['Online sales', F.money(w.value)]] : [])]) + bars('Where visitors come from', [...w.channels].sort((a, b) => b.visits - a.visits), 'visits') : '') +
+    (r.social ? card('Social media', r.social.accounts.map(a => [`${a.name} followers`, N(a.followers)])) : '') + (ge.length ? card('Google and email', ge) : '') + '<p class="ph-foot">Every search, page and email is there when you open this on a computer.</p>';
   return `<section class="ph-card"><h3>${esc(cap(when))}</h3><div class="ph-line big"><span>${esc(cap(won[1]))}</span><b>${N(r.all.won)}</b></div>
       <div class="ph-line"><span>Ad spend</span><b>${F.money(r.ads.spend)}</b></div><div class="ph-line"><span>Ad cost per ${esc(won[0])}</span><b>${cost(per(r.ads.spend, r.ads.won))}</b></div>
       ${r.all.value ? `<div class="ph-line"><span>Sales for each $1 of ads</span><b>${F.exact(r.ads.value / r.ads.spend, 2)}</b></div>` : ''}</section>
     <section class="ph-card"><h3>Where they came from</h3>${ranked.map(c => `<div class="ph-spend"><div class="ph-line"><span>${esc(c.name)}</span><b>${N(c.won)}</b></div><div class="ph-track"><i style="width:${Math.max(2, c.won / max * 100).toFixed(1)}%"></i></div></div>`).join('')}</section>` +
     card('Paid ads', r.paid.map(c => [c.name, `${cost(c.perLead)} a lead`]), mv ? `Best value is ${esc(mv.best.name)} at ${cost(mv.best.perLead)}. The dearest is ${esc(mv.worst.name)} at ${cost(mv.worst.perLead)}.` : '') +
-    card('Social media', r.social.accounts.map(a => [`${a.name} followers`, N(a.followers)])) +
-    card('Google and email', [['Visits from Google', N(r.search.clicks)], ['On the email list', N(r.email.people)], ['Open what you send', F.pct(r.email.opened / r.email.sent * 100, 0)]]) +
+    (r.social ? card('Social media', r.social.accounts.map(a => [`${a.name} followers`, N(a.followers)])) : '') + (ge.length ? card('Google and email', ge) : '') +
     `<p class="ph-foot">A lead here is ${/^[aeiou]/.test(lead[0]) ? 'an' : 'a'} ${esc(lead[0])}. Every campaign, post and page is there when you open this on a computer.</p>`;
 }

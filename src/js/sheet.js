@@ -75,15 +75,19 @@ function chase(p) {
 
 /* What marketing cost and brought in, for the year so far and the twelve months, in the words the pages use (mktmath.js) */
 function marketing(k, q, m) {
-  const have = new Set(k.monthly.map(r => r.m)), out = { aLeadIs: k.lead[0], aCustomerIs: k.won[0], periods: [] };
+  const have = new Set([k.monthly, ...['web', 'search', 'social', 'email'].map(p => k[p] && k[p].monthly)].flatMap(l => (l || []).map(r => r.m))), out = { aLeadIs: k.lead[0], aCustomerIs: k.won[0], periods: [] };
   for (const [basis, label] of PERIODS.slice(1)) {
     const months = q.window(basis, m).filter(x => have.has(x)); if (!months.length) continue;
     const r = readMarketing(k, months), c = move(r.campaigns);
+    /* only what is connected: a part nobody has connected is left out, never sent as a nought */
+    const parts = { ...(r.social ? { followers: r.social.followers } : {}), ...(r.search ? { visitsFromGoogle: r.search.clicks } : {}), ...(r.email ? { ...(r.email.people === null ? {} : { emailList: r.email.people }), ...(r.email.sent ? { emailsSent: r.email.sent, emailsOpenedPercent: r0(r.email.opened / r.email.sent * 100) } : {}) } : {}),
+      ...(r.web ? { websiteVisits: r.web.visits, visitsBySource: r.web.channels.map(c => ({ name: c.name, visits: c.visits, ...(c.leads ? { leads: c.leads } : {}), ...(c.value ? { sales: r0(c.value) } : {}) })) } : {}) };
+    if (!r.paid.length) { out.periods.push({ period: label(m), ...parts }); continue; }
     out.periods.push({ period: label(m), adSpend: r0(r.ads.spend), leads: r.all.leads, newCustomers: r.all.won, adCostPerNewCustomer: r.ads.won ? r0(r.ads.spend / r.ads.won) : null,
       ...(r.all.value ? { salesFromThem: r0(r.all.value) } : {}),
       channels: r.channels.map(x => ({ name: x.name, newCustomers: x.won, leads: x.leads, ...(x.spend ? { spend: r0(x.spend), costPerLead: r0(x.perLead), costPerNewCustomer: r0(x.perWon) } : { spend: 'free' }) })),
       ...(c ? { bestCampaign: { name: c.best.name, costPerLead: r0(c.best.perLead) }, worstCampaign: { name: c.worst.name, costPerLead: r0(c.worst.perLead) } } : {}),
-      followers: r.social.followers, visitsFromGoogle: r.search.clicks, emailList: r.email.people, emailsOpenedPercent: r0(r.email.opened / r.email.sent * 100) });
+      ...parts });
   }
   return out.periods.length ? out : null;
 }
@@ -153,7 +157,7 @@ export function sheet(q, s) {
   } catch (e) { /* no units in this view */ }
   const d = q.data;
   try { if (d.stays && (d.stays.properties || []).length && (d.stays.bookings || []).length) out.rentals = rentals(d.stays); } catch (e) { /* none */ }
-  try { const k = d.mkt && s.pages().some(p => p.id === 'mkt-home') && marketing(d.mkt, q, m); if (k) out.marketing = k; } catch (e) { /* none */ }
+  try { const k = d.mkt && s.pages().some(p => p.id.startsWith('mkt-')) && marketing(d.mkt, q, m); if (k) out.marketing = k; } catch (e) { /* none */ }
   try { const p = d.pipeline && !d.marketing && chase(d.pipeline); if (p) out.pipeline = p; } catch (e) { /* none */ }
   try {
     const b = d.bookings;

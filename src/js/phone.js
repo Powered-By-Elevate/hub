@@ -455,7 +455,7 @@ function tabsFor(ctx, app, pages) {
   /* an agency: its six chairs behind one tab, picked from a row of chips */
   if (ctx.q.data.agency && ctx.s.pages().find(p => p.id === 'ag-pulse')) t.push(['agency', 'Agency', 'gauge']);
   t.push(['money', 'Money', 'wallet']);
-  if (ctx.q.data.mkt && ctx.s.pages().find(p => p.id === 'mkt-home')) t.push(['growth', 'Marketing', 'target']);
+  if (ctx.q.data.mkt && ctx.s.pages().find(p => p.id.startsWith('mkt-'))) t.push(['growth', 'Marketing', 'target']);
   if (pages['books-home'] && ctx.s.pages().find(p => p.id === 'books-home')) t.push(['todo', 'To do', 'check']);
   return t;
 }
