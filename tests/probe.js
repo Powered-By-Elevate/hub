@@ -2295,6 +2295,20 @@ async function main() {
     ok(c.trends === c.cards, `${ind}: every figure card draws its trend`, `${c.trends} of ${c.cards}`);
   }
 
+  /* One page, one answer: the list's own share is the tile's figure, or it says which month it reads (2026-12-22, a
+     school read 85.9% of seats filled on the tile and 87% on the list under it). */
+  for (const ind of list) {
+    await page.evaluate(`window.__hub.pick('industry', '${ind}')`);
+    await page.waitForFunction(i => window.__hub.settings().industry === i, ind); await page.waitForTimeout(250);
+    await page.evaluate("window.__hub.go('ops-home')"); await page.waitForTimeout(250);
+    const two = await page.evaluate(() => { const t = document.getElementById('page')?.innerText || document.body.innerText;
+      const line = (t.match(/[^\n]*The bar is/) || [''])[0], tiles = {};
+      for (const m of t.matchAll(/^([A-Z][A-Z /&-]+)\n+(-?[\d.]+%)$/gm)) tiles[m[1].toLowerCase()] = m[2];
+      return Object.entries(tiles).filter(([k]) => line.toLowerCase().includes(k + ' ')).map(([k, v]) => ({ k, v, said: line.toLowerCase().split(k + ' ')[1].split('.  ')[0] }))
+        .filter(x => !x.said.startsWith(x.v) && !/^[\d.-]+% in /.test(x.said)).map(x => `${x.k}: tile ${x.v}, list ${x.said.slice(0, 20)}`); });
+    ok(!two.length, `${ind}: the list and the tile give one answer`, two.join(', '));
+  }
+
   /* The packs (Matt, 2026-12-22). Every one printed the same two lists whatever its card promised, so the gate asks: does
      each hold its own pages, does every page fit its paper, and do the three statements lock together? */
   console.log('\npacks');

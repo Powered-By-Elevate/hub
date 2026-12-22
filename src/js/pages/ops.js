@@ -239,7 +239,13 @@ export function home(ctx) {
   const live0 = book.filter(x => !isSettled(x)), settled = book.filter(isSettled);
   const OPEN = 12, keep = new Set([...live0.filter(x => x.flag), ...live0].slice(0, Math.max(OPEN, live0.filter(x => x.flag).length)));
   const live = live0.filter(x => keep.has(x)), more = live0.filter(x => !keep.has(x));
-  const pctDone = Math.round(done / (total || 1) * 100);
+  /* The whole book's share is the headline figure itself wherever the page has one (seats filled, OEE, on time). Weighting
+     each unit's percent by its size gave a second answer beside the tile: 87% of seats against 85.9% (2026-12-22). */
+  const barKpi = q.kpiIds().find(id => id === { enrolled: 'fillRate', collect: 'collectRate', prime: 'primeCost', gm: 'grossMargin', margin: 'grossMargin' }[[port.bar].flat()[0]] || id === port.bar);
+  /* the rows are one month's work, so a figure the tile reads over a longer window names its month */
+  const barWords = barKpi && (v => v + (v === U.display(q.kpi(barKpi)) ? '' : ` in ${F.monthName(q.view.month, true)}`))(U.display(q.kpi(barKpi, 'month')));
+  const pooled = Array.isArray(port.bar) ? port.bar.map(k => rows.reduce((a, r) => a + (Number.isFinite(r.f[port.bar[0]]) && r.f[port.bar[1]] ? r.f[k] : 0), 0)) : null;
+  const pctDone = barKpi ? barWords : pooled && pooled[1] ? F.pct(pooled[0] / pooled[1] * 100, 1) : `${Math.round(done / (total || 1) * 100)}% by size`;
   return pageHead({ eyebrow: 'Operations', title: pageName(ind, 'ops-home', 'Operations'),
     answer: flagged.length
       ? `<b>${esc(flagged[0].name)}</b> is the one to look at: ${endSentence(flagged[0].why)}${flagged.length > 1 ? ` ${flagged.length - 1} other${flagged.length > 2 ? 's are' : ' is'} flagged.` : ''}`
@@ -256,7 +262,7 @@ export function home(ctx) {
     panel({
       col: 12, title: `Every ${esc(ind.unit.one)}`,
       note: `${countUnits(book.length, ind)} \u00b7 ${esc(port.sizeLabel || 'Total')} ${fmtSize(total)} \u00b7 ${
-        esc(port.barLabel || 'Progress')} ${pctDone}% by size. The bar is ${esc((port.barLabel || 'progress').toLowerCase())}${
+        esc(port.barLabel || 'Progress')} ${pctDone}. The bar is ${esc((port.barLabel || 'progress').toLowerCase())}${
         port.mark ? `, the tick is ${esc((port.markLabel || '').toLowerCase())}` : ''}${
         port.barNote ? `, ${esc(port.barNote)}` : ''}. Open any row for its arithmetic.`,
       body: `<div class="pf">${live.map(pfRow).join('')}</div>`,
