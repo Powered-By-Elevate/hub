@@ -661,17 +661,12 @@ function bar() {
       ${s.data.month > q.closed ? `<span class="tag warn" style="padding:1px 7px">${q.openWord(s.data.month)}</span>` : ''}
       ${caret()}
     </button>
-    <div class="basis" role="group" aria-label="Basis" ${off}>
-      ${BASIS.map(b => {
-    const dead = !moves;
-    const why = String(app.page).startsWith('stay-')
-      ? 'Rentals pages read the booking system day by day, so the period buttons apply to the Finance pages'
-      : 'This page reads a position as of its month, so a window would not change a figure on it';
-    return `<button data-act="basis" data-arg="${b.id}" aria-pressed="${!dead && s.data.basis === b.id}"
-          ${dead ? `disabled title="${why}"` : ''}
-        >${b.name}</button>`;
-  }).join('')}
-    </div>
+    ${moves ? `<div class="basis" role="group" aria-label="Basis" ${off}>
+      ${BASIS.map(b => `<button data-act="basis" data-arg="${b.id}" aria-pressed="${s.data.basis === b.id}">${b.name}</button>`).join('')}
+    </div>` : `<button class="basis basis-off" ${off} data-act="menu" data-arg="basis-why" aria-expanded="${app.menu === 'basis-why'}"
+      aria-label="Month, YTD, TTM and FY do not apply on this page. Tap for why." title="${esc(basisWhy())}">
+      ${BASIS.map(b => `<span>${b.name}</span>`).join('')}<span class="basis-q" aria-hidden="true">?</span>
+    </button>`}
     ${!moves && String(app.page).startsWith('stay-') ? '<span class="basis-note">Read day by day. Periods apply to Finance.</span>' : ''}
     <span class="bar-gap"></span>
     <button class="pill" data-act="menu" data-arg="role" aria-expanded="${app.menu === 'role'}">
@@ -1117,8 +1112,21 @@ function stripIds() {
   return [...want, ...fill].slice(0, 5);
 }
 
+/* Why the period buttons are off on this page. A greyed button with only a hover title
+   told a phone nothing (Claire, walk 12), so the off group is one button that opens this. */
+function basisWhy() {
+  return String(app.page).startsWith('stay-')
+    ? 'Rentals pages read the booking system day by day, so Month, YTD, TTM and FY apply to the Finance pages.'
+    : 'This page shows where things stand as of the month picked, so a period would not change a figure on it.';
+}
+
 function menuBody(kind) {
   const s = app.s, q = app.q;
+  if (kind === 'basis-why') {
+    return `<div class="menu-head">Periods</div><div class="menu-who">${esc(basisWhy())}</div>` +
+      (String(app.page).startsWith('stay-') ? `<div class="menu-sep"></div>
+      <button class="menu-item" data-act="go" data-arg="fin-dash"><span>Open Finance<small>Where the periods apply</small></span></button>` : '');
+  }
   if (kind && kind.startsWith('kpi:')) {
     /* Which figure sits in this slot. A client swaps any of the five for any
        metric their industry resolves, and the choice exports with the rest of
