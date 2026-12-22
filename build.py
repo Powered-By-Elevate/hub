@@ -198,7 +198,7 @@ def engine() -> None:
     are written here from src/js on every build, so the two cannot drift; test_mcp.mjs fails if they have."""
     out = HERE / "tenant" / "portal" / "functions" / "_engine"
     out.mkdir(parents=True, exist_ok=True)
-    for name in ("query.js", "fmt.js", "sheet.js", "staymath.js"):
+    for name in ("query.js", "fmt.js", "sheet.js", "staymath.js", "mktmath.js"):
         (out / name).write_bytes((HERE / "src" / "js" / name).read_bytes())
 
 

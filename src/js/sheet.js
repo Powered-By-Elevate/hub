@@ -4,6 +4,7 @@
    the owner has connected (tenant/portal/functions/_mcp.js). One sheet, so the two can never disagree. */
 import * as F from './fmt.js';
 import { DAY, D, live, measure, sessionsMeasure } from './staymath.js';
+import { readMarketing, move } from './mktmath.js';
 
 const r0 = v => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
 const PERIODS = [['month', m => F.monthName(m, true)], ['ytd', m => `${m.slice(0, 4)} year to date, through ${F.monthName(m, true)}`], ['ttm', m => `the 12 months ending ${F.monthName(m, true)}`]];
@@ -72,6 +73,21 @@ function chase(p) {
     ...(done.length ? { finished: done.length, won: done.filter(c => c.won).length } : {}) };
 }
 
+/* What marketing cost and brought in, for the year so far and the twelve months, in the words the pages use (mktmath.js) */
+function marketing(k, q, m) {
+  const have = new Set(k.monthly.map(r => r.m)), out = { aLeadIs: k.lead[0], aCustomerIs: k.won[0], periods: [] };
+  for (const [basis, label] of PERIODS.slice(1)) {
+    const months = q.window(basis, m).filter(x => have.has(x)); if (!months.length) continue;
+    const r = readMarketing(k, months), c = move(r.campaigns);
+    out.periods.push({ period: label(m), adSpend: r0(r.ads.spend), leads: r.all.leads, newCustomers: r.all.won, adCostPerNewCustomer: r.ads.won ? r0(r.ads.spend / r.ads.won) : null,
+      ...(r.all.value ? { salesFromThem: r0(r.all.value) } : {}),
+      channels: r.channels.map(x => ({ name: x.name, newCustomers: x.won, leads: x.leads, ...(x.spend ? { spend: r0(x.spend), costPerLead: r0(x.perLead), costPerNewCustomer: r0(x.perWon) } : { spend: 'free' }) })),
+      ...(c ? { bestCampaign: { name: c.best.name, costPerLead: r0(c.best.perLead) }, worstCampaign: { name: c.worst.name, costPerLead: r0(c.worst.perLead) } } : {}),
+      followers: r.social.followers, visitsFromGoogle: r.search.clicks, emailList: r.email.people, emailsOpenedPercent: r0(r.email.opened / r.email.sent * 100) });
+  }
+  return out.periods.length ? out : null;
+}
+
 /* everything the page could show this person, as plain named figures */
 export function sheet(q, s) {
   const m = q.view.month, meta = q.data.meta || {};
@@ -137,6 +153,7 @@ export function sheet(q, s) {
   } catch (e) { /* no units in this view */ }
   const d = q.data;
   try { if (d.stays && (d.stays.properties || []).length && (d.stays.bookings || []).length) out.rentals = rentals(d.stays); } catch (e) { /* none */ }
+  try { const k = d.mkt && s.pages().some(p => p.id === 'mkt-home') && marketing(d.mkt, q, m); if (k) out.marketing = k; } catch (e) { /* none */ }
   try { const p = d.pipeline && !d.marketing && chase(d.pipeline); if (p) out.pipeline = p; } catch (e) { /* none */ }
   try {
     const b = d.bookings;
@@ -147,6 +164,7 @@ export function sheet(q, s) {
   } catch (e) { /* none */ }
   /* keep the sheet inside what the portal reads at once: the long lists give way first, the rentals' rankings last */
   const over = () => JSON.stringify(out).length > ROOM;
+  if (over() && out.marketing) out.marketing.periods = out.marketing.periods.slice(0, 1);
   if (over() && out.pipeline) out.pipeline.largest = out.pipeline.largest.slice(0, 3);
   while (over() && out.units && out.units.length > 4) out.units = out.units.slice(0, Math.floor(out.units.length * .7));
   if (over()) { delete out.units; if (out.balances) out.balances = out.balances.slice(0, 8); }

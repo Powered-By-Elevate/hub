@@ -119,6 +119,18 @@
         "crm": [
           "monday-crm"
         ],
+        "marketing": [
+          "google-ads",
+          "meta-ads",
+          "linkedin-ads",
+          "google-analytics",
+          "search-console",
+          "instagram",
+          "facebook-pages",
+          "linkedin-pages",
+          "mailchimp",
+          "clay"
+        ],
         "people": [
           "adp"
         ],
@@ -198,6 +210,9 @@
         "owner": "Store manager"
       },
       "pages": {
+        "mkt-email": {
+          "name": "Email"
+        },
         "ops-home": {
           "name": "Trading overview"
         },
@@ -283,6 +298,17 @@
         ],
         "crm": [
           "hubspot"
+        ],
+        "marketing": [
+          "google-ads",
+          "meta-ads",
+          "tiktok-ads",
+          "google-analytics",
+          "search-console",
+          "instagram",
+          "facebook-pages",
+          "tiktok",
+          "klaviyo"
         ],
         "people": [
           "gusto"
@@ -405,6 +431,9 @@
         "owner": "Area director"
       },
       "pages": {
+        "mkt-email": {
+          "name": "Email"
+        },
         "ops-home": {
           "name": "Location portfolio"
         },
@@ -488,6 +517,17 @@
           "slack"
         ],
         "crm": [],
+        "marketing": [
+          "google-ads",
+          "meta-ads",
+          "tiktok-ads",
+          "google-analytics",
+          "search-console",
+          "instagram",
+          "facebook-pages",
+          "tiktok",
+          "mailchimp"
+        ],
         "people": [
           "7shifts"
         ],
@@ -694,6 +734,18 @@
         ],
         "crm": [
           "salesforce"
+        ],
+        "marketing": [
+          "google-ads",
+          "meta-ads",
+          "linkedin-ads",
+          "google-analytics",
+          "search-console",
+          "instagram",
+          "facebook-pages",
+          "linkedin-pages",
+          "mailchimp",
+          "clay"
         ],
         "people": [
           "adp"
@@ -905,6 +957,18 @@
         "crm": [
           "salesforce"
         ],
+        "marketing": [
+          "google-ads",
+          "meta-ads",
+          "linkedin-ads",
+          "google-analytics",
+          "search-console",
+          "instagram",
+          "facebook-pages",
+          "linkedin-pages",
+          "mailchimp",
+          "clay"
+        ],
         "people": [
           "gusto"
         ],
@@ -1108,6 +1172,18 @@
         "crm": [
           "hubspot"
         ],
+        "marketing": [
+          "google-ads",
+          "meta-ads",
+          "linkedin-ads",
+          "google-analytics",
+          "search-console",
+          "instagram",
+          "facebook-pages",
+          "linkedin-pages",
+          "mailchimp",
+          "clay"
+        ],
         "people": [
           "rippling"
         ],
@@ -1224,6 +1300,9 @@
         "owner": "Principal"
       },
       "pages": {
+        "mkt-email": {
+          "name": "Email"
+        },
         "ops-home": {
           "name": "Network overview"
         },
@@ -1302,10 +1381,17 @@
           "zoom"
         ],
         "crm": [
-          "hubspot",
+          "hubspot"
+        ],
+        "marketing": [
           "google-ads",
           "meta-ads",
-          "google-analytics"
+          "google-analytics",
+          "search-console",
+          "instagram",
+          "facebook-pages",
+          "tiktok",
+          "mailchimp"
         ],
         "people": [
           "paylocity"
@@ -1484,6 +1570,9 @@
         "owner": "Practice manager"
       },
       "pages": {
+        "mkt-email": {
+          "name": "Email"
+        },
         "ops-home": {
           "name": "Clinic network"
         },
@@ -1574,6 +1663,16 @@
         ],
         "crm": [
           "hubspot"
+        ],
+        "marketing": [
+          "google-ads",
+          "meta-ads",
+          "google-analytics",
+          "search-console",
+          "instagram",
+          "facebook-pages",
+          "tiktok",
+          "mailchimp"
         ],
         "people": [
           "gusto"
@@ -1779,7 +1878,9 @@
         ],
         "crm": [
           "executivepulse",
-          "simpleview",
+          "simpleview"
+        ],
+        "marketing": [
           "google-ads",
           "meta-ads",
           "google-analytics"
@@ -1961,8 +2062,20 @@
                 ],
                 "comms": [],
                 "crm": [
-                      "hubspot"
-                ],
+          "hubspot"
+        ],
+        "marketing": [
+          "google-ads",
+          "meta-ads",
+          "linkedin-ads",
+          "google-analytics",
+          "search-console",
+          "instagram",
+          "facebook-pages",
+          "linkedin-pages",
+          "mailchimp",
+          "clay"
+        ],
                 "people": [
                       "gusto"
                 ],

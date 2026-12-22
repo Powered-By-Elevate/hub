@@ -314,6 +314,46 @@
       "requires": "bookings",
       "$note": "Sessions booked ahead, open inquiries, and paid against owed, from HoneyBook or other software through Elevate's Zapier app (tenant/zaprecords.py). On for a client whose Zaps send, or who picked Zapier."
     },
+    "mkt-home": {
+      "module": "marketing",
+      "name": "Marketing overview",
+      "rank": 60,
+      "icon": "target",
+      "sample": "marketing",
+      "only": ["construction", "retail", "restaurants", "industrial", "logistics", "tech", "education", "healthcare", "services"]
+    },
+    "mkt-ads": {
+      "module": "marketing",
+      "name": "Paid ads",
+      "rank": 60,
+      "icon": "bolt",
+      "sample": "marketing",
+      "only": ["construction", "retail", "restaurants", "industrial", "logistics", "tech", "education", "healthcare", "services"]
+    },
+    "mkt-social": {
+      "module": "marketing",
+      "name": "Social media",
+      "rank": 60,
+      "icon": "chat",
+      "sample": "marketing",
+      "only": ["construction", "retail", "restaurants", "industrial", "logistics", "tech", "education", "healthcare", "services"]
+    },
+    "mkt-search": {
+      "module": "marketing",
+      "name": "Search & SEO",
+      "rank": 60,
+      "icon": "search",
+      "sample": "marketing",
+      "only": ["construction", "retail", "restaurants", "industrial", "logistics", "tech", "education", "healthcare", "services"]
+    },
+    "mkt-email": {
+      "module": "marketing",
+      "name": "Email & outreach",
+      "rank": 60,
+      "icon": "folder",
+      "sample": "marketing",
+      "only": ["construction", "retail", "restaurants", "industrial", "logistics", "tech", "education", "healthcare", "services"]
+    },
     "pipeline-home": {
       "module": "pipeline",
       "name": "Pipeline",
@@ -361,6 +401,10 @@
     "people": {
       "name": "HR",
       "order": 4
+    },
+    "marketing": {
+      "name": "Marketing",
+      "order": 3.5
     },
     "pipeline": {
       "name": "Pipeline",

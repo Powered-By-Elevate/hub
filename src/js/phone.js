@@ -19,6 +19,7 @@ import { esc, icon, brandMark } from './icons.js';
 import { measure, span, photo } from './pages/stays.js';
 import { bookingsOf, measure as bkMeasure } from './pages/bookings.js';
 import { agencyPhone, agencySheet, AG_PHONE } from './pages/agency.js';
+import { growthPhone } from './pages/growth.js';
 import { countUp } from './world.js';
 import { available as askOn } from './ask.js';
 import { brief, watchFlags } from './pages/misc.js';
@@ -454,6 +455,7 @@ function tabsFor(ctx, app, pages) {
   /* an agency: its six chairs behind one tab, picked from a row of chips */
   if (ctx.q.data.agency && ctx.s.pages().find(p => p.id === 'ag-pulse')) t.push(['agency', 'Agency', 'gauge']);
   t.push(['money', 'Money', 'wallet']);
+  if (ctx.q.data.mkt && ctx.s.pages().find(p => p.id === 'mkt-home')) t.push(['growth', 'Marketing', 'target']);
   if (pages['books-home'] && ctx.s.pages().find(p => p.id === 'books-home')) t.push(['todo', 'To do', 'check']);
   return t;
 }
@@ -468,6 +470,7 @@ export function draw(ctx, app, pages) {
   else if (state.tab === 'agency') body = `${top(ctx, 'Agency')}<div class="ph-chips" role="tablist">${AG_PHONE.map(([id, name]) =>
     `<button class="${id === state.ag ? 'on' : ''}" data-act="pag" data-arg="${id}" role="tab" aria-selected="${id === state.ag}">${esc(name)}</button>`).join('')}</div>${agencyPhone(ctx, state.ag)}`;
   else if (state.tab === 'money') body = money(ctx);
+  else if (state.tab === 'growth') body = `${top(ctx, 'Marketing')}${growthPhone(ctx)}`;
   else if (state.tab === 'todo') body = `${top(ctx, 'To do')}<div class="ph-desk">${pages['books-home'](ctx)}</div>`;
   else body = home(ctx, app);
 

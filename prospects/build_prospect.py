@@ -133,6 +133,9 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
     else:
         raise SystemExit("could not find an opening equity that keeps cash positive")
 
+    if doc.get("mkt"):   # the Marketing pages: a prospect's sample fills them, a client's own software has to
+        product["tenant"]["marketing"] = True
+
     if spec.get("stays"):
         # the generator lives in tenant/, which the public mirror holds back, so the sample it makes is kept beside
         # the spec: made again wherever tenant/ exists, read from the file where it does not (2026-12-16: the public

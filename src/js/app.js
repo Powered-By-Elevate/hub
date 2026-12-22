@@ -22,6 +22,7 @@ import { booksPages, routes as booksRoutes } from './pages/books.js';
 import { staysPages } from './pages/stays.js';
 import { bookingsPages } from './pages/bookings.js';
 import { agencyPages } from './pages/agency.js';
+import { growthPages } from './pages/growth.js';
 import { settings as settingsPage, connectSheet, keySheet, requestRoute } from './cms.js';
 import * as Chooser from './chooser.js';
 import * as World from './world.js';
@@ -41,7 +42,7 @@ const BASIS = [
   { id: 'ttm', name: 'TTM' }, { id: 'fy', name: 'FY' },
 ];
 
-const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, ...staysPages, ...bookingsPages, ...agencyPages, settings: settingsPage };
+const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, ...staysPages, ...bookingsPages, ...agencyPages, ...growthPages, settings: settingsPage };
 
 const app = {
   cfg: null, s: null, q: null, data: {},
@@ -442,7 +443,7 @@ const NEEDS = {
    that instead. HR pages draw their own line, naming the HR system with a way
    into it (pages/hr.js), and a page that already names its sources keeps its own. */
 const SOURCE_CATS = { start: ['finance', 'systems'], finance: ['finance'], ops: ['systems', 'projects', 'inventory'],
-  pipeline: ['crm'] };
+  pipeline: ['crm'], marketing: ['marketing'] };
 
 function sourceLine(page) {
   const mod = (app.cfg.product.pages[page] || {}).module;
@@ -461,6 +462,13 @@ function sourceLine(page) {
     const on = app.s.connectedIn('docs').map(k => k.name);
     return on.length ? `Indexed from ${esc(on.join(' \u00b7 '))}. The files stay where they are.`
       : `Hosted in ${esc(app.s.data.productName)}: documents are stored and filed here.`;
+  }
+  /* each marketing page names its own tools, not the whole list */
+  if (page.startsWith('mkt-') && page !== 'mkt-home' && app.q.data.mkt) {
+    const k = app.q.data.mkt, ids = { 'mkt-ads': k.channels.filter(c => c.kind === 'paid').map(c => c.source), 'mkt-social': k.social.accounts.map(c => c.source),
+      'mkt-search': [k.search.source, 'google-analytics'], 'mkt-email': [k.email.source, k.outreach && k.outreach.source] }[page] || [];
+    const on = ids.map(id => id && app.s.isOn(id) && app.s.connector(id)).filter(Boolean).map(c => c.name);
+    return on.length ? `Read from ${esc(on.join(' \u00b7 '))}.` : '';
   }
   const cats = SOURCE_CATS[mod];
   if (!cats) return '';

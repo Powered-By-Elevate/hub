@@ -719,6 +719,10 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     if ind["id"] == "education":
         data["marketing"] = build_marketing(ind, months, units, pl_rows, unit_facts)
         data["grants"] = build_grants(ind, months, pl_rows)
+    if not (product.get("tenant") or {}).get("agency"):   # an agency has its own six pages
+        mkt = build_growth(ind, months, pl_rows, data.get("marketing"))
+        if mkt:
+            data["mkt"] = mkt
     if ind["id"] == "tech":
         data["cohorts"] = build_cohorts(units, unit_facts, months)
     if ind["id"] == "econdev":
@@ -1881,6 +1885,192 @@ def build_marketing(ind: dict, months: list[str], units: list[dict], pl_rows: li
                     "ledger": ["sage-intacct"]},
         "note": "Read from the ad platforms and the CRM. Nothing on this page is typed in.",
     }
+
+
+# Marketing for any company (Joseph, relayed by Matt 2026-12-22: "the idea of having a marketing section. social media,
+# paid ads, SEO, even things like Clay or Klaviyo or Mailchimp kind of marketing"). One row per trade: what a lead and a
+# customer are called there, what a lead costs, how many become customers, what each is worth in revenue (None where a
+# customer brings no sale to count, a student's funding), whether the company sells to businesses, and its campaigns.
+GROWTH = {
+    "construction": (("bid request", "bid requests"), ("new contract", "new contracts"), 420.0, 0.012, 640000.0, True,
+        ["Commercial builder near me", "Design-build", "School construction"], ["Open jobs spotlight", "Project tour video"], ["Owners and developers", "Facility directors"],
+        ["commercial general contractor", "design build contractor", "school construction company", "tenant improvement contractor", "steel building contractor"],
+        ["Homepage", "Our projects", "Preconstruction services", "Request a bid"], ["Bid request follow-up", "Finished project story", "Past client check-in"]),
+    "retail": (("shopper", "shoppers"), ("new customer", "new customers"), 22.0, 0.45, 165.0, False,
+        ["Brand name searches", "Shopping: best sellers", "Gifts under $100"], ["New season launch", "Left something behind", "Lookalike shoppers"], ["Store tour clips", "Staff picks"],
+        ["gift shop near me", "home decor store", "gifts for her", "outdoor living store", "local gift cards"],
+        ["Homepage", "New arrivals", "Gift guide", "Store finder"], ["Welcome series", "Left in the cart", "Thank you and next order", "We miss you"]),
+    "restaurants": (("order or booking", "orders and bookings"), ("new guest", "new guests"), 14.0, 0.60, 78.0, False,
+        ["Restaurants near me", "Private dining", "Order online"], ["Weekend specials", "Happy hour nearby", "Birthday club"], ["Kitchen clips", "Chef's table"],
+        ["restaurants near me", "best brunch", "private dining room", "happy hour near me", "order online"],
+        ["Homepage", "Menu", "Reserve a table", "Private events"], ["Welcome offer", "Birthday month", "We miss you", "Weekend specials"]),
+    "industrial": (("quote request", "quote requests"), ("new account", "new accounts"), 310.0, 0.07, 31000.0, True,
+        ["Contract manufacturing", "Custom metal parts", "Short run production"], ["Plant tour video", "Capability sheet"], ["Purchasing managers", "Design engineers"],
+        ["contract manufacturer", "custom metal fabrication", "precision machining", "short run manufacturing", "iso certified manufacturer"],
+        ["Homepage", "Capabilities", "Request a quote", "Quality certifications"], ["Quote follow-up", "Reorder reminder", "New capability news"]),
+    "logistics": (("freight quote request", "freight quote requests"), ("new shipper", "new shippers"), 240.0, 0.06, 26000.0, True,
+        ["Freight quote", "Dedicated trucking", "Refrigerated carrier"], ["Driver hiring", "Lane coverage map"], ["Supply chain managers", "Shipping managers"],
+        ["freight quote", "dedicated trucking company", "regional ltl carrier", "refrigerated trucking", "trucking company near me"],
+        ["Homepage", "Get a quote", "Lanes we run", "Drive for us"], ["Quote follow-up", "Quiet shipper check-in", "Capacity this week"]),
+    "tech": (("trial sign-up", "trial sign-ups"), ("new subscriber", "new subscribers"), 185.0, 0.08, 6500.0, True,
+        ["Brand name searches", "Software comparison", "Alternatives to the big names"], ["Product tour video", "Finish your trial"], ["Operations leaders", "Finance leaders"],
+        ["field service software", "analytics dashboard software", "connect api", "best operations software", "software free trial"],
+        ["Homepage", "Pricing", "Start a trial", "Compare us"], ["Trial day by day", "Trial ending soon", "Feature news", "Annual plan offer"]),
+    "healthcare": (("appointment request", "appointment requests"), ("new patient", "new patients"), 58.0, 0.52, 410.0, False,
+        ["Doctor near me", "Same day appointment", "Physical therapy"], ["Meet your provider", "Flu shot season"], [],
+        ["urgent care near me", "family doctor accepting patients", "physical therapy near me", "same day appointment", "sports physical"],
+        ["Homepage", "Find a clinic", "Book an appointment", "Our providers"], ["Appointment reminder", "Yearly checkup", "New clinic opening"]),
+    "education": (("inquiry", "inquiries"), ("new student", "new students"), None, None, None, False,
+        ["Charter school near me", "Free public school", "Enroll now"], ["Open house invite", "A day at our school"], [],
+        ["charter schools near me", "free public charter school", "k-8 school enrollment", "best schools near me", "school open house"],
+        ["Homepage", "Enroll", "Our campuses", "Visit us"], ["Inquiry welcome", "Tour invitation", "Finish your application"]),
+    "services": (("inquiry", "inquiries"), ("new client", "new clients"), 95.0, 0.14, 4200.0, True,
+        ["Service near me", "Brand name searches"], ["Client story", "Free consultation"], ["Business owners"],
+        ["service near me", "best local firm", "free consultation", "firm reviews", "cost of service"],
+        ["Homepage", "Services", "Our work", "Contact"], ["Inquiry follow-up", "Client news", "Yearly check-in"]),
+}
+
+
+def build_growth(ind: dict, months: list[str], pl_rows: list[dict], school: dict | None = None) -> dict | None:
+    """The Marketing pages' figures: paid ads, social, search and email, month by month.
+
+    Ad spend is a share of the ledger's own marketing line, so these pages and the P&L cannot disagree. Everything a
+    list breaks down (campaigns, web pages, email series) is a SHARE of its channel's month, so a list adds up to its
+    channel under every period the reader picks. A school keeps the channels of its enrollment page to the figure.
+    Its own seeded generator, so adding it changes no other figure in the file."""
+    if ind["id"] not in GROWTH:
+        return None
+    lead, won, cpl, conv, worth, b2b, g_camp, m_camp, x_camp, terms, pages, flows = GROWTH[ind["id"]]
+    sales = {}
+    for r in pl_rows:
+        if r["l"] == "sales":
+            sales[r["m"]] = sales.get(r["m"], 0.0) + r["v"]
+    if not sum(sales.values()):
+        return None
+    rnd = Rand(seed_of(ind["id"] + "-growth"))
+    online = bool(ind.get("online"))
+    mailer = "klaviyo" if ind["id"] == "retail" else "mailchimp"
+    third = ("LinkedIn Ads", "linkedin-ads") if b2b else ("TikTok Ads", "tiktok-ads") if x_camp else None
+    paid = [("Google Ads", "google-ads", 0.55 if b2b else 0.46 if third else 0.60, 1.05, g_camp),
+            ("Meta Ads", "meta-ads", 0.15 if b2b else 0.41 if third else 0.40, 0.92, m_camp)]
+    if third:
+        paid.append((*third, 0.30 if b2b else 0.13, 1.18, x_camp))
+    free = [("Google search", "search-console", 0.38, 1.20), ("Social posts", "instagram", 0.12, 0.80),
+            ("Email", mailer, 0.24, 1.55)]
+    if b2b:
+        free.append(("Outreach", "clay", 0.10, 0.90))
+    channels, monthly = [], []
+    if school:                                         # the enrollment page's own channels, spend and counts
+        kind = {"Google Ads": "paid", "Meta Ads": "paid", "Organic search": "search", "Family referrals": "referral",
+                "Open house events": "event"}
+        ids = {n: n.lower().replace(" ", "-") for n in school["channels"]}
+        src = {r["channel"]: r["source"] for r in school["monthly"]}
+        channels = [{"id": ids[n], "name": n, "source": src[n], "kind": kind[n]} for n in school["channels"]]
+        monthly = [{"m": r["m"], "c": ids[r["channel"]], "spend": r["spend"], "leads": r["inquiries"], "won": r["enrolled"]}
+                   for r in school["monthly"]]
+        camps_of = {"google-ads": g_camp, "meta-ads": m_camp}
+        use = [m for m in months if any(r["m"] == m for r in monthly)]
+    else:
+        camps_of = {}
+        for name, src, _s, _c, camps in paid:
+            channels.append({"id": src, "name": name, "source": src, "kind": "paid"})
+            camps_of[src] = camps
+        for name, src, _s, _c in free:
+            channels.append({"id": name.lower().replace(" ", "-"), "name": name, "source": src,
+                             "kind": {"Google search": "search", "Social posts": "social", "Email": "email", "Outreach": "outreach"}[name]})
+        use = months
+        for i, m in enumerate(months):
+            ads, got = sales.get(m, 0.0) * 0.55, 0
+            for name, src, share, dear, _camps in paid:
+                spend = round2(ads * share * rnd.around(1.0, 0.07))
+                leads = int(spend / (cpl * dear * rnd.around(1.0, 0.10)))
+                w = int(leads * conv * rnd.around(1.0, 0.12) + rnd.next())
+                got += leads
+                monthly.append({"m": m, "c": src, "spend": spend, "leads": leads, "won": w, "value": round2(w * worth * rnd.around(1.0, 0.06))})
+            grow = 0.82 + 0.18 * i / max(1, len(months) - 1)          # what is earned builds slowly
+            for name, _src, share, better in free:
+                leads = int(got * share * grow * rnd.around(1.0, 0.09))
+                w = int(leads * min(0.9, conv * better) * rnd.around(1.0, 0.12) + rnd.next())
+                monthly.append({"m": m, "c": name.lower().replace(" ", "-"), "spend": 0.0, "leads": leads, "won": w,
+                                "value": round2(w * worth * rnd.around(1.0, 0.06))})
+    for r in monthly:
+        r.setdefault("value", None)
+
+    def shares(names, tilt=0.62):
+        raw, left = [], 1.0
+        for i, _n in enumerate(names):
+            v = left if i == len(names) - 1 else left * tilt * rnd.around(1.0, 0.18)
+            raw.append(v)
+            left -= v
+        return [round(v, 4) for v in raw[:-1]] + [round(1 - sum(round(v, 4) for v in raw[:-1]), 4)]
+
+    campaigns = []
+    for cid, names in camps_of.items():
+        sp, ld = shares(names, 0.48), shares(names, 0.52)
+        campaigns += [{"c": cid, "name": n, "spend": a, "leads": b} for n, a, b in zip(names, sp, ld)]
+    by = lambda c, k: {r["m"]: r[k] for r in monthly if r["c"] == c}   # noqa: E731
+    ids = {c["kind"]: c["id"] for c in channels}
+    size = max(1.0, sum(r["leads"] for r in monthly) / max(1, len(use)))
+    # search: clicks from the unpaid leads (about one visitor in thirty asks), shown far more often than it is clicked
+    found = by(ids["search"], "leads")
+    search_m = []
+    for m in use:
+        clicks = int(max(40, found[m] * 30) * rnd.around(1.0, 0.06))
+        search_m.append({"m": m, "clicks": clicks, "shown": int(clicks / 0.034 * rnd.around(1.0, 0.05))})
+    ranks = [(3, 5), (6, 11), (4, 4), (12, 19), (9, 7)]
+    search = {"source": "search-console", "monthly": search_m,
+              "terms": [{"q": t, "now": a, "was": b, "share": s} for t, (a, b), s in zip(terms, ranks, shares(terms, 0.34))],
+              "pages": [{"name": p, "visits": v, "leads": w} for p, v, w in zip(pages, shares(pages, 0.45), shares(pages, 0.40))],
+              "health": 86, "fixes": [
+                  {"what": "Two pages take longer than three seconds to open on a phone", "why": "People leave before the page appears", "kind": "bad"},
+                  {"what": f"The \u201c{pages[-1]}\u201d page has no description for Google to show", "why": "Google picks its own words for the listing", "kind": "warn"},
+                  {"what": "Five photos have no written description", "why": "Google cannot read them and neither can a screen reader", "kind": "warn"}]}
+    # social: each account's followers grow month by month, and what each month's posts reached
+    nets = [("Instagram", "instagram", 1.0), ("Facebook", "facebook-pages", 0.74)] + (
+        [("LinkedIn", "linkedin-pages", 0.62)] if b2b else [("TikTok", "tiktok", 0.88)])
+    accounts, social_m = [], []
+    base = 2600 + size * (2.2 if not b2b else 14)
+    for name, src, k in nets:
+        f, rows = int(base * k * rnd.around(1.0, 0.1)), []
+        for m in use:
+            gained = int(f * rnd.around(0.021 if name in ("TikTok", "LinkedIn") else 0.013, 0.5))
+            f += gained
+            posts = rnd.int_between(7, 16)
+            reach = int(f * posts * rnd.around(0.19, 0.25))
+            social_m.append({"m": m, "a": src, "followers": f, "gained": gained, "posts": posts, "reach": reach,
+                             "acts": int(reach * rnd.around(0.046, 0.3))})
+        accounts.append({"id": src, "name": name, "source": src})
+    said = {True: ["Behind the scenes with the crew", "A finished job, start to finish", "Meet the team", "What a customer told us", "We are hiring"],
+            False: ["Behind the scenes video", "New this week", "Meet the team", "What a customer told us", "Saturday giveaway"]}[b2b]
+    last = {r["a"]: r for r in social_m if r["m"] == use[-1]}
+    posts = []
+    for i, t in enumerate(said):
+        a = accounts[i % len(accounts)]
+        reach = int(last[a["id"]]["reach"] / last[a["id"]]["posts"] * (2.4 - i * 0.38) * rnd.around(1.0, 0.06))
+        posts.append({"a": a["id"], "text": t, "reach": reach, "acts": int(reach * rnd.around(0.075 - i * 0.008, 0.15))})
+    # email: the list grows, some leave, and the series that send themselves are told apart from the one-off sends
+    people, email_m = int(size * (9 if not b2b else 21) + 900), []
+    for m in use:
+        joined, left_ = int(people * rnd.around(0.026, 0.3)), int(people * rnd.around(0.009, 0.3))
+        people += joined - left_
+        sent = int(people * rnd.around(3.1, 0.12))
+        opened = int(sent * rnd.around(0.39, 0.08))
+        email_m.append({"m": m, "people": people, "joined": joined, "left": left_, "sent": sent, "opened": opened,
+                        "clicked": int(opened * rnd.around(0.082, 0.12))})
+    fnames = flows + ["Monthly newsletter"]
+    email = {"source": mailer, "monthly": email_m,
+             "flows": [{"name": n, "auto": n != "Monthly newsletter", "sent": a, "leads": b}
+                       for n, a, b in zip(fnames, sorted(shares(fnames, 0.30)), shares(fnames, 0.42))]}
+    out = {"lead": list(lead), "won": list(won), "channels": channels, "monthly": monthly, "campaigns": campaigns,
+           "search": search, "social": {"accounts": accounts, "monthly": social_m, "posts": posts}, "email": email, "online": online}
+    if b2b:
+        got, rows = by("outreach", "leads"), []
+        for m in use:
+            replied = max(got[m] + 1, int(got[m] * rnd.around(2.6, 0.15)))
+            wrote = int(replied / rnd.around(0.062, 0.12))
+            rows.append({"m": m, "found": int(wrote * rnd.around(1.34, 0.06)), "wrote": wrote, "replied": replied, "leads": got[m]})
+        out["outreach"] = {"source": "clay", "monthly": rows}
+    return out
 
 
 def build_tourism(ind: dict, months: list[str], pl_rows: list[dict] | None = None) -> dict:

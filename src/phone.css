@@ -349,6 +349,7 @@ html[data-phone][data-mast] .ph > .ph-seg:not(.mast) { margin-top: 6px; }
 html[data-phone][data-mast] #ptabs { background: color-mix(in srgb, var(--navy) 94%, transparent); }
 html[data-phone][data-mast] #ptabs button { color: rgba(255, 255, 255, .6); }
 html[data-phone][data-mast] #ptabs button.on { color: #fff; background: rgba(255, 255, 255, .1); }
+html[data-phone][data-mast] #ptabs button.on svg { color: #fff; }
 html[data-phone][data-mast] #ppull { border: 2px solid rgba(255, 255, 255, .35); }
 
 html[data-phone][data-mast][data-caps] .ph-sheet h2 { text-transform: uppercase; }

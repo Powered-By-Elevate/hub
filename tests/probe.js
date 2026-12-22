@@ -2425,6 +2425,58 @@ async function main() {
   }
 
 
+  /* Marketing (Joseph, by way of Matt, 2026-12-22): in every trade and under every period, what a list breaks down adds
+     up to its channel, ad spend stays inside the ledger's own marketing line, the pages move with the period, and
+     nothing prints broken. */
+  {
+    const mp = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+    const merr = [];
+    mp.on('pageerror', e => merr.push(String(e)));
+    await mp.goto(base, { waitUntil: 'domcontentloaded' });
+    await mp.waitForFunction(() => window.__hub !== undefined, null, { timeout: 20000 });
+    const got = await mp.evaluate(async () => {
+      const [{ readMarketing }, { Q }] = await Promise.all([import('./js/mktmath.js'), import('./js/query.js')]);
+      const inds = (await (await fetch('./config/industries.json')).json()).industries, bad = [], seen = [];
+      for (const ind of inds) {
+        const res = await fetch(`./data/${ind.id}.json`); if (!res.ok) continue;
+        const d = await res.json(); if (!d.mkt) continue; seen.push(ind.id);
+        const q = new Q(d, ind); q.setView({ role: { id: 'owner', scope: 'all', money: 'full' }, entity: '*', basis: 'ytd', month: q.months[q.months.length - 1] });
+        const have = new Set(d.mkt.monthly.map(r => r.m)), S = (rows, k) => rows.reduce((t, r) => t + r[k], 0);
+        for (const b of ['month', 'ytd', 'ttm', 'fy']) {
+          const ms = q.window(b).filter(m => have.has(m)), r = readMarketing(d.mkt, ms), say = t => bad.push(`${ind.id}/${b}: ${t}`);
+          if (Math.abs(S(r.campaigns, 'spend') - r.paid.filter(c => d.mkt.campaigns.some(x => x.c === c.id)).reduce((t, c) => t + c.spend, 0)) > 1) say('campaigns do not add up to ad spend');
+          if (S(r.campaigns, 'leads') !== r.campaigns.length && S(r.campaigns, 'leads') !== r.paid.filter(c => d.mkt.campaigns.some(x => x.c === c.id)).reduce((t, c) => t + c.leads, 0)) say('campaign leads do not add up');
+          if (S(r.search.pages, 'visits') !== r.search.clicks || S(r.search.pages, 'leads') !== r.search.leads) say('web pages do not add up to Google');
+          if (S(r.email.flows, 'sent') !== r.email.sent || S(r.email.flows, 'leads') !== r.email.leads) say('emails do not add up');
+          if (r.ads.spend > q.sum('sales', ms) + 1) say('more spent on ads than the ledger holds');
+          if (r.outreach && r.outreach.leads !== r.of('outreach').leads) say('outreach does not match its channel');
+          if (r.all.won > r.all.leads) say('more customers than leads');
+        }
+      }
+      return { bad, seen };
+    });
+    ok(got.seen.length >= 8, 'marketing: every trade carries it', got.seen.join(','));
+    ok(!got.bad.length, 'marketing: every list adds up to its channel and spend fits the ledger', got.bad.slice(0, 4).join(' | '));
+    for (const ind of quick ? ['construction', 'retail'] : got.seen) {
+      await mp.evaluate(i => { window.__hub.pick('industry', i); window.__hub.chooser(false); }, ind);
+      await mp.waitForTimeout(500);
+      for (const id of ['mkt-home', 'mkt-ads', 'mkt-social', 'mkt-search', 'mkt-email']) {
+        const said = [];
+        for (const b of ['month', 'ytd']) {
+          await mp.evaluate(([i, x]) => { window.__hub.pick('basis', x); window.__hub.go(i); }, [id, b]);
+          await mp.waitForTimeout(200);
+          said.push(await mp.evaluate(() => (document.querySelector('.cm') || { innerText: '' }).innerText));
+        }
+        ok(said.every(t => t.length > 200 && !/\b(NaN|undefined|Infinity|null|n\/a)\b|\[object/.test(t)), `marketing: ${ind}/${id} draws with nothing broken`);
+        ok(said[0] !== said[1], `marketing: ${ind}/${id} moves with the period`);
+      }
+    }
+    const seers = await mp.evaluate(() => { const out = []; for (const r of window.__hub.roles()) { window.__hub.pick('role', r); const s = window.__hub.settings(); out.push([r, (s.roles.find(x => x.id === r) || {}).scope, window.__hub.pages().some(p => String(p.id || p).startsWith('mkt-'))]); } return out; });
+    ok(seers.some(r => r[2]) && seers.every(r => !r[2] || r[1] === 'all'), 'marketing: only a level that sees the whole company opens it', JSON.stringify(seers));
+    ok(!merr.length, 'marketing: no page error', merr.slice(0, 2).join(' | '));
+    await mp.close();
+  }
+
   /* The rentals sample (prospects/harborlight, tenant/stays.py demo): a host with no client data behind it, so the
      four Rentals pages can be walked. Invented people and money only. Every page must draw, say nothing
      broken (no NaN, no undefined), and carry what the sample was built to show. */
