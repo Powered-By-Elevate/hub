@@ -224,7 +224,7 @@ export function home(ctx) {
             <b>${pct}%</b>
           </span>
           ${(port.chips || []).map(([k, label]) => `<span class="pf-chip">
-            <b>${Number.isFinite(x.r.f[k]) ? (/cost|earned|cpu|arr|margin|funding|capex|wage/i.test(k)
+            <b>${Number.isFinite(x.r.f[k]) ? ((ind.measures || []).some(m => m.id === k && m.unit === 'pct') ? F.pct(x.r.f[k], 0) : /cost|earned|cpu|arr|margin|funding|capex|wage/i.test(k)
               ? F.money(x.r.f[k]) : F.num(x.r.f[k])) : '—'}</b><span>${esc(label)}</span></span>`).join('')}
           <span class="pf-size">${fmtSize(x.size)}<span>${esc(port.sizeLabel || '')}</span></span>
           <span class="pf-flag">${x.flag
@@ -489,7 +489,7 @@ export function flags(q, rows, ind) {
 export function units(ctx) {
   const { q, s } = ctx;
   const ind = s.industry;
-  const cols = COLUMNS[ind.id] || [];
+  const cols = (COLUMNS[ind.id] || []).filter(c => !(ind.online && ['Format', 'Sq ft', 'Per sq ft'].includes(c.name)));
   const rows = q.unitRows();
   const name = (ind.pages && ind.pages['ops-units'] && ind.pages['ops-units'].name) || ind.unit.collection;
 
@@ -584,7 +584,7 @@ export function units(ctx) {
       /* A school read by grade has no owner, no status worth a column and no
          grade column to repeat the row's own name (Matt: "im confused by the
          named under grades? what does that even mean"). */
-      note: ind.unitList ? ''
+      note: ind.unitList ? '' : ind.online ? 'Open any row for its arithmetic.'
         : `Owner is the ${esc((ind.unit.owner || 'manager').toLowerCase())} responsible. Open any row for its arithmetic.`,
       body: U.table({
         cols: ind.unitList ? [{ name: ind.unit.key, w: '22%' }, ...cols.filter(c => c.name !== 'Grades')]
@@ -923,8 +923,11 @@ revenueCycle.answer = ctx => {
 function category(ctx) {
   const { q } = ctx;
   const rows = q.unitRows();
-  const months = q.months.slice(-18);
-  return panel({
+  const months = q.months.slice(-18), web = q.ind.online;
+  return (web ? panel({
+    col: 6, title: 'What sells', note: 'Net sales this month, by product line.',
+    body: C.hbars({ rows: rows.map(r => ({ name: r.short, value: r.f.sales, note: `${F.num(r.f.units)} sold` })).sort((a, b) => b.value - a.value), fmt: v => F.money(v) }),
+  }) : panel({
     col: 6, title: 'Sales per square foot',
     note: 'Annualised, selling area only, so a flagship and a mall unit can be compared.',
     body: C.hbars({
@@ -933,16 +936,16 @@ function category(ctx) {
       })).sort((a, b) => b.value - a.value),
       fmt: v => F.exact(v),
     }),
-  }) + panel({
+  })) + panel({
     col: 6, title: 'Traffic against conversion',
-    note: 'A store with traffic and no conversion is a different problem from one with neither.',
+    note: web ? 'A product people look at and do not buy is a different problem from one nobody sees.' : 'A store with traffic and no conversion is a different problem from one with neither.',
     body: C.scatter({
-      points: rows.filter(r => r.f.sqft).map(r => ({ name: r.name, x: r.f.traffic || 0, y: r.f.conv || 0 })),
-      xFmt: v => F.num(v), yFmt: v => F.pct(v, 0),
+      points: rows.filter(r => web || r.f.sqft).map(r => ({ name: r.name, x: r.f.traffic || 0, y: r.f.conv || 0 })),
+      xFmt: v => F.num(v), yFmt: v => F.pct(v, web ? 1 : 0),
       xLabel: 'Visitors', yLabel: 'Conversion', height: 290,
     }),
   }) + panel({
-    col: 12, title: 'Sales and margin together',
+    col: 12, title: web ? 'Sales, month by month' : 'Sales and margin together',
     body: C.line({
       series: [
         { name: 'Net sales', values: months.map(m => q.factSum('sales', [m])) },
@@ -955,6 +958,11 @@ function category(ctx) {
 category.answer = ctx => {
   const { q } = ctx;
   const sp = q.kpi('salesPerSqft'), bk = q.kpi('basket');
+  if (q.ind.online) {
+    const top = q.unitRows().slice().sort((a, b) => b.f.sales - a.f.sales)[0];
+    return `The average order is <b>${F.exact(bk.value, 2)}</b>. <b>${esc(top ? top.name : '')}</b> sells the most at
+      <b>${F.money(top ? top.f.sales : 0)}</b> this month.`;
+  }
   const rows = q.unitRows().filter(r => r.f.sqft);
   const best = rows.slice().sort((a, b) => (b.f.sales / b.f.sqft) - (a.f.sales / a.f.sqft))[0];
   return `The estate trades at <b>${F.exact(sp.value)}</b> per square foot on a
@@ -1478,7 +1486,7 @@ function chainNote(u, f, ind) {
       return `Clinical cost is providers, staff and supplies at the group’s rate. Rent and
         the billing office sit in overhead, above this line.`;
     case 'retail':
-      return `Before store payroll and occupancy, which sit in overhead rather than on the store.`;
+      return ind.online ? `Before marketing, packing and shipping, which sit in overhead rather than on the product.` : `Before store payroll and occupancy, which sit in overhead rather than on the store.`;
     case 'restaurants':
       return `Prime cost only. Rent, utilities and the support office sit in overhead, above this line.`;
     case 'industrial':
@@ -1539,7 +1547,7 @@ function unitVerdict(q, u, f, ind) {
         body: f.sqft
           ? `That is <b>${F.exact(f.sales * 12 / f.sqft)}</b> per square foot annualised, from
              <b>${F.num(f.traffic)}</b> visitors converting at <b>${F.pct(f.conv, 1)}</b>.`
-          : `Online, so there is no selling area to divide by.`,
+          : `<b>${F.num(f.units)}</b> sold, from <b>${F.num(f.traffic)}</b> visitors converting at <b>${F.pct(f.conv, 1)}</b>.`,
       };
     case 'restaurants':
       return {

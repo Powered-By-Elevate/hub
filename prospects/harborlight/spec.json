@@ -36,7 +36,15 @@
    "ops-detail": {
     "name": "Rental"
    }
-  }
+  },
+  "unitNames": [
+   "Lantern Hill Cottage",
+   "Pelican Row 3B",
+   "The Marsh Loft",
+   "Cedar Point House",
+   "Driftwood Flats 12"
+  ],
+  "unitStatus": "Listed"
  },
  "brand": {
   "name": "Harborlight Stays",
@@ -60,7 +68,9 @@
   }
  },
  "modulesOff": [
-  "people"
+  "people",
+  "ops",
+  "pipeline"
  ],
  "viewer": {
   "name": "Avery Quinn",

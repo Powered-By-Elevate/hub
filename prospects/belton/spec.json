@@ -148,6 +148,9 @@
     "#A8D8B4"
    ]
   },
-  "watermark": "watermark.png"
+  "watermark": "watermark.png",
+  "motif": "watermark.png",
+  "layers": "layers.json",
+  "scene": "laurel"
  }
 }

@@ -500,7 +500,10 @@
     "#D3A44A"
    ]
   },
-  "watermark": "watermark.png"
+  "watermark": "watermark.png",
+  "motif": "watermark.png",
+  "layers": "layers.json",
+  "scene": "brackets"
  },
  "modulesOff": [
   "people"

@@ -380,6 +380,10 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
                 "status": "Open", "owner": crew[i % len(crew)],
                 "specialty": specs[i % len(specs)],
             })
+    elif kind == "retail" and ind.get("online"):   # one web shop: its units are product lines, not stores
+        for i, nm in enumerate(ind["unitNames"]):
+            units.append({"id": f"P{i + 1:02d}", "name": nm, "short": nm, "entity": ents[0], "status": "Selling",
+                          "owner": crew[i % len(crew)] if ind["unit"].get("owner") else "", "format": "Product line"})
     elif kind == "retail":
         for i in range(n):
             place = PLACES[(i * 2 + i // 9) % len(PLACES)]   # the tenth store on takes the odd places
@@ -434,9 +438,11 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
         kinds = ind.get("clientKinds") or ["family", "wedding", "brand session", "portraits"]
         for i in range(n):
             nm = f"{LAST[i % len(LAST)]} {kinds[i % len(kinds)]}"
+            if i < len(ind.get("unitNames") or []):   # a business whose units have names of their own (a host's rentals)
+                nm = ind["unitNames"][i]
             units.append({
                 "id": f"C{i + 1:02d}", "name": nm, "short": nm,
-                "entity": ents[i % len(ents)], "status": "Booked" if i < n // 3 else "Delivered",
+                "entity": ents[i % len(ents)], "status": ind.get("unitStatus") or ("Booked" if i < n // 3 else "Delivered"),
                 "owner": crew[i % len(crew)],
             })
     else:  # tech
@@ -491,6 +497,8 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     if ind["id"] == "restaurants":   # a flagship carries more than an express counter
         for u in units:
             unit_weight[u["id"]] *= RESTAURANT_FORMATS[u["format"]]["weight"]
+    for u, w in zip(units, ind.get("unitWeights") or []):   # what each named unit carries of the sales
+        unit_weight[u["id"]] = w
     for u in units:   # the online shop is a channel, not the smallest store (it drew 3.5% of sales by chance)
         if u.get("format") == "Ecommerce":
             unit_weight[u["id"]] *= 3
@@ -928,11 +936,11 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
                      "rev": rev}
         elif kind == "retail":
             sqft = 2200 if u["format"] == "Mall" else (5400 if u["format"] == "Flagship" else 3100)
-            if u["format"] == "Ecommerce":
+            if u["format"] == "Ecommerce" or ind.get("online"):
                 sqft = 0
             margin = (ind["model"]["gm"] - 0.11) if bad else rnd.around(ind["model"]["gm"], 0.07)
-            traffic = int(rev / rnd.around(38, 0.15))
-            facts = {"sales": rev, "units": int(rev / rnd.around(31, 0.12)),
+            traffic = int(rev / rnd.around(ind["model"].get("perVisitor", 38), 0.15))
+            facts = {"sales": rev, "units": int(rev / rnd.around(ind["model"].get("itemPrice", 31), 0.12)),
                      "sqft": sqft, "margin": round2(margin * 100),
                      "traffic": traffic, "conv": round2(rnd.around(22 if sqft else 3.1, 0.12)),
                      "rev": rev}
@@ -2400,6 +2408,10 @@ def summarise(data: dict, ind: dict) -> dict:
         fmt = "usd"
     elif kind == "education":
         value, fmt = fact_at("enrolled"), "num"
+    elif kind == "retail" and ind.get("online"):   # what an order is worth: sales over the visitors who bought
+        orders = sum((next((g["v"] for g in data["unitFacts"] if g["m"] == t["m"] and g["u"] == t["u"] and g["k"] == "conv"), 0)) / 100 * t["v"]
+                     for t in data["unitFacts"] if t["k"] == "traffic" and t["m"] in ytd)
+        value, fmt = (round2(fact_sum("sales", ytd) / orders) if orders else 0.0), "usdExact"
     elif kind == "retail":
         sqft = fact_at("sqft")
         annual = 12 / max(1, len(ytd))

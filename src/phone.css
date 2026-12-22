@@ -315,7 +315,7 @@ html[data-phone][data-mast] .ph-seg.mast.mast-end { padding-bottom: 22px; border
 html[data-phone][data-mast] .ph-grid.mast + .ph-seg.mast { padding-top: 0; }
 html[data-phone][data-mast] .ph-seg.mast button { color: rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .08); border-radius: 0; }
 html[data-phone][data-mast] .ph-seg.mast button:first-child { border-radius: 12px 0 0 12px; } html[data-phone][data-mast] .ph-seg.mast button:last-child { border-radius: 0 12px 12px 0; }
-html[data-phone][data-mast] .ph-seg.mast button.on { background: var(--accent); color: #fff; box-shadow: none; }
+html[data-phone][data-mast] .ph-seg.mast button.on { background: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; box-shadow: none; }
 
 html[data-phone][data-mast] .ph-hero.mast { padding-top: 26px; padding-bottom: 22px; background: radial-gradient(130% 95% at 105% -5%, color-mix(in srgb, var(--accent) 62%, transparent), transparent 62%) var(--navy); }
 html[data-phone][data-mast] .ph-hero.mast::after { display: none; }
@@ -332,7 +332,7 @@ html[data-phone][data-mast] .ph-grid.mast.three { grid-template-columns: repeat(
 html[data-phone][data-mast] .ph-grid.mast .ph-tile { background: none; box-shadow: none; border-radius: 0; padding: 0 8px 0 10px; border-left: 1px solid rgba(255, 255, 255, .16); text-align: left; }
 html[data-phone][data-mast] .ph-grid.mast .ph-tile:first-child { border-left: 0; padding-left: 0; }
 html[data-phone][data-mast] .ph-grid.mast .ph-l { color: rgba(255, 255, 255, .62); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; line-height: 1.25; min-height: 2.5em; }
-html[data-phone][data-mast] .ph-grid.mast .ph-tile > b { color: #fff; font-size: 25px; line-height: 1; margin-top: 4px; white-space: nowrap; }
+html[data-phone][data-mast] .ph-grid.mast .ph-tile > b { color: #fff; font-size: clamp(17px, 5.3vw, 25px); line-height: 1; margin-top: 4px; white-space: nowrap; }
 html[data-phone][data-mast] .ph-grid.mast .ph-s { color: rgba(255, 255, 255, .55); font-size: 10.5px; line-height: 1.25; margin-top: 5px; }
 html[data-phone][data-mast] .ph-grid.mast .ph-tile::after { right: 2px; top: 0; width: 26px; height: 18px; }
 
@@ -384,6 +384,11 @@ html[data-phone][data-scene="tide"] .ph-hero .m-plane.p2 { --w: 100%; --x: 0%; -
 html[data-phone][data-scene="tide"] .ph-hero .m-plane.p3 { --w: 80%; --x: 16%; --y: 74%; --o: .12; }
 /* a full-colour logo keeps its white plate on the masthead */
 html[data-phone][data-mast][data-scene="tide"] .ph-top.mast .ph-mark:has(img) { background: #fff; }
+
+/* a mark in its own parts on a phone's masthead: up in the corner beside the figure's label, whole and inside the hero */
+html[data-phone][data-mark] .ph-hero .m-wing { right: 14px; top: 10px; bottom: auto; width: 31%; aspect-ratio: 1; opacity: 1; }
+html[data-phone][data-mark] .ph-hero .m-plane.p1 { --w: 100%; left: 0; top: 0; margin: 0; --o: .42; }
+html[data-phone][data-mark][data-scene="lantern"] .ph-hero .m-plane.p1 { --o: .85; }
 
 /* The brief on the phone home (pages/misc.js brief) */
 html[data-phone] .ph-brief p { margin: 0 0 8px; font-size: 16px; line-height: 1.55; }

@@ -177,6 +177,7 @@ function count(host) {
    scroll, no loop) for anyone who asked for less motion. */
 import { mount as tideMount } from './tide.js';
 import { mount as compassMount } from './compass.js';
+import { mount as partsMount } from './parts.js';
 import { mount as cameraMount } from './camera.js';
 const calmed = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let skyWired = false;
@@ -193,7 +194,7 @@ function band(host) {
       + (root.dataset.motif ? '<div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b></b></i></div>' : '');
     if (word) sky.querySelector('.m-ghost').textContent = word;
     h.appendChild(sky);
-    if (root.dataset.layers) root.dataset.scene === 'camera' ? cameraMount(sky.querySelector('.m-plane.p1 b'), sky) : (root.dataset.scene === 'compass' ? compassMount : tideMount)(sky.querySelector('.m-plane.p1 b'));
+    if (root.dataset.layers) root.dataset.scene === 'camera' ? cameraMount(sky.querySelector('.m-plane.p1 b'), sky) : (root.dataset.mark ? partsMount : root.dataset.scene === 'compass' ? compassMount : tideMount)(sky.querySelector('.m-plane.p1 b'));
     if (calmed()) return;
     let raf = 0;
     h.addEventListener('pointermove', ev => {

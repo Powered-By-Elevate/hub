@@ -12,6 +12,7 @@
 import * as F from './fmt.js';
 import { mount as tideMount } from './tide.js';
 import { mount as compassMount } from './compass.js';
+import { mount as partsMount } from './parts.js';
 import { mount as cameraMount } from './camera.js';
 import * as U from './ui.js';
 import { esc, icon, brandMark } from './icons.js';
@@ -127,7 +128,7 @@ export function arm(host) {
     const sky = document.createElement('div'); sky.className = 'm-sky'; sky.setAttribute('aria-hidden', 'true');
     sky.innerHTML = '<span class="m-cloud c1"></span><span class="m-cloud c2"></span><div class="m-wing"><i class="m-plane p3"><b></b></i><i class="m-plane p2"><b></b></i><i class="m-plane p1"><b></b></i></div>';
     hero.appendChild(sky);
-    if (root.dataset.layers) root.dataset.scene === 'camera' ? cameraMount(sky.querySelector('.m-plane.p1 b'), sky) : (root.dataset.scene === 'compass' ? compassMount : tideMount)(sky.querySelector('.m-plane.p1 b'));
+    if (root.dataset.layers) root.dataset.scene === 'camera' ? cameraMount(sky.querySelector('.m-plane.p1 b'), sky) : (root.dataset.mark ? partsMount : root.dataset.scene === 'compass' ? compassMount : tideMount)(sky.querySelector('.m-plane.p1 b'));
   }
   /* every brand gets the masthead: the pieces that open a view run together as one dark block,
      edge to edge, and what follows reads as numbered sections on the page */

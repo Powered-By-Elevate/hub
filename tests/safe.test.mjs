@@ -58,6 +58,12 @@ ok(levels[0].deny.length === 1 && levels[0].people.length === 1, 'a level keeps 
 ok(levels[1].scope === 'own' && levels[1].money === 'none' && levels[1].rank === 0, 'an unknown scope, money setting or rank falls to the LEAST access');
 ok(Safe.roles([{ id: '<x>' }], [{ id: 'fallback' }])[0].id === 'fallback', "with nothing usable the build's own levels stand");
 
+/* a mark in its own parts (tenant/motif_parts.py) */
+const mark = over => Safe.brand({ scene: 'pin', layers: { kind: 'parts', play: 'pin', box: [10, 10], at: [5, 5], parts: [{ as: 'pin', d: 'M0 0L5 5L0 5Z', c: [1, 1] }], ...over } }, base);
+ok(mark({}).layers.parts.length === 1 && mark({}).scene === 'pin', 'a mark in parts is kept');
+ok(mark({ play: 'evil' }).layers === null && mark({ at: [5] }).layers === null && mark({ parts: [] }).layers === null, 'an unknown play, a missing point or no parts drops the mark');
+ok(mark({ parts: [{ as: 'pin', d: 'M0 0"/><script>', c: [1, 1] }] }).layers === null && mark({ parts: [{ as: 'x"', d: 'M0 0L5 5L0 5Z', c: [1, 1] }] }).layers === null, 'a part is an outline and a plain name or the whole mark is dropped');
+
 /* a saved setup, checked against the build */
 const cfg = { industries: { industries: [{ id: 'construction' }] }, connectors: { connectors: [{ id: 'quickbooks' }] }, brands: { brands: { default: base } } };
 const defaults = { industry: 'construction', company: 'Demo', productName: 'BI', brandKey: 'default', brand: base, theme: 'light', role: 'cfo',

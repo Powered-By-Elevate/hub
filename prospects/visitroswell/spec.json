@@ -506,7 +506,10 @@
     "#8CC0A8"
    ]
   },
-  "shape": "square"
+  "shape": "square",
+  "motif": "watermark.png",
+  "layers": "layers.json",
+  "scene": "lantern"
  },
  "modulesOff": [
   "people"

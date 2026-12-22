@@ -33,12 +33,21 @@ export function image(v) {
 /* a mark's moving parts, traced (tenant/motif_vector.py): outlines as path data, and plain numbers */
 const PATHD = /^[MLCZ0-9 .\-]{10,40000}$/;
 const nums = (v, n, lo, hi) => Array.isArray(v) && v.length >= n && v.length <= Math.max(n, 2000) && v.every(x => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi);
+export const PLAYS = ['lantern', 'pin', 'brackets', 'laurel', 'fern', 'ring'];
 function layers(v) {
   if (!v || typeof v !== 'object') return null;
   if (v.kind === 'compass') {   // tenant/motif_compass.py: one blade, how many, the centre, the star between them
     if (![v.blade, v.star].every(d => typeof d === 'string' && PATHD.test(d))) return null;
     if (!nums(v.box, 2, 1, 4000) || v.box.length !== 2 || !nums(v.c, 2, -4000, 4000) || v.c.length !== 2 || !nums([v.n, v.r], 2, 1, 4000) || v.n > 24) return null;
     return { kind: 'compass', box: v.box.slice(), c: v.c.slice(), n: Math.round(v.n), r: v.r, blade: v.blade, star: v.star };
+  }
+  if (v.kind === 'parts') {   // tenant/motif_parts.py: named outlines, moved by js/parts.js
+    if (!PLAYS.includes(v.play) || !nums(v.box, 2, 1, 4000) || v.box.length !== 2 || !nums(v.at, 2, -4000, 4000) || v.at.length !== 2) return null;
+    if (!Array.isArray(v.parts) || !v.parts.length || v.parts.length > 60) return null;
+    if (!v.parts.every(p => p && typeof p.d === 'string' && PATHD.test(p.d) && typeof p.as === 'string' && /^[a-z]{3,8}$/.test(p.as) && nums(p.c, 2, -4000, 4000) && p.c.length === 2)) return null;
+    const r = nums([v.r], 1, 1, 4000) ? v.r : 0;
+    if (v.play === 'ring' && !r) return null;
+    return { kind: 'parts', play: v.play, box: v.box.slice(), at: v.at.slice(), ...(r ? { r } : {}), parts: v.parts.map(p => ({ as: p.as, d: p.d, c: p.c.slice() })) };
   }
   const R = v.rays || {}, F = v.floor || {}, C = v.curl || {};
   if (![v.body, v.sky, v.sea].every(d => typeof d === 'string' && PATHD.test(d))) return null;
@@ -93,7 +102,7 @@ export function brand(b, fallback) {
     watermark: image(src.watermark),
     motif: image(src.motif),
     layers: layers(src.layers),                /* the mark split into the parts that move (tenant/motif_layers.py): the tide turns its sky and breaks its sea */
-    scene: ['compass', 'tide', 'camera'].includes(src.scene || f.scene) ? (src.scene || f.scene) : '',   /* a brand saved before its scene existed keeps the deployment's */   /* how the brand's mark moves in the band: flight (the default) or a compass settling */
+    scene: ['compass', 'tide', 'camera', ...PLAYS].includes(src.scene || f.scene) ? (src.scene || f.scene) : '',   /* a brand saved before its scene existed keeps the deployment's */   /* how the brand's mark moves in the band: flight (the default) or a compass settling */
     charm: CHARMS.includes(src.charm) ? src.charm : '',
     rider: !!src.rider,                      /* the charm also rides the marked point of a line chart: only for a brand that asks */   /* a small brand detail that turns up on hover: see settings.js CHARM */                 /* the brand's own mark, drifting across each page's band in the modern look */
     look: src.look === 'bright' ? 'bright' : src.look === 'modern' ? 'modern' : '',

@@ -571,7 +571,10 @@
         "#3FD3CB"
       ]
     },
-    "watermark": "watermark.png"
+    "watermark": "watermark.png",
+    "motif": "watermark.png",
+    "layers": "layers.json",
+    "scene": "pin"
   },
   "modulesOff": [],
   "viewer": {

@@ -53,6 +53,8 @@ const AUDIT = () => {
     for (const el of sc.querySelectorAll('*')) {
       if (!seen(el)) continue;
       const r = el.getBoundingClientRect();
+      /* a light drawn inside the masthead mark is cut by the masthead, and the sideways scroll check above still guards it */
+      if (el.ownerSVGElement && el.closest('.t-mark')) continue;
       if (r.right > vw + 1 || r.left < -1) out.push('off the side: ' + name(el));
     }
     for (const el of sc.querySelectorAll('button, a[href], select, input:not([type=hidden]):not([type=file]), textarea, [role=button], label[for]')) {

@@ -35,7 +35,11 @@
    "display": "\"Cormorant Garamond\", Georgia, serif",
    "body": "\"Karla\", -apple-system, \"Segoe UI\", sans-serif",
    "google": "Cormorant+Garamond:wght@500;600;700&family=Karla:wght@400;500;600;700"
-  }
+  },
+  "motif": "mark.png",
+  "layers": "layers.json",
+  "scene": "fern",
+  "logo": "mark.png"
  },
  "modulesOff": [
   "people"

@@ -29,6 +29,7 @@ the published site at /<id>/. Anything private stays in local-only/. Its keys:
     bookings     true for a studio: turns the Bookings page on and fills it, and the Pipeline page, with
                  tenant/zaprecords.py demo(), invented HoneyBook records run through the real mapping
     modulesOff   product modules to leave out, e.g. ["people"]
+    pagesOff     single pages to leave out, e.g. ["ops-people"]
     viewer       the one person the demo is made for: {name, title, role,
                  lands}. The Hub opens signed in as them, greets them by first
                  name and lists them first on the sign-in. `role` is a view
@@ -104,6 +105,8 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
 
     for key in spec.get("modulesOff") or []:   # a module the prospect has no use for (HR for a team of five)
         product["modules"].pop(key, None)
+    for key in spec.get("pagesOff") or []:     # one page of a module that stays (a shop with no store managers)
+        product["pages"].pop(key, None)
     product["tenant"] = {"id": spec["id"], "company": spec["displayName"], "sample": True}
     if spec.get("stays"):   # a host: the Rentals pages are on, and the sample below fills them (tenant/stays.py demo)
         product["tenant"]["stays"] = True

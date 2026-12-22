@@ -9,6 +9,7 @@
 import { brandVars } from './color.js';
 import { set as setTide } from './tide.js';
 import { set as setCompass } from './compass.js';
+import { set as setParts } from './parts.js';
 import { set as setCamera } from './camera.js';
 import * as Safe from './safe.js';
 
@@ -217,10 +218,13 @@ export class Settings {
     const cam = brand.scene === 'camera' && brand.logo ? brand.logo : '';
     setCamera(cam);
     if ((brand.motif && brand.scene) || cam) root.dataset.scene = brand.scene; else delete root.dataset.scene;
-    const kind = brand.layers && brand.layers.kind === 'compass' ? 'compass' : 'tide';
+    const lk = brand.layers && brand.layers.kind;
+    const kind = lk === 'compass' ? 'compass' : lk === 'parts' ? brand.layers.play : 'tide';
     const L = brand.motif && brand.layers && brand.scene === kind ? brand.layers : null;
     setCompass(kind === 'compass' ? L : null);
     setTide(kind === 'tide' ? L : null);
+    setParts(lk === 'parts' ? L : null);
+    if (L && lk === 'parts') root.dataset.mark = '1'; else delete root.dataset.mark;   /* the stylesheets seat every such mark the same way */
     if (L || cam) { root.dataset.layers = '1';
     } else delete root.dataset.layers;
     if (cam && !brand.motif) { root.dataset.motif = '1'; root.style.removeProperty('--motif'); }
