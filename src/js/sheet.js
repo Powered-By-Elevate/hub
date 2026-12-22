@@ -3,10 +3,74 @@
    builds it in the browser (ask.js) and the portal builds the same sheet on the server for an outside assistant
    the owner has connected (tenant/portal/functions/_mcp.js). One sheet, so the two can never disagree. */
 import * as F from './fmt.js';
+import { DAY, D, live, measure, sessionsMeasure } from './staymath.js';
 
 const r0 = v => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
 const PERIODS = [['month', m => F.monthName(m, true)], ['ytd', m => `${m.slice(0, 4)} year to date, through ${F.monthName(m, true)}`], ['ttm', m => `the 12 months ending ${F.monthName(m, true)}`]];
 const UNIT = { usd: 'money', pct: 'percent', num: 'count', days: 'days', x: 'ratio' };
+
+/* the most the sheet may hold: the portal reads a little more than this at once (_ask.js) */
+const ROOM = 20000;
+const nm = v => String(v || '').slice(0, 60);
+const day = t => new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const at = (y, m) => Date.UTC(y, m, 1);
+
+/* A host's rentals (Matt, 2026-12-22, on asking which of his rentals was doing best this winter: "why cant Elevate AI
+   answer questions like this"). The sheet held the books and the units, and a rental is neither, so nothing about one
+   ever reached the answer. The rankings are worked out here, best first, for the stretches people ask about, because a
+   model handed raw bookings adds them up wrong. No guest is named: this sheet also answers an outside assistant. */
+function rentals(st) {
+  const props = st.properties, last = D(st.asOf) + DAY, now = new Date(D(st.asOf)), y = now.getUTCFullYear(), m = now.getUTCMonth();
+  const first = Math.min(...st.bookings.filter(live).map(b => D(b.in)));
+  const s0 = Math.floor(((m + 1) % 12) / 3) * 3 - 1;                       // the season's first month: -1 (December), 2, 5, 8
+  const sy = m === 11 ? y + 1 : y;                                          // December belongs to the winter that follows it
+  const season = (yy, k) => { const a = at(yy, k), z = at(yy, k + 3), da = new Date(a), dz = new Date(z - DAY), n = ['Winter', 'Spring', 'Summer', 'Fall'][(((k + 1) / 3) % 4 + 4) % 4];
+    const w = da.getUTCFullYear() === dz.getUTCFullYear() ? String(dz.getUTCFullYear()) : `${da.getUTCFullYear()} to ${dz.getUTCFullYear()}`;
+    return [`${n} ${w} (${F.monthName(new Date(a).toISOString().slice(0, 7), true)} through ${F.monthName(dz.toISOString().slice(0, 7), true)})`, a, z]; };
+  const spans = [[...season(sy, s0), 'this season'], [...season(sy - 1, s0), 'the same season a year earlier'], [...season(sy, s0 - 3), 'last season'], [...season(sy, s0 + 3), 'next season'],
+    [F.monthName(st.asOf.slice(0, 7), true), at(y, m), at(y, m + 1), 'this month'], [`${y} so far, through ${day(last - DAY)}`, at(y, 0), last, 'this year to date'],
+    [`${y - 1}, the full year`, at(y - 1, 0), at(y, 0), 'last year'], [`the 12 months through ${day(last - DAY)}`, last - 365 * DAY, last, 'last 12 months']];
+  const row = r => ({ bookings: r0(r.gross), nightsBooked: r.nights, occupancyPercent: Number.isFinite(r.occ) ? Math.round(r.occ * 1000) / 10 : null, nightlyRate: r0(r.adr) });
+  const periods = [];
+  for (const [period, a, z, is] of spans) {
+    if (a < first - 31 * DAY) continue;                                     // the bookings do not reach back that far
+    const all = measure(st, props, a, z); if (!all.nights) continue;
+    const list = props.map(p => ({ name: nm(p.name), ...row(measure(st, [p], a, z)) })).sort((x, w) => w.bookings - x.bookings);
+    const top = k => list.reduce((b, x) => ((x[k] || 0) > (b[k] || 0) ? x : b), list[0]).name;
+    /* said here in full, so the answer has nothing left to work out */
+    const say = x => `${x.name}, with ${F.exact(x.bookings, 0)} in bookings, ${x.occupancyPercent}% occupancy${x.nightlyRate ? ` and ${F.exact(x.nightlyRate, 0)} a night` : ''}`;
+    const inWords = list.length > 1 ? `${say(list[0])}, is ahead. Next is ${say(list[1])}.` : `${say(list[0])}.`;
+    periods.push({ period, is, inWords, ...(z > last ? { note: `Not over yet. It counts every night already booked as of ${day(last - DAY)}, and more can still come in.` } : {}),
+      ...(list.length > 1 ? { best: { byBookings: top('bookings'), byOccupancy: top('occupancyPercent'), byNightlyRate: top('nightlyRate') } } : {}), rankedByBookings: list, allTogether: row(all) });
+  }
+  const byMonth = props.map(p => ({ name: nm(p.name), bookingsByMonth: Object.fromEntries(Array.from({ length: 16 }, (_, k) => [at(y, m - 12 + k), at(y, m - 11 + k)])
+    .filter(([a]) => a >= first - 31 * DAY).map(([a, z]) => [F.monthName(new Date(a).toISOString().slice(0, 7), true), Math.round(measure(st, [p], a, z).gross)])) }));
+  const sites = {}; let sum = 0;
+  for (const b of st.bookings) if (live(b) && b.in.slice(0, 4) === String(y) && D(b.in) < last) { sites[b.ch || 'Direct'] = (sites[b.ch || 'Direct'] || 0) + (b.gross || 0); sum += b.gross || 0; }
+  const soon = st.bookings.filter(b => live(b) && D(b.in) >= last - DAY && D(b.in) < last + 13 * DAY).sort((a, b) => (a.in < b.in ? -1 : 1));
+  const name = id => nm((props.find(p => p.id === id) || {}).name);
+  const out = { source: nm(st.source), asOf: day(last - DAY), howCounted: 'Bookings are what guests paid, counted on the nights stayed, before the booking site\'s fee. Occupancy is nights booked out of nights available.', periods, byMonth,
+    bookingSites: Object.entries(sites).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => ({ name: nm(k), bookingsThisYear: r0(v), percent: sum ? Math.round(v / sum * 1000) / 10 : 0 })),
+    checkInsNextTwoWeeks: { count: soon.length, list: soon.slice(0, 10).map(b => ({ name: name(b.p), arrives: day(D(b.in)), leaves: day(D(b.out)) })) } };
+  const pr = st.profit;
+  if (pr && (pr.rows || []).length) {
+    const ms = [...new Set(pr.rows.flatMap(r => Object.keys(r.months)))].sort(), z = ms[ms.length - 1], a = ms.find(x => x.slice(0, 4) === z.slice(0, 4));
+    const add = r => ms.filter(x => x >= a).reduce((t, x) => { const v = r.months[x] || {}; return { income: t.income + (v.income || 0), costs: t.costs + (v.costs || 0), profit: t.profit + (v.net || 0) }; }, { income: 0, costs: 0, profit: 0 });
+    const rows = pr.rows.filter(r => props.some(p => p.id === r.p)).map(r => ({ name: name(r.p), ...Object.fromEntries(Object.entries(add(r)).map(([k, v]) => [k, r0(v)])) })).sort((x, w) => w.profit - x.profit);
+    if (rows.length) out.profitFromTheBooks = { period: `${F.monthName(a, true)} through ${F.monthName(z, true)}`, rankedByProfit: rows };
+  }
+  return out;
+}
+
+/* what is being chased, and what the cards were used for: both have pages, neither had reached the sheet */
+function chase(p) {
+  const rows = (p.rows || []).filter(r => Number.isFinite(r.value)); if (!rows.length) return null;
+  const sum = (a, k) => r0(a.reduce((t, r) => t + (r[k] || 0), 0)), done = p.closed || [];
+  return { note: 'Possible work, not revenue. The weighted value allows for the chance of winning each one.', open: rows.length, value: sum(rows, 'value'), weightedValue: sum(rows, 'weighted'),
+    byStage: (p.stages || []).map(st => { const r = rows.filter(x => x.stage === st); return { stage: nm(st), open: r.length, value: sum(r, 'value') }; }).filter(x => x.open),
+    largest: rows.slice().sort((a, b) => b.value - a.value).slice(0, 8).map(r => ({ name: nm(r.name), stage: nm(r.stage), value: r0(r.value), ...(r.owner ? { ledBy: nm(r.owner) } : {}), ...(/^\d{4}-\d{2}$/.test(r.close || '') ? { expected: F.monthName(r.close, true) } : {}) })),
+    ...(done.length ? { finished: done.length, won: done.filter(c => c.won).length } : {}) };
+}
 
 /* everything the page could show this person, as plain named figures */
 export function sheet(q, s) {
@@ -71,8 +135,23 @@ export function sheet(q, s) {
     rows.sort((a, b) => size(b) - size(a));
     if (rows.length) { out.unitsAreCalled = word; out.units = rows.slice(0, 24); if (rows.length > 24) out.unitsNotListed = rows.length - 24; }
   } catch (e) { /* no units in this view */ }
-  /* keep the sheet inside what the portal reads at once */
-  while (JSON.stringify(out).length > 15000 && out.units && out.units.length > 4) out.units = out.units.slice(0, Math.floor(out.units.length * .7));
-  if (JSON.stringify(out).length > 15000) { delete out.units; if (out.balances) out.balances = out.balances.slice(0, 8); }
+  const d = q.data;
+  try { if (d.stays && (d.stays.properties || []).length && (d.stays.bookings || []).length) out.rentals = rentals(d.stays); } catch (e) { /* none */ }
+  try { const p = d.pipeline && !d.marketing && chase(d.pipeline); if (p) out.pipeline = p; } catch (e) { /* none */ }
+  try {
+    const b = d.bookings;
+    if (b && ((b.sessions || []).length || (b.inquiries || []).length || (b.payments || []).length)) {
+      const v = sessionsMeasure(b);
+      out.sessions = { source: nm(b.source || 'HoneyBook'), asOf: day(D(b.asOf)), inTheNext90Days: v.ahead.length, valueOfThose: r0(v.aheadValue), receivedThisYear: r0(v.received), stillOwedThisYear: r0(v.stillOwed), sessionsStillOwing: v.owingSessions, openInquiries: v.inquiries.length };
+    }
+  } catch (e) { /* none */ }
+  /* keep the sheet inside what the portal reads at once: the long lists give way first, the rentals' rankings last */
+  const over = () => JSON.stringify(out).length > ROOM;
+  if (over() && out.pipeline) out.pipeline.largest = out.pipeline.largest.slice(0, 3);
+  while (over() && out.units && out.units.length > 4) out.units = out.units.slice(0, Math.floor(out.units.length * .7));
+  if (over()) { delete out.units; if (out.balances) out.balances = out.balances.slice(0, 8); }
+  if (over() && out.rentals) delete out.rentals.byMonth;
+  if (over()) delete out.pipeline;
+  if (over() && out.rentals) out.rentals.periods = out.rentals.periods.slice(0, 5).map(p => ({ ...p, rankedByBookings: p.rankedByBookings.slice(0, 10) }));
   return out;
 }

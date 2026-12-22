@@ -14,9 +14,9 @@ import * as U from '../ui.js';
 import * as M from '../calm.js';
 import * as C from '../chart.js';
 import { esc, icon } from '../icons.js';
+import { DAY, D, live, measure } from '../staymath.js';
+export { measure };
 
-const DAY = 86400000;
-const D = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
 const iso = t => new Date(t).toISOString().slice(0, 10);
 const monthEnd = m => Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 1);          /* the first day after the month */
 const monthStart = m => Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1, 1);
@@ -26,7 +26,6 @@ const longDay = s => new Date(D(s)).toLocaleDateString('en-US', { month: 'long',
 const shortDay = s => new Date(D(s)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const rate = v => Number.isFinite(v) ? F.exact(v, 2) : '—';
 const share = v => Number.isFinite(v) ? F.pct(v * 100, 1) : '—';
-const live = b => b.status !== 'cancelled';
 /* what the data shows about a cancelled booking that still carries money: a payout on record reads as a fee the
    guest still paid, anything else is only the amount the booking was listed at */
 const cancelNote = b => !(b.gross > 0) ? '' : Number.isFinite(b.payout) && b.payout > 0
@@ -38,28 +37,6 @@ const tiles = figs => { const anyFrom = figs.some(f => f.from); return `<div cla
 const key = (props, all) => `<div class="st-key">${props.map(p => `<span><i style="background:${C.seriesColour(all.indexOf(p))}"></i>${esc(p.name)}</span>`).join('')}</div>`;
 /* a photo is the client's own file or an embedded image, never an address somewhere else */
 export const photo = p => typeof p.photo === 'string' && (/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(p.photo) || /^img\/[A-Za-z0-9._/-]+\.(png|jpe?g|webp)$/.test(p.photo)) ? p.photo : '';
-
-/* What happened between two days (from, up to but not including to) for some properties. */
-export function measure(st, props, from, to) {
-  const ids = new Set(props.map(p => p.id));
-  let nights = 0, gross = 0, payout = 0, stays = 0, known = 0, seen = 0, grossKnown = 0;
-  for (const b of st.bookings) {
-    if (!live(b) || !ids.has(b.p)) continue;
-    const a = D(b.in), z = D(b.out), n = Math.max(1, Math.round((z - a) / DAY));
-    const inside = Math.max(0, Math.round((Math.min(z, to) - Math.max(a, from)) / DAY));
-    if (!inside) continue;
-    nights += inside;
-    gross += (b.gross || 0) * inside / n;
-    seen += 1;
-    if (Number.isFinite(b.payout)) { known += 1; payout += b.payout * inside / n; grossKnown += (b.gross || 0) * inside / n; }
-    if (a >= from && a < to) stays += 1;
-  }
-  const open = Math.max(0, Math.round((to - from) / DAY)) * props.length;
-  /* a payout is stated only when the booking site's fee is recorded on at least nine bookings in ten. The rest
-     take the same fee rate: leaving them out counted them as paying nothing and understated the payout by
-     their whole gross (2026-12-09, $201K where the books said $219K) */
-  return { nights, gross, payout: seen && known / seen >= 0.9 && grossKnown ? gross * (payout / grossKnown) : NaN, feeRate: grossKnown ? 1 - payout / grossKnown : NaN, feeKnown: known, feeSeen: seen, stays, open, occ: open ? nights / open : NaN, adr: nights ? gross / nights : NaN, revpar: open ? gross / open : NaN };
-}
 
 /* The period the top bar picked, cut off at the data's last day: "so far this year" is honest about today. */
 export function span(ctx, st) {

@@ -10,13 +10,12 @@ import * as F from '../fmt.js';
 import * as U from '../ui.js';
 import * as M from '../calm.js';
 import { esc } from '../icons.js';
+import { DAY, D, owed, sessionsMeasure as measure } from '../staymath.js';
+export { measure };
 
-const DAY = 86400000;
-const D = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
 const shortDay = s => s ? new Date(D(s)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
 const dayWord = s => s ? new Date(D(s)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
 const col = (name, n = false) => ({ name, n });
-const owed = s => Number.isFinite(s.total) ? Math.max(0, s.total - (s.paid || 0)) : 0;
 
 /* the block, when anything has arrived */
 export function bookingsOf(ctx) {
@@ -25,21 +24,6 @@ export function bookingsOf(ctx) {
 }
 
 const fromLine = b => `From ${esc(b.source || 'HoneyBook')} through ${esc(b.via || 'Zapier')}`;
-
-/* The figures the page and the phone share, so the two can never disagree. */
-export function measure(b) {
-  const today = D(b.asOf), until = today + 90 * DAY, year = b.asOf.slice(0, 4);
-  const sessions = b.sessions || [];
-  const ahead = sessions.filter(s => s.date && D(s.date) >= today && D(s.date) < until);
-  const thisYear = sessions.filter(s => s.date && s.date.slice(0, 4) === year);
-  const received = (b.payments || []).filter(p => p.date && p.date.slice(0, 4) === year).reduce((t, p) => t + (p.amount || 0), 0);
-  return {
-    today, year, ahead, aheadValue: ahead.reduce((t, s) => t + (s.total || 0), 0),
-    received, stillOwed: thisYear.reduce((t, s) => t + owed(s), 0), owingSessions: thisYear.filter(s => owed(s) > 0.005).length,
-    inquiries: b.inquiries || [],
-    openInvoices: (b.invoices || []).filter(i => (i.balance || 0) > 0.005),
-  };
-}
 
 function none() {
   return M.page(M.head({ eyebrow: 'Pipeline', title: 'Bookings',

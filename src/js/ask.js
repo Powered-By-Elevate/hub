@@ -32,7 +32,8 @@ function starters(ctx, f) {
     return [f.units && f.units.length > 1 ? `Which of my ${many} are the largest?` : '', first ? `How much is ${first.toLowerCase()} right now?` : '',
       f.units && f.units.length > 1 ? `How many ${many} do I have, and who leads them?` : '', 'What can you tell me so far?'].filter(Boolean).slice(0, 4);
   }
-  const list = ['How does this year compare with last year?', 'Which month was my best, and my worst?'];
+  const rent = f.rentals && f.rentals.periods.length && f.rentals.periods[0].rankedByBookings.length > 1, soon = rent && (f.rentals.periods.find(p => p.is === 'this season') || {}).period;
+  const list = [...(rent ? [`Which of my rentals is doing best this ${soon ? soon.split(' ')[0].toLowerCase() : 'year'}?`] : []), 'How does this year compare with last year?', 'Which month was my best, and my worst?'];
   if (has('Days of cash')) list.push('How much cash do I have, and how long would it last?');
   if (f.units && f.units.length > 1) list.push(`Which of my ${f.unitsAreCalled} brought in the most?`);
   list.push('Where is most of my money going?');
@@ -78,7 +79,7 @@ export function open() {
         <input id="ask-q" type="text" maxlength="300" autocomplete="off" spellcheck="true" enterkeyhint="send" placeholder="Ask about this page" aria-label="Your question">
         <button class="ask-go" type="submit" aria-label="Ask">${icon('arrow', 16)}</button></form>
       <details class="ask-facts"><summary>What it reads</summary>
-        <p>Only the figures on your own pages, as of ${esc(f.latestMonth)}${f.latestMonthStatus ? ` (${esc(f.latestMonthStatus)}, finished books through ${esc(f.lastFinishedMonth)})` : ''}: ${f.figures.length} headline figures, ${F.plural(f.byMonth.length, 'month', 'months')}${f.statement.length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}. The question and these figures are read once, inside our own hosting, and are not kept or used to train anything. Written by a computer: check a number against its page before you act on it.</p></details>
+        <p>Only the figures on your own pages, as of ${esc(f.latestMonth)}${f.latestMonthStatus ? ` (${esc(f.latestMonthStatus)}, finished books through ${esc(f.lastFinishedMonth)})` : ''}: ${f.figures.length} headline figures, ${F.plural(f.byMonth.length, 'month', 'months')}${f.statement.length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}${f.rentals ? `, ${F.plural(f.rentals.byMonth ? f.rentals.byMonth.length : f.rentals.periods[0].rankedByBookings.length, 'rental', 'rentals')} and their bookings` : ''}. The question and these figures are read once, inside our own hosting, and are not kept or used to train anything. Written by a computer: check a number against its page before you act on it.</p></details>
     </div>`;
   document.body.appendChild(w); document.documentElement.setAttribute('data-eai', '1');
   const input = w.querySelector('#ask-q'), bd = w.querySelector('.eai-bd'), chips = w.querySelector('.ask-chips');

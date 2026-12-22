@@ -2440,6 +2440,24 @@ async function main() {
     const want = ['stay-home', 'stay-calendar', 'stay-bookings', 'stay-books'];
     ok(want.every(id => have.includes(id)), 'harborlight: the four Rentals pages are offered', have.join(','));
     const text = () => hp.evaluate(() => document.body.innerText);
+    /* Elevate AI knows the rentals (Matt, 2026-12-22: "can you tell me which one of my rentals is doing best this
+       winter" was answered with "not possible"): its ranking is the page's arithmetic, and no guest is named in it. */
+    {
+      const got = await hp.evaluate(async () => {
+        const [{ sheet }, { Q }, { measure }] = await Promise.all([import('./js/sheet.js'), import('./js/query.js'), import('./js/staymath.js')]);
+        const inds = (await (await fetch('./config/industries.json')).json()).industries;
+        let d = null, ind = null; for (const i of inds) { const r = await fetch(`./data/${i.id}.json`); if (r.ok) { d = await r.json(); ind = i; if (d.stays) break; } }
+        const q = new Q(d, ind); q.setView({ role: { id: 'owner', scope: 'all', money: 'full' }, entity: '*', basis: 'ytd', month: q.months[q.months.length - 1] });
+        const o = sheet(q, { data: { brand: {} }, role: { name: 'Owner' } }), st = d.stays, y = st.asOf.slice(0, 4), p = (o.rentals ? o.rentals.periods : []).find(x => x.is === 'this year to date');
+        const own = st.properties.map(x => ({ n: x.name, g: measure(st, [x], Date.UTC(+y, 0, 1), Date.parse(st.asOf + 'T00:00:00Z') + 864e5).gross })).sort((a, b) => b.g - a.g);
+        const text = JSON.stringify(o), guests = [...new Set(st.bookings.map(b => b.guest).filter(g => g && g.length > 4))];
+        return { season: !!(o.rentals && o.rentals.periods.find(x => x.is === 'this season' && x.inWords)), same: !!p && p.rankedByBookings.every((r, i) => r.name === own[i].n && Math.abs(r.bookings - own[i].g) < .01),
+          named: guests.filter(g => text.includes(g)).slice(0, 3), size: text.length };
+      });
+      ok(got.season && got.same, 'Elevate AI ranks the rentals as the page does, by season and by year', JSON.stringify(got));
+      ok(!got.named.length, 'Elevate AI is never handed a guest name', got.named.join(', '));
+      ok(got.size <= 20000, 'the sheet Elevate AI reads stays inside its room', String(got.size));
+    }
     for (const id of want) {
       for (const [w, h] of [[1440, 950], [390, 844]]) {
         await hp.setViewportSize({ width: w, height: h });

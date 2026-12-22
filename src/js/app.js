@@ -1085,6 +1085,10 @@ function liveConnections() {
         /* software reached through Zapier connects by a key the Hub makes here, not a sign-in elsewhere */
         const keyed = (app.s.connector(id) || {}).key === true;
         cn.flows[id] = cn.flows[id] || `/connect/${v}/${keyed ? 'key' : 'start'}`; cn.off[id] = cn.off[id] || `/connect/${v}/disconnect`; });
+      /* turned on by Elevate and not connected yet: it waits under My connections, ready for the client's own sign-in */
+      const add = (Array.isArray(d.added) ? d.added : []).filter(id => /^[a-z0-9-]{1,40}$/.test(id));
+      app.s.added = new Set(add); app.s.canTurnOn = new Set(d.admin === true && Array.isArray(d.canTurnOn) ? d.canTurnOn : []); app.s.staff = d.admin === true; app.s.via = d.via || {};
+      if (add.length) app.s.tenant.waiting = [...new Set([...(app.s.tenant.waiting || []), ...add])];
       app.s.live = d.connected; if (app.page) render(); } })
     .catch(() => { /* the page keeps what the build says */ });
 }
@@ -1394,6 +1398,23 @@ async function onClick(ev) {
           if (confirm('For your security, sign in again before changing a connection. Sign in again now?')) location.href = d.signout && /^\/[A-Za-z0-9/_-]*$/.test(d.signout) ? d.signout : '/auth/signout';
         } else alert('That did not disconnect. Please try again.');
       }).catch(() => { alert('That did not disconnect. Please try again.'); liveConnections(); });
+      break;
+    }
+    /* an Elevate administrator, inside a client's Hub, turns software on for that client or takes it back (portal connect/allow) */
+    case 'conn-allow': case 'conn-unallow': {
+      const on = act === 'conn-allow', c = app.s.connector(arg);
+      if (!c || !app.s.staff || !confirm(on ? `Turn on ${c.name} for ${app.s.data.company || 'this client'}? They will be able to connect it themselves. Agree the price first.` : `Take ${c.name} back? They will have to request it again.`)) break;
+      fetch('/connect/allow', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: arg, on }) })
+        .then(r => { if (!r.ok) throw 0;
+          /* shown at once: the store can take a minute to read back what was just written. One sign-in's software moves together */
+          const t = app.s.tenant, via = app.s.via || {}, v = via[arg] || arg, ids = [...(on ? app.s.canTurnOn : app.s.added)].filter(x => (via[x] || x) === v);
+          for (const id of ids) {
+            const [a, b] = on ? [app.s.added, app.s.canTurnOn] : [app.s.canTurnOn, app.s.added]; a.add(id); b.delete(id);
+            t.connect.flows = t.connect.flows || {};
+            if (on) t.connect.flows[id] = `/connect/${v}/${(app.s.connector(id) || {}).key === true ? 'key' : 'start'}`; else delete t.connect.flows[id];
+            t.waiting = (t.waiting || []).filter(x => x !== id).concat(on ? id : []);
+          }
+          app.s.connView = on ? 'mine' : 'add'; render(); }).catch(() => alert('That did not save. Please try again.'));
       break;
     }
     /* a connection key (Zapier): made by the portal, shown once in a sheet, never kept by the Hub */

@@ -8,6 +8,7 @@
    and auth route are confirmed and the adapter is a day or two of work. A demo
    that blurs those three is a demo that gets caught. */
 
+import { MARKS } from './marks.js';
 import * as U from './ui.js';
 import * as F from './fmt.js';
 import { esc, icon, connTile } from './icons.js';
@@ -132,13 +133,27 @@ function aiCard(s) {
   const rows = ai.list.length ? `<ul class="ai-list">${ai.list.map(x => `<li><span><b>${esc(x.name)}</b>${x.at ? `<i>since ${esc(/^\d{4}-\d{2}-\d{2}$/.test(x.at) ? new Date(x.at + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : x.at)}</i>` : ''}</span>
       <button class="btn btn-ghost" data-act="ai-end" data-arg="${esc(x.g)}">Disconnect</button></li>`).join('')}</ul>`
     : '<p class="ai-none">No assistant is connected.</p>';
-  return `<section class="ai-card"><h3><i class="eai-dot"></i>Your own AI assistant</h3>
-    <p>Let Claude, ChatGPT or another assistant you already use read the figures on your pages. It can read and nothing else, it sees only your company, and you can end it here at any time.</p>
-    <div class="ai-go"><a class="btn primary" target="_blank" rel="noopener noreferrer" href="https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Elevate&amp;connectorUrl=${encodeURIComponent(ai.address)}">Add to Claude</a>
-      <span>Opens Claude with Elevate filled in. Press Add there, then Allow here.</span></div>
-    <p class="ai-how">For ChatGPT or another assistant, add a custom connector in its settings and give it this address. It will bring you back here to sign in and press Allow.</p>
-    <div class="ai-addr"><code>${esc(ai.address)}</code><button class="btn" data-act="ai-copy">Copy</button></div>
-    ${rows}</section>`;
+  /* No assistant is the favorite (Matt, 2026-12-22: "this doesnt needs to be so claude specific"): the address first,
+     then each one's own steps, in the order of the alphabet. The steps are the vendors' own words, read that day. */
+  const how = [
+    ['ChatGPT', 'https://chatgpt.com/plugins', 'On the web, open <b>Plugins</b>, press the plus, then <b>Add custom MCP server</b>. Name it Elevate, paste the address as the Server URL and choose OAuth. Create it, then install it.'],
+    ['Claude', `https://claude.ai/customize/connectors?modal=add-custom-connector&amp;connectorName=Elevate&amp;connectorUrl=${encodeURIComponent(ai.address)}`, 'Open <b>Connectors</b>, press the plus, then <b>Add custom connector</b>. Name it Elevate and paste the address.'],
+    ['Gemini', 'https://gemini.google.com/', 'On the web, open <b>Settings</b>, then <b>Connected Apps</b>, then <b>Add a custom app</b>. Paste the address. Google allows this on personal accounts, not work or school ones.'],
+    ['Another assistant', '', 'Look in its settings for a custom connector or an MCP server, and paste the address there.'],
+  ];
+  const mark = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${MARKS[n] ? `<path d="${MARKS[n]}"/>` : '<path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/>'}</svg>`;
+  return `<section class="ai-card">
+    <header><h3><i class="eai-dot"></i>Your own AI assistant</h3>
+      <p>Ask the assistant you already use about your own figures. It can read and nothing else, it sees only your company, and you can end it here at any time.</p></header>
+    <ol class="ai-steps">
+      <li><h4>Copy your address</h4>
+        <div class="ai-addr"><code>${esc(ai.address)}</code><button class="btn" data-act="ai-copy">Copy</button></div></li>
+      <li><h4>Pick your assistant</h4>
+        <div class="ai-pick">${how.map(([name], i) => `<input type="radio" name="ai-pick" id="ai-p${i}"${i ? '' : ' checked'}><label for="ai-p${i}" class="ai-m${i}"><span>${mark(name)}</span>${name.replace('Another assistant', 'Another')}</label>`).join('')}
+          ${how.map(([name, url, text], i) => `<div class="ai-how ai-h${i}"><p>${text}</p>${url ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${url}">Open ${name}</a>` : ''}</div>`).join('')}</div></li>
+      <li><h4>Press Allow</h4><p>Your assistant brings you back here to sign in. Press <b>Allow</b> and start asking.</p></li>
+    </ol>
+    <footer>${rows}</footer></section>`;
 }
 
 function clientConns(ctx) {
@@ -183,6 +198,8 @@ function clientConns(ctx) {
     </div>
     <p class="conn-none" hidden></p>`;
   return tabs + flash + `<p class="conn-lede">${PROSPECT ? 'Everything Elevate can read from. Connecting is switched off in this demo and opens once you are a client.'
+    : s.staff ? 'You are here as an administrator. <b>Turn on</b> lets this client connect that software themselves. Until then they see <b>Request</b>.'
+    : s.tenant ? `Everything ${esc(F.host.name)} can add to your dashboard. Press <b>Request</b> and ${esc(F.host.name)} sets it up with you.`
     : `<b>Connect</b> opens the software's own sign-in. <b>Request</b> asks ${esc(F.host.name)} to set it up with you.`}</p>`
     + search + `<div class="conn-cats">${sections}</div>`;
 }
@@ -276,6 +293,8 @@ function connCard(c, s) {
       : locked(s) || s.tenant ? `<span class="conn-on"><i class="dot"></i>${PROSPECT ? 'Sample' : 'Connected'}</span>`
         : '<span class="conn-on" title="Connected"><i class="dot"></i></span>' + U.btn('Disconnect', { act: 'disconnect', arg: c.id, sm: true }))
     : locked(s) ? ''
+      : s.staff && s.canTurnOn && s.canTurnOn.has(c.id) ? U.btn('Turn on', { act: 'conn-allow', arg: c.id, kind: 'primary', sm: true })
+      : flow && s.staff && s.added && s.added.has(c.id) ? U.btn('Take back', { act: 'conn-unallow', arg: c.id, sm: true })   // connecting it is the client's own sign-in
       : flow && c.key ? U.btn('Create connection key', { act: 'conn-key', arg: c.id, kind: 'primary', sm: true })
       : flow ? `<a class="btn sm primary" href="${esc(flow)}">Connect</a>`
         /* in a client's own Hub, software the portal cannot connect by itself is a request to Elevate */
@@ -283,7 +302,7 @@ function connCard(c, s) {
           : U.btn('Connect', { act: 'connect', arg: c.id, sm: true });
   return `<article class="conn" data-on="${on}"${ready ? ' data-ready="true"' : ''} title="${esc(tip)}">
     ${connTile(c)}
-    <div class="conn-name">${esc(c.name)}${c.suiteOf ? `<small class="conn-covers">${esc(c.suiteOf.map(n => n.replace(/^Microsoft /, '')).join(', '))}</small>` : ''}${ready ? '<small class="conn-ready">Ready to connect</small>' : ''}</div>
+    <div class="conn-name">${esc(c.name)}${c.suiteOf ? `<small class="conn-covers">${esc(c.suiteOf.map(n => n.replace(/^Microsoft /, '')).join(', '))}</small>` : ''}${ready ? `<small class="conn-ready">${s.staff && s.added && s.added.has(c.id) ? 'Turned on' : 'Ready to connect'}</small>` : ''}</div>
     <span class="conn-meta" hidden>${esc(c.api)}</span>
     ${action}
   </article>`;
@@ -318,7 +337,7 @@ export function requestSheet(c, s) {
   const keyed = !/oauth/i.test(String(c.auth || ''));
   const why = keyed
     ? `${esc(c.name)} connects with a key from your ${esc(c.name)} account, not a sign-in. ${esc(F.host.name)} walks you through making one, so you never have to work out what to copy or where it goes.`
-    : `${esc(c.name)} is not a one-click connection yet. ${esc(F.host.name)} sets it up with you and switches it on.`;
+    : `${esc(F.host.name)} turns ${esc(c.name)} on for you, then you sign in to it once.`;
   return `<div class="sheet req-sheet">
     <div class="sheet-head">
       ${connTile(c)}
@@ -327,7 +346,7 @@ export function requestSheet(c, s) {
       <button class="btn ghost sm" data-act="sheet-close" aria-label="Close">${icon('close', 15)}</button>
     </div>
     <div class="sheet-body" id="req-body">
-      <p style="margin-top:0">${why}</p>
+      <p style="margin-top:0">${why} Added software may change what you pay, and ${esc(F.host.name)} agrees that with you before anything is turned on.</p>
       <fieldset class="req-how"><legend>How would you like the help?</legend>
         <label><input type="radio" name="req-how" value="call" checked> <span><b>A short call</b><small>About fifteen minutes, done together on screen</small></span></label>
         <label><input type="radio" name="req-how" value="email"> <span><b>Step by step by email</b><small>Written steps you follow in your own time</small></span></label>
