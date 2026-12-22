@@ -6,7 +6,7 @@
      brackets  the brackets open to let the word up, then draw in and out like a lens finding focus
      laurel    the branches grow up from the knot, the shield seats, and the leaves breathe
      fern      the frond unfurls leaf by leaf inside its viewfinder, then a breeze runs up it
-     ring      a point of light draws the ring, the monogram comes up out of it, and a sheen crosses the metal
+     ring      a point of light draws the ring, the monogram comes up out of it, a sheen crosses the metal, then it all draws back out and begins again
 
    Every value is an SVG attribute set from one clock, so any engine draws it the same way. For someone who asked
    for less motion the finished mark is drawn once and left still. */
@@ -105,12 +105,13 @@ const PLAY = {
     const ring = P('ring', `url(#${id}m)`, el('g', { mask: `url(#${id}a)` }, svg)), mono = P('mono', `url(#${id}m)`, el('g', { mask: `url(#${id}b)` }, svg));
     const spark = el('circle', { r: W * .085, fill: `url(#${id}h)` }, svg);
     return t => {
-      const k = io((t - .2) / 1.9), a = Math.PI / 2 + 2 * Math.PI * k, u = t % 8, lap = t > 6 ? io((u - 3) / 2.6) : 0;
+      /* one loop: it draws in, the sheen crosses, it draws back out the way it came, a breath, and again */
+      const c = t % 6.2, p = c < 2.1 ? c : c < 4.1 ? 2.1 : Math.max(0, 2.1 - (c - 4.1) * 1.24);
+      const k = io((p - .05) / 1.45), a = Math.PI / 2 + 2 * Math.PI * k;
       arc.setAttribute('stroke-dashoffset', f(100 * (1 - k)));
-      const b = lap > 0 && lap < 1 ? Math.PI / 2 + 2 * Math.PI * lap : a, on = t < 6 ? bump(t, .1, 2.3) : bump(u, 3, 2.6) * .8;
-      spark.setAttribute('cx', f(cx + r * Math.cos(b))); spark.setAttribute('cy', f(cy + r * Math.sin(b))); spark.setAttribute('opacity', f(on));
-      rise.setAttribute('y', f(H * (1 - 1.05 * io((t - 1) / 1.6))));
-      const s = t < 6 ? io((t - 1.5) / 2) : io((u - 3.6) / 2.4), x = -.35 + 1.7 * s;      // the sheen, off the mark at both ends
+      spark.setAttribute('cx', f(cx + r * Math.cos(a))); spark.setAttribute('cy', f(cy + r * Math.sin(a))); spark.setAttribute('opacity', f(bump(p, 0, 1.6)));
+      rise.setAttribute('y', f(H * (1 - 1.05 * io((p - .75) / 1.3))));
+      const x = -.35 + 1.7 * io((c - 2) / 1.5);      // the sheen, off the mark at both ends
       stops[0].setAttribute('offset', f(x - .22)); stops[1].setAttribute('offset', f(x)); stops[2].setAttribute('offset', f(x + .22));
       const o = f(.86 + .06 * Math.sin(t * 1.1));
       ring.concat(mono).forEach(n => n.setAttribute('fill-opacity', o));
