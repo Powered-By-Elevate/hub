@@ -20,7 +20,8 @@ the published site at /<id>/. Anything private stays in local-only/. Its keys:
     industry     id of the base industry in config/industries.json
     overlay      deep-merged into that industry (company, entities, unit,
                  pages, headline, kpis, model, unitList, ...)
-    brand        a config/brands.json entry; `logo` is a file path, inlined
+    brand        a config/brands.json entry; `logo` and `motif` are file paths, inlined, and `layers`
+                 a JSON file from tenant/motif_vector.py (the tide) or motif_compass.py
     notice       the sample note (defaults to the demo's)
     stays        true for a host: turns the Rentals pages on and fills them with tenant/stays.py demo(), an
                  invented host (five rentals, bookings, payouts, profit by rental), so they can be walked with
@@ -95,9 +96,11 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
 
     brand = merge(brands["brands"]["default"], spec.get("brand") or {})
     brand.setdefault("name", spec["displayName"])
-    for key in ("logo", "logoDark", "logoWide", "hero", "watermark"):
+    for key in ("logo", "logoDark", "logoWide", "hero", "watermark", "motif"):
         if brand.get(key) and not str(brand[key]).startswith("data:"):
             brand[key] = data_url(inside(here, brand[key]))
+    if isinstance(brand.get("layers"), str):   # the mark's moving parts, written by tenant/motif_vector.py
+        brand["layers"] = json.loads(inside(here, brand["layers"]).read_text())
 
     for key in spec.get("modulesOff") or []:   # a module the prospect has no use for (HR for a team of five)
         product["modules"].pop(key, None)

@@ -7,16 +7,43 @@
  "overlay": {
   "tagline": "Sessions booked ahead, inquiries waiting, and what clients have paid",
   "entities": [
-   {"id": "FHP", "name": "Fernhollow Photography", "kind": "Photography studio"}
+   {
+    "id": "FHP",
+    "name": "Fernhollow Photography",
+    "kind": "Photography studio"
+   }
   ],
-  "model": {"revM0": 14000, "units": 12, "crew": 1, "heads": 2}
+  "model": {
+   "revM0": 14000,
+   "units": 12,
+   "crew": 1,
+   "heads": 2
+  }
  },
  "brand": {
   "name": "Fernhollow Photography",
   "mono": "FP",
-  "palette": {"accent": "#5B7A4A", "accentDeep": "#435C36", "accentLift": "#7A9A68", "tint": "#EEF3EA", "navy": "#1E2A1A"},
-  "look": "bright"
+  "palette": {
+   "accent": "#5B7A4A",
+   "accentDeep": "#435C36",
+   "accentLift": "#7A9A68",
+   "tint": "#EEF3EA",
+   "navy": "#1E2A1A"
+  },
+  "shape": "soft",
+  "type": {
+   "display": "\"Cormorant Garamond\", Georgia, serif",
+   "body": "\"Karla\", -apple-system, \"Segoe UI\", sans-serif",
+   "google": "Cormorant+Garamond:wght@500;600;700&family=Karla:wght@400;500;600;700"
+  }
  },
- "modulesOff": ["people"],
- "viewer": {"name": "Rowan Ellis", "title": "Owner", "role": "exec", "lands": "home"}
+ "modulesOff": [
+  "people"
+ ],
+ "viewer": {
+  "name": "Rowan Ellis",
+  "title": "Owner",
+  "role": "exec",
+  "lands": "home"
+ }
 }

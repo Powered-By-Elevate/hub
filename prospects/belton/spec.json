@@ -130,7 +130,6 @@
   "shape": "shield",
   "logoWide": "logo-wide.png",
   "hero": "hero.jpg",
-  "look": "bright",
   "series": {
    "light": [
     "#009A50",

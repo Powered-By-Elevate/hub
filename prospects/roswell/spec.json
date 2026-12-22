@@ -482,7 +482,6 @@
   "shape": "square",
   "logoWide": "logo-wide.png",
   "hero": "hero.jpg",
-  "look": "bright",
   "series": {
    "light": [
     "#007B78",

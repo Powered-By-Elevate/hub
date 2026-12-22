@@ -7,22 +7,65 @@
  "overlay": {
   "tagline": "Five short-term rentals, what they booked and what reached the bank",
   "entities": [
-   {"id": "HLS", "name": "Harborlight Stays", "kind": "Short-term rentals"}
+   {
+    "id": "HLS",
+    "name": "Harborlight Stays",
+    "kind": "Short-term rentals"
+   }
   ],
-  "unit": {"one": "rental", "many": "rentals", "collection": "Rentals", "key": "Rental", "owner": ""},
-  "model": {"revM0": 52000, "units": 5, "crew": 2, "heads": 3},
+  "unit": {
+   "one": "rental",
+   "many": "rentals",
+   "collection": "Rentals",
+   "key": "Rental",
+   "owner": ""
+  },
+  "model": {
+   "revM0": 52000,
+   "units": 5,
+   "crew": 2,
+   "heads": 3
+  },
   "pages": {
-   "ops-home": {"name": "Rental overview"},
-   "ops-units": {"name": "Rentals"},
-   "ops-detail": {"name": "Rental"}
+   "ops-home": {
+    "name": "Rental overview"
+   },
+   "ops-units": {
+    "name": "Rentals"
+   },
+   "ops-detail": {
+    "name": "Rental"
+   }
   }
  },
  "brand": {
   "name": "Harborlight Stays",
   "mono": "HS",
-  "palette": {"accent": "#1F6F8B", "accentDeep": "#164F65", "accentLift": "#3E93B0", "tint": "#E6F2F6", "navy": "#14262E"},
-  "look": "bright"
+  "palette": {
+   "accent": "#1F6F8B",
+   "accentDeep": "#164F65",
+   "accentLift": "#3E93B0",
+   "tint": "#E6F2F6",
+   "navy": "#14262E"
+  },
+  "logo": "mark.png",
+  "motif": "mark.png",
+  "layers": "layers.json",
+  "scene": "tide",
+  "shape": "soft",
+  "type": {
+   "display": "\"Fraunces\", Georgia, serif",
+   "body": "\"Hanken Grotesk\", -apple-system, \"Segoe UI\", sans-serif",
+   "google": "Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700"
+  }
  },
- "modulesOff": ["people"],
- "viewer": {"name": "Avery Quinn", "title": "Owner", "role": "exec", "lands": "home"}
+ "modulesOff": [
+  "people"
+ ],
+ "viewer": {
+  "name": "Avery Quinn",
+  "title": "Owner",
+  "role": "exec",
+  "lands": "home"
+ }
 }
