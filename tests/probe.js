@@ -63,7 +63,7 @@ async function main() {
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}/`;
   /* ?edit keeps the full settings console the rest of this file walks; a
-     plain demo is read only outside Brand & identity (src/js/site.js) */
+     plain demo is read only (src/js/site.js) */
   const entry = base + '?edit';
   const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
@@ -867,6 +867,7 @@ async function main() {
   /* --- the settings console (2026-11-02) ------------------------------------ */
 
   await page.evaluate("location.hash = '#/settings'");
+  await page.evaluate("window.__hub.pick('tab', 'modules')");
   await page.waitForTimeout(600);
   const console0 = await page.evaluate(() => ({
     navItems: document.querySelectorAll('.set-nav > button').length,
@@ -877,7 +878,7 @@ async function main() {
     rowsNamed: [...document.querySelectorAll('.srow')]
       .filter(r => r.querySelector('.srow-t')?.textContent.trim()).length,
   }));
-  ok(console0.navItems === 5, 'the console has its five sections', String(console0.navItems));
+  ok(console0.navItems === 4 && !(await page.$('.srow [type="color"]')), 'the console has its four sections, and none of them recolors the brand', String(console0.navItems));
   ok(console0.navIcons === console0.navItems, 'each section wears its icon',
     `${console0.navIcons} of ${console0.navItems}`);
   ok(console0.navWhy === console0.navItems, 'each section says what it is for',
@@ -2052,6 +2053,7 @@ async function main() {
              closed <details> content in layout), so it is not measured */
           const els = [...document.querySelectorAll('#page svg text')]
             .filter(e => !e.closest('details:not([open])'))
+            .filter(e => !e.closest('.pkc-s'))   // a pack's tilted preview: the packs section reads the same page upright
             .map(e => ({ t: e.textContent.trim(), r: e.getBoundingClientRect() }))
             .filter(o => o.r.width && o.r.height);
           const out = [];
@@ -2280,10 +2282,40 @@ async function main() {
      than a clinic group signs contracts, so the counts differ. */
   if (list.length > 4) ok(dealCounts.size >= 5, 'the pipelines do not all hold the same number of deals', [...dealCounts].join(', '));
 
-  /* the settings console: every tab draws, and a brand change reaches the page */
+  /* The packs (Matt, 2026-12-22). Every one printed the same two lists whatever its card promised, so the gate asks: does
+     each hold its own pages, does every page fit its paper, and do the three statements lock together? */
+  console.log('\npacks');
+  for (const ind of list) {
+    await page.evaluate(`window.__hub.pick('industry', '${ind}')`);
+    await page.waitForFunction(i => window.__hub.settings().industry === i, ind); await page.waitForTimeout(250);
+    await page.evaluate("window.__hub.go('fin-statements')"); await page.waitForTimeout(250);
+    const got = await page.evaluate(async () => {
+      const out = [], locks = window.__hub.packLocks();
+      for (const p of window.__hub.packs()) {
+        document.querySelector(`[data-act="open-pack"][data-arg="${p.id}"]`).click();
+        await new Promise(r => setTimeout(r, 40));
+        const spill = [...document.querySelectorAll('#pk-read .pk:not(.pk-cover)')].filter(x => x.querySelector('.pk-b').getBoundingClientRect().bottom > x.querySelector('footer').getBoundingClientRect().top - 2
+          || [...x.querySelectorAll('table')].some(t => t.scrollWidth > 705)).map(x => x.querySelector('h2').textContent);
+        const over = [...document.querySelectorAll('#pk-read svg.pk-svg')].flatMap(g => { const t = [...g.querySelectorAll('text')].map(e => ({ t: e.textContent, r: e.getBoundingClientRect() })), o = [];
+          t.forEach((x, i) => t.slice(i + 1).forEach(y => { if (x.r.left < y.r.right - 1 && y.r.left < x.r.right - 1 && x.r.top < y.r.bottom - 1 && y.r.top < x.r.bottom - 1) o.push(`${x.t} / ${y.t}`); })); return o; });
+        const odd = /NaN|undefined|Infinity|\u2014/.exec(document.getElementById('pk-read').innerText);
+        out.push({ ...p, spill, over, odd: odd && odd[0] });
+        document.getElementById('pkr-x').click();
+      }
+      return { out, locks };
+    });
+    ok(got.out.length >= 4 && got.out.every(p => p.pages.length >= 2), `${ind}: every pack holds its own pages`, got.out.map(p => `${p.id} ${p.pages.length}`).join(', '));
+    ok(new Set(got.out.map(p => p.pages.join())).size === got.out.length, `${ind}: no two packs are the same document`);
+    ok(got.out.every(p => !p.spill.length), `${ind}: every page fits its paper`, got.out.flatMap(p => p.spill).join(', '));
+    ok(got.out.every(p => !p.over.length), `${ind}: no label sits on another in a pack`, got.out.flatMap(p => p.over).slice(0, 5).join(', '));
+    ok(got.out.every(p => !p.odd), `${ind}: no blank figure printed`, got.out.map(p => p.odd).filter(Boolean).join());
+    ok(Math.abs(got.locks.gap) < 1 && Math.abs(got.locks.cash) < 1 && Math.abs(got.locks.page) < 1, `${ind}: the three statements lock together, and the cash page agrees`, JSON.stringify(got.locks));
+  }
+
+  /* the settings console: every tab draws */
   console.log('\nsettings');
   await page.evaluate("window.__hub.go('settings')");
-  for (const tab of ['brand', 'conns', 'levels', 'modules', 'deploy']) {
+  for (const tab of ['conns', 'levels', 'modules', 'deploy']) {
     errors.length = 0;
     await page.evaluate(`window.__hub.pick('tab', '${tab}')`);
     await page.waitForTimeout(130);

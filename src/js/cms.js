@@ -1,5 +1,5 @@
 /* The settings console: everything a company changes about its own Hub without
-   a build. Five tabs, one object behind them, and an export that is the file a
+   a build. Four tabs, one object behind them, and an export that is the file a
    real deployment is built from.
 
    The integrations tab is deliberately honest about three states. Live means we
@@ -10,8 +10,7 @@
 
 import * as U from './ui.js';
 import * as F from './fmt.js';
-import { esc, icon, brandMark, connTile } from './icons.js';
-import { paletteFrom, contrast, mix } from './settings.js';
+import { esc, icon, connTile } from './icons.js';
 import { statusWord } from './pages/misc.js';
 import { locked, PROSPECT } from './site.js';
 
@@ -30,7 +29,6 @@ import { locked, PROSPECT } from './site.js';
    than a pile. Anything that genuinely needs the width (a palette, a drop
    zone, a table) takes it with `full`. */
 const TABS = [
-  { id: 'brand', name: 'Brand & identity', ico: 'sun', why: 'Name, logo, color, type' },
   { id: 'conns', name: 'Integrations', ico: 'link', why: 'What the figures are read from' },
   { id: 'levels', name: 'View levels', ico: 'lock', why: 'Who sees what, and whether in money' },
   { id: 'modules', name: 'Modules & pages', ico: 'grid', why: 'Which places exist at all' },
@@ -56,22 +54,9 @@ function toggle(on, act, arg, label) {
     data-act="${esc(act)}" data-arg="${esc(arg)}"><i></i></button>`;
 }
 
-export const FONT_PAIRS = [
-  { name: 'Newsreader + IBM Plex Sans', display: '"Newsreader", Georgia, serif', body: '"IBM Plex Sans", -apple-system, sans-serif', google: 'Newsreader:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600;700' },
-  { name: 'Archivo + Inter', display: '"Archivo", Impact, sans-serif', body: '"Inter", -apple-system, sans-serif', google: 'Archivo:wght@500;600;700&family=Inter:wght@400;500;600;700' },
-  { name: 'Bitter + Source Sans 3', display: '"Bitter", Georgia, serif', body: '"Source Sans 3", -apple-system, sans-serif', google: 'Bitter:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700' },
-  { name: 'Fraunces + Nunito Sans', display: '"Fraunces", Georgia, serif', body: '"Nunito Sans", -apple-system, sans-serif', google: 'Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito+Sans:wght@400;500;600;700' },
-  { name: 'Oswald + Roboto', display: '"Oswald", Impact, sans-serif', body: '"Roboto", -apple-system, sans-serif', google: 'Oswald:wght@500;600;700&family=Roboto:wght@400;500;700' },
-  { name: 'Barlow Condensed + Barlow', display: '"Barlow Condensed", Impact, sans-serif', body: '"Barlow", -apple-system, sans-serif', google: 'Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700' },
-  { name: 'Space Grotesk + Inter', display: '"Space Grotesk", Helvetica, sans-serif', body: '"Inter", -apple-system, sans-serif', google: 'Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700' },
-  { name: 'Playfair Display + Montserrat', display: '"Playfair Display", Georgia, serif', body: '"Montserrat", -apple-system, sans-serif', google: 'Playfair+Display:wght@500;600;700&family=Montserrat:wght@400;500;600;700' },
-  { name: 'DM Serif Display + DM Sans', display: '"DM Serif Display", Georgia, serif', body: '"DM Sans", -apple-system, sans-serif', google: 'DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;700' },
-];
-
-/* A demo shows two tabs: the brand, which the viewer may change (kept in this
-   browser), and the software every figure is read from, which nobody may
-   change (site.js). Levels, modules and the hand-off file are deployment work. */
-const DEMO_TABS = ['brand', 'conns'];
+/* Every client's brand is built by hand (Matt, 2026-12-22: "take the brand identity out of it ... since we are doing
+   custom branding"), so nobody recolors a Hub from here. A demo shows the software its figures are read from. */
+const DEMO_TABS = ['conns'];
 
 export function settings(ctx) {
   const { s } = ctx;
@@ -82,18 +67,17 @@ export function settings(ctx) {
   const tabs = only ? TABS.filter(t => only.includes(t.id)) : locked(s) ? TABS.filter(t => DEMO_TABS.includes(t.id)) : TABS;
   const tab = tabs.some(t => t.id === ctx.subtab) ? ctx.subtab : tabs[0].id;
   const body = {
-    brand: brandTab, conns: connsTab, levels: levelsTab,
+    conns: connsTab, levels: levelsTab,
     modules: modulesTab, deploy: deployTab,
   }[tab](ctx);
 
-  const readOnly = only && only.length === 1 && only[0] === 'conns';
+  const readOnly = tabs.length === 1 && tabs[0].id === 'conns';
   return U.pageHead({
     eyebrow: 'Settings',
     title: readOnly ? 'Integrations' : 'Settings',
-    answer: readOnly ? 'The software every figure here is read from. Nothing is typed in, and nothing writes back to it.' : s.tenant ? `How ${s.data.productName} looks and who sees what. A change here shows in this browser,
+    answer: readOnly ? 'The software every figure here is read from. Nothing is typed in, and nothing writes back to it.' : s.tenant ? `Your software, your pages and who sees what. A change here shows in this browser,
       and the next build follows the settings file your administrator keeps.`
-      : `Make this demo yours: name, logo, colors and type. It stays in this browser only.
-      Every figure is read from connected software, so nothing else here can be edited.`,
+      : `The software every figure is read from, the pages that exist and who sees what. A change here stays in this browser.`,
   }) + `<div class="set-grid">
     <nav class="set-nav">${tabs.map(t =>
     `<button data-act="settab" data-arg="${t.id}" aria-current="${t.id === tab}">
@@ -102,106 +86,15 @@ export function settings(ctx) {
      </button>`).join('')}
       ${s.tenant && s.tenant.level ? `<div class="set-reset">
         ${U.btn('Take the walkthrough again', { act: 'tour', sm: true })}
-        <p>The one-minute tour of your software, your brand and your team.</p>
+        <p>The one-minute tour of your software and your team.</p>
       </div>` : ''}
       ${s.tenant || readOnly ? '' : `<div class="set-reset">
         ${U.btn('Reset to the sample', { act: 'reset-settings', sm: true })}
-        <p>Puts the name, logo, colors and type back to the demo it shipped with.</p>
+        <p>Puts the software, pages and view levels back to the demo it shipped with.</p>
       </div>`}
     </nav>
     <div class="set-body">${body}</div>
   </div>`;
-}
-
-/* ------------------------------------------------------------------- brand */
-
-function brandTab(ctx) {
-  const { s } = ctx;
-  const d = s.data;
-  const p = d.brand.palette;
-  const onWhite = contrast(p.accent, '#ffffff');
-  const pair = FONT_PAIRS.find(f => f.display === d.brand.type.display);
-
-  return U.panel({
-    title: 'Identity', ico: 'compass',
-    note: 'The name and the mark people see.',
-    body:
-      srow({
-        id: 'f-company', name: 'Company name',
-        hint: 'Shown in the rail, the window title and every pack.',
-        control: `<input id="f-company" type="text" value="${esc(d.company)}" data-bind="company">`,
-      }) +
-      srow({
-        id: 'f-mono', name: 'Monogram',
-        hint: 'Stands in for a logo until one is uploaded. Two or three letters.',
-        control: `<input id="f-mono" type="text" maxlength="3" value="${esc(d.brand.mono)}"
-          data-bind="brand.mono" class="narrow">`,
-      }) +
-      srow({
-        name: 'Logo',
-        hint: d && s.tenant ? 'Your logo replaces the monogram in this browser. Send the file to your administrator to put it in every build.'
-          : `A client’s own logo replaces the monogram the moment it lands. It stays in this
-          browser: a real deployment takes the file itself.`,
-        control: `<div class="drop" id="logo-drop">${d.brand.logo
-          ? `<img src="${esc(d.brand.logo)}" alt="">
-             <div>${U.btn('Remove', { act: 'logo-clear', sm: true })}</div>`
-          : `${icon('download', 20)}<div>Drop a PNG or SVG, or
-             <label>choose a file<input type="file" id="logo-file" accept="image/*" hidden></label></div>`}
-        </div>`,
-      }) +
-      /* a build that carries its own font files can draw no other pairing, so it offers none */
-      (document.querySelector('#brand-fonts[data-own]') ? '' : srow({
-        name: 'Typefaces',
-        hint: `A display face for headings and figures, a body face for everything else. A client’s
-          own faces go in here by name once they are licensed.`,
-        control: `<select data-bind="fontpair">${FONT_PAIRS.map((f, i) =>
-          `<option value="${i}" ${pair === f ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select>`,
-      })) +
-      srow({
-        name: 'Theme',
-        hint: 'Light or dark. Every color is checked to stay readable in both.',
-        control: `<div class="basis">
-          <button data-act="theme" data-arg="light" aria-pressed="${d.theme === 'light'}">Light</button>
-          <button data-act="theme" data-arg="dark" aria-pressed="${d.theme === 'dark'}">Dark</button>
-        </div>`,
-      }) +
-      srow({
-        name: 'How it reads', full: true,
-        hint: 'The mark as the rail draws it, from everything above.',
-        control: `<div class="mark-preview">
-          <span class="rail-mark">${d.brand.logo
-          ? `<img src="${esc(d.brand.logo)}" alt="">` : brandMark(d.brand, 42)}</span>
-          <div><b>${esc(d.company)}</b><span>${esc(d.productName)}</span></div>
-        </div>`,
-      }),
-  }) + U.panel({
-    title: 'Color', ico: 'sun',
-    /* chart colours are deliberately not brand colours: a brand hex carries no contrast guarantee,
-       so the series palette is fixed and validated. That is a rule for us, said plainly to the reader */
-    note: `Pick one brand color and the rest follow, or set each one by hand.
-      Chart colors stay as they are, so every chart reads clearly on any brand.`,
-    body:
-      srow({
-        id: 'f-accent', name: 'Brand color',
-        hint: 'The one color everything else is matched to.',
-        control: `<div class="color-set">
-          <input id="f-accent" type="color" value="${esc(p.accent)}" data-bind="accent-pick">
-          <input type="text" value="${esc(p.accent)}" data-bind="accent-hex" class="hex">
-          ${U.btn('Match the rest', { act: 'derive', kind: 'primary', ico: 'bolt', sm: true })}
-          <span class="tag ${onWhite >= 4.5 ? 'good' : onWhite >= 3 ? 'warn' : 'bad'}">
-            <i class="dot"></i>${onWhite >= 4.5 ? 'Reads well on white' : onWhite >= 3 ? 'Faint on white' : 'Too light for white'}</span>
-        </div>`,
-      }) +
-      srow({
-        name: 'The full palette', full: true,
-        hint: 'Each one can be changed. The dashboard follows as you pick.',
-        control: `<div class="pal">${[['accent', 'Brand'], ['accentDeep', 'Deep'], ['accentLift', 'Light'], ['tint', 'Tint'], ['navy', 'Side menu']]
-          .map(([k, name]) => `<label class="pal-c">
-            <input type="color" value="${esc(p[k])}" data-bind="pal.${k}">
-            <b>${name}</b><span>${esc(p[k].toUpperCase())}</span>
-          </label>`).join('')}</div>`,
-      }),
-  });
 }
 
 /* what a client can connect themselves, and whether it is connected right now (app.js liveConnections) */

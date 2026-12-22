@@ -134,6 +134,9 @@ export class Settings {
         /* a client's own Hub takes its product name from its build, not from what this browser
            saved on an earlier visit: a rename has to reach the people who already use it */
         if (this.tenant) this.data.productName = this.cfg.product.product.name;
+        /* the brand is the build's, never a browser's: one recolored while settings still offered it goes back */
+        const own = this.defaults(this.data.industry);
+        this.data.brand = own.brand; this.data.company = own.company;
       }
     } catch (err) {
       /* a private window, cleared site data, or a blocked store: carry on with

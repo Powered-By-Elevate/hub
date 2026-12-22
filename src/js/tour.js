@@ -1,7 +1,7 @@
 /* The welcome walkthrough (Matt, 2026-12-08: "an onboarding welcome walkthrough that takes a new
    sign-in email through the integrations page, the brand customization page and then the user set-up
    page and then lands them back on the home page"). A client's Hub only: the first time a person opens
-   it in a browser, a card walks them through the three settings that make the Hub theirs, opening each
+   it in a browser, a card walks them through the settings that make the Hub theirs, opening each
    page as it goes, then hands them back to Start here. Skippable at any step, and it never returns once
    finished or skipped, unless they ask for it again from Settings. */
 import { esc, icon } from './icons.js';
@@ -12,12 +12,10 @@ let at = -1, api = null;
 function steps(company) {
   return [
     { page: 'home', title: F.host.name === 'Elevate' ? `Welcome to the ${company} Hub` : `Welcome to your ${company} dashboard`,
-      body: 'Three settings make it yours, and this walks you through them in about a minute: your software, your brand and your team.',
+      body: 'Two settings make it yours, and this walks you through them in about a minute: your software and your team.',
       next: 'Begin' },
     { page: 'settings', tab: 'conns', spot: '.conn-tabs', title: 'Connect your software',
       body: `The software you use is set aside under My connections. Click Connect and sign in with your own account, or Request where ${F.host.name} sets it up with you. Each one fills its pages on its own, and nothing is typed in by hand.` },
-    { page: 'settings', tab: 'brand', spot: '.set-body', title: 'Make it yours',
-      body: 'Your name, logo, colours and typefaces. Every page and every chart wears them, and a change here shows everywhere at once.' },
     { page: 'settings', tab: 'levels', spot: '.set-body', title: 'Set up your team',
       body: 'Choose who sees what. Each person signs in with their work email and sees only the pages and figures their level allows.' },
     { page: 'home', title: 'You are ready',

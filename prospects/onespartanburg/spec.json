@@ -431,49 +431,33 @@
         "id": "monthly",
         "name": "Board report",
         "icon": "doc",
-        "what": "What the board reviews each month.",
-        "holds": [
-          "Projects announced, jobs and capital investment",
-          "Power Up Spartanburg intakes, contracts and loans",
-          "Events and businesses supported",
-          "Budget against actual"
-        ]
+        "who": "The board",
+        "what": "Projects, events and the budget, each month.",
+        "pages": ["summary", "projects", "events", "budget"]
       },
       {
         "id": "lender",
         "name": "County funding report",
         "icon": "shield",
-        "what": "The report to Spartanburg County Council, which funds Power Up Spartanburg.",
-        "holds": [
-          "Businesses engaged and where each stands",
-          "Jobs created, contracts secured and loans accessed",
-          "Spending against the program budget",
-          "Signed-off months only"
-        ]
+        "who": "The county council",
+        "what": "What the county funds, and where it stands.",
+        "pages": ["certificate", "projects", "spending", "budget"]
       },
       {
         "id": "owner",
         "name": "Vision Plan scorecard",
         "icon": "people",
-        "what": "The year against the Vision Plan's goals.",
-        "holds": [
-          "Capital investment and jobs, project by project",
-          "Small business results for the year",
-          "Events, attendance and businesses supported",
-          "The year against the year before"
-        ]
+        "who": "Vision Plan partners",
+        "what": "The year in investment, jobs and events.",
+        "pages": ["projects", "events", "quarters", "changed"]
       },
       {
         "id": "board",
         "name": "Investor report",
         "icon": "wallet",
+        "who": "The investors",
         "what": "What each investor's support made possible.",
-        "holds": [
-          "Events sponsored and their attendance",
-          "Audience and reach for each investor",
-          "Investment received against the plan",
-          "Signed-off months only"
-        ]
+        "pages": ["events", "pl", "spending"]
       }
     ],
     "pipelineSource": "executivepulse",

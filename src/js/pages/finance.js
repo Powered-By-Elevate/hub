@@ -7,6 +7,7 @@ import * as C from '../chart.js';
 import * as U from '../ui.js';
 import { esc, icon } from '../icons.js';
 import * as M from '../calm.js';
+import * as Packs from '../packs.js';
 
 /* Line names by id, read fresh: they belong to the industry in view (settings.js `statement`). */
 function plNames(s) {
@@ -572,35 +573,20 @@ export function balance(ctx) {
 /* ---------------------------------------------------------------- packs */
 
 export function statements(ctx) {
-  /* The calm pass: what can go out, and what it covers. */
+  /* Three questions: what do the statements say and do they lock together, what is ready to send (the documents
+     themselves, packs.js), and which months can go in one. */
   const { q, s } = ctx;
-  const closed = q.closed, months = q.months;
-  /* An industry may name its own packs (a school reports to its board, its
-     authorizer and its auditors, not to a bank and an owner). */
-  const packs = (s.industry.packs || [
-    { id: 'monthly', name: 'Monthly reporting pack', icon: 'doc', what: 'What the finance team issues after a close.',
-      holds: ['Profit & loss, by company and consolidated', 'Balance sheet with the prior year beside it', 'Cash and working capital', 'A one-page summary'] },
-    { id: 'owner', name: 'Owner report', icon: 'people', what: 'The quarterly pack an owner reads end to end.',
-      holds: ['Performance against the plan', 'Position as of the quarter', `The ${s.industry.unit.many} that moved`, 'What changed since last quarter'] },
-    { id: 'lender', name: 'Lender package', icon: 'lock', what: 'Signed-off months only, with the deliveries a facility asks for.',
-      holds: ['Statements for the covered period', 'Covenant deliveries and their dates', 'A certificate page', 'Nothing tentative'] },
-    { id: 'board', name: 'Board summary', icon: 'bars', what: 'Eight quarters and the bridge, on as few pages as it takes.',
-      holds: [`Eight quarters of revenue, margin and ${s.totals.niLc}`, `The bridge from revenue to ${s.totals.niLc}`, 'Cash and the ratios'] },
-  ]).map(p => ({ ...p, holds: p.holds.map(h => h.replace('{units}', s.industry.unit.many)) }));
-  const signed = months.filter(m => m <= closed).length;
-  const tentative = months.length - signed;
-  const list = M.section({
-    title: 'The packs', note: 'Generated from the same facts the pages read, so a pack and a page cannot disagree.',
-    body: `<div class="cm-packs">${packs.map(p => `<div class="cm-pack">
-        <div class="cm-pack-h"><span class="i">${icon(p.icon, 16)}</span><div><b>${esc(p.name)}</b><span>${esc(p.what)}</span></div></div>
-        <ul>${p.holds.map(h => `<li>${icon('check', 13)}${esc(h)}</li>`).join('')}</ul>
-        <div class="cm-pack-do">${U.btn('Print or save as PDF', { act: 'print-pack', arg: p.id, kind: 'primary', ico: 'print', sm: true })}
-          ${U.btn('Figures as CSV', { act: 'export-pack', arg: p.id, sm: true, ico: 'download' })}</div></div>`).join('')}</div>`,
-  });
+  const closed = q.closed, months = q.months, list = Packs.packs(q, s), three = Packs.trio(q, s), c = three.c;
+  const signed = months.filter(m => m <= closed).length, last = months.slice(-24), word = q.reconClose ? 'reconciled' : q.calendarClose ? 'complete' : 'signed off';
+  const ledger = (s.connectedIn('finance')[0] || {}).name || '';
+  const strip = `<div class="st-months">${last.map((m, i) => `<i class="${m <= closed ? 'on' : 'open'}${m === c.m ? ' at' : ''}" title="${esc(F.monthName(m, true))}, ${m <= closed ? word : esc(q.openWord(m))}"><b>${esc(F.monthName(m).slice(0, 3))}</b>${i === 0 || m.endsWith('-01') ? `<em>${m.slice(0, 4)}</em>` : ''}</i>`).join('')}</div>`;
   return M.page(M.head({ eyebrow: 'Finance', title: 'Statements & packs',
-    line: closed ? `Ready to send through <b>${esc(F.monthName(closed, true))}</b>. ${signed} of ${F.plural(months.length, 'month', 'months')} are signed off${
-      tentative ? `, and the ${tentative === 1 ? 'one' : tentative} after ${tentative === 1 ? 'is' : 'are'} tentative and stay${tentative === 1 ? 's' : ''} out of every pack` : ''}.` : 'No month is signed off yet.',
-    stamp: q.scopeEntities.length === 1 ? '' : `${q.scopeEntities.length} ${s.entityWord.many}` }) + list);
+    line: !closed ? 'No month is signed off yet, so every pack below is a draft.'
+      : `<b>${F.countWord(list.length, true)}</b> ${list.length === 1 ? 'document is' : 'documents are'} ready to send, through <b>${esc(F.monthName(c.m, true))}</b>.${c.held ? ` ${esc(F.monthName(c.held, true))} is ${esc(q.openWord(c.held))}, so it stays out of every one.` : ''}`,
+    stamp: q.scopeEntities.length === 1 ? '' : `${q.scopeEntities.length} ${s.entityWord.many}` })
+    + M.section({ title: 'The statements', src: ledger, note: c.hasBs ? 'Figures with the same mark are the same number, which is how you know the three agree.' : `${esc(F.monthName(c.ytd[0], true))} to ${esc(F.monthName(c.m, true))}.`, body: three.html })
+    + M.section({ title: 'The packs', note: 'Open one to read it page by page. What you see is what prints.', body: `<div class="pkcs">${list.map(p => Packs.card(p, s)).join('')}</div>` })
+    + (closed ? M.section({ title: `Which months are ${word}`, note: `${signed} of ${F.plural(months.length, 'month', 'months')}. Only those go in a pack.`, body: strip }) : ''));
 }
 
 /* ----------------------------------------------------------------- close */

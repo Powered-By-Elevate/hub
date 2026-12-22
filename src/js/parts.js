@@ -6,7 +6,7 @@
      brackets  the brackets open to let the word up, then draw in and out like a lens finding focus
      laurel    the branches grow up from the knot, the shield seats, and the leaves breathe
      fern      the frond unfurls leaf by leaf inside its viewfinder, then a breeze runs up it
-     ring      a point of light draws the ring, the monogram comes up out of it, a sheen crosses the metal, then it all draws back out and begins again
+     ring      a point of light draws the ring, the monogram comes up out of it, a sheen crosses the metal, it flicks over like a coin, then it all draws back out and begins again
 
    Every value is an SVG attribute set from one clock, so any engine draws it the same way. For someone who asked
    for less motion the finished mark is drawn once and left still. */
@@ -102,11 +102,14 @@ const PLAY = {
     const box = { maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H };
     const arc = el('path', { d: `M${cx} ${cy + r} A${r} ${r} 0 1 1 ${cx + .01} ${cy + r}`, fill: 'none', stroke: '#fff', 'stroke-width': W * .06, pathLength: 100, 'stroke-dasharray': '100 200' }, el('mask', { id: `${id}a`, ...box }, defs));
     const rise = el('rect', { x: 0, y: H, width: W, height: H * 1.2, fill: '#fff' }, el('mask', { id: `${id}b`, ...box }, defs));
-    const ring = P('ring', `url(#${id}m)`, el('g', { mask: `url(#${id}a)` }, svg)), mono = P('mono', `url(#${id}m)`, el('g', { mask: `url(#${id}b)` }, svg));
+    const coin = el('g', {}, svg), ring = P('ring', `url(#${id}m)`, el('g', { mask: `url(#${id}a)` }, coin)), mono = P('mono', `url(#${id}m)`, el('g', { mask: `url(#${id}b)` }, coin));
     const spark = el('circle', { r: W * .085, fill: `url(#${id}h)` }, svg);
     return t => {
-      /* one loop: it draws in, the sheen crosses, it draws back out the way it came, a breath, and again */
-      const c = t % 6.2, p = c < 2.1 ? c : c < 4.1 ? 2.1 : Math.max(0, 2.1 - (c - 4.1) * 1.24);
+      /* one loop: it draws in, the sheen crosses, it flicks over once like a coin from right to left, it draws back
+         out the way it came, a breath, and again */
+      const c = t % 6.9, p = c < 2.1 ? c : c < 5.1 ? 2.1 : Math.max(0, 2.1 - (c - 5.1) * 1.24);
+      const turn = 2 * Math.PI * io((c - 3.6) / 1.15), wide = Math.max(.02, Math.abs(Math.cos(turn))), lean = -7 * Math.sin(turn);
+      coin.setAttribute('transform', `translate(${cx} ${cy}) skewY(${f(lean)}) scale(${f(wide)} 1) translate(${-cx} ${-cy})`);
       const k = io((p - .05) / 1.45), a = Math.PI / 2 + 2 * Math.PI * k;
       arc.setAttribute('stroke-dashoffset', f(100 * (1 - k)));
       spark.setAttribute('cx', f(cx + r * Math.cos(a))); spark.setAttribute('cy', f(cy + r * Math.sin(a))); spark.setAttribute('opacity', f(bump(p, 0, 1.6)));
@@ -145,7 +148,7 @@ export function mount(host) {
   if (L.r) P.r = L.r;
   const draw = PLAY[L.play](svg, P, at, W, H);
   host.appendChild(svg);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(3.9); return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(L.play === 'ring' ? 3.5 : 3.9); return; }
   let t0 = 0, last = 0;
   const tick = now => {
     if (!svg.isConnected) return;

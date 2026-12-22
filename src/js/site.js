@@ -9,8 +9,8 @@
 
    On that public copy: *"every industry should be customizable only on the
    brand identity page ... no connectors can be adjusted and no data entry
-   anywhere else"*. So the public demo is READ ONLY outside Brand & identity,
-   which keeps its edits in the viewer's own browser.
+   anywhere else"*. So the public demo is READ ONLY. (Brand & identity was the
+   one exception until 2026-12-22, when Matt took that page out.)
 
    The Hub's own site is the team's demo and stays fully adjustable (Matt,
    2026-11-10: *"the hub's own site is for our team to use as a demo and can

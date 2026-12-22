@@ -7,7 +7,8 @@
    a single figure on the page is shown disabled with its reason, rather than
    offered and then doing nothing. */
 
-import { Settings, paletteFrom } from './settings.js';
+import { Settings } from './settings.js';
+import * as Packs from './packs.js';
 import { Q, loadData } from './query.js';
 import * as F from './fmt.js';
 import * as C from './chart.js';
@@ -21,7 +22,7 @@ import { booksPages, routes as booksRoutes } from './pages/books.js';
 import { staysPages } from './pages/stays.js';
 import { bookingsPages } from './pages/bookings.js';
 import { agencyPages } from './pages/agency.js';
-import { settings as settingsPage, connectSheet, keySheet, FONT_PAIRS, requestRoute } from './cms.js';
+import { settings as settingsPage, connectSheet, keySheet, requestRoute } from './cms.js';
 import * as Chooser from './chooser.js';
 import * as World from './world.js';
 import * as Gate from './gate.js';
@@ -44,7 +45,7 @@ const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...books
 
 const app = {
   cfg: null, s: null, q: null, data: {},
-  page: 'home', arg: null, subtab: 'brand', menu: null, sheet: null, docsAt: '',
+  page: 'home', arg: null, subtab: 'conns', menu: null, sheet: null, docsAt: '',
   detailFrom: null, docsBy: 'type', tasks: null,
 };
 
@@ -108,7 +109,7 @@ async function boot() {
     balanceFrame = requestAnimationFrame(() => { balanceFrame = 0; balanceRows(); });
   }, { passive: true });
   window.addEventListener('hashchange', async () => {
-    closeRail();
+    closeRail(); Packs.close();
     const demo = demoHash();
     if (demo) {
       if (demo !== app.s.data.industry) { app.s.useIndustry(demo); await useIndustry(demo); } else app.s.save();
@@ -136,7 +137,7 @@ async function boot() {
       ev.preventDefault(); return;
     }
     if (ev.target.matches('input, textarea, select')) return;
-    if (ev.key === 'Escape') { closeMenu(); closeSheet(); }
+    if (ev.key === 'Escape') { closeMenu(); closeSheet(); Packs.close(); }
   });
 
   const gate = readHash();
@@ -343,11 +344,9 @@ function go(page, arg = null) {
 
 /* ------------------------------------------------------------------ render */
 
-/* A demo takes no data entry outside Brand & identity (site.js). Searches and
+/* A demo takes no data entry (site.js). Searches and
    filters still work, because finding something is reading, not entering. */
 function readOnly(host) {
-  const brand = app.page === 'settings' && (app.subtab || 'brand') === 'brand';
-  if (brand) return;
   host.querySelectorAll('input, textarea, select').forEach(el => {
     if (el.type === 'search' || el.dataset.filter) return;
     el.disabled = true;
@@ -1245,7 +1244,7 @@ async function onClick(ev) {
   const act = el.dataset.act, arg = el.dataset.arg;
   switch (act) {
     case 'go': closeMenu(); closeSheet(); go(arg); break;
-    /* straight to Settings, Integrations: 'See every connection' used to land on Brand & identity */
+    /* straight to Settings, Integrations */
     case 'conns': closeMenu(); closeSheet(); app.subtab = 'conns'; keepTab(); go('settings'); scrollTo(0, 0); break;
     case 'chooser':
       closeMenu(); closeSheet();
@@ -1370,7 +1369,10 @@ async function onClick(ev) {
       if (r && r.people) { r.people.splice(Number(idx), 1); app.s.save(); render(); }
       break;
     }
-    case 'print-pack': printPack(arg); break;
+    case 'print-pack': Packs.print(app.q, app.s, arg); break;
+    case 'open-pack': Packs.open(app.q, app.s, arg); break;
+    case 'close-pack': Packs.close(); break;
+    case 'pack-to': Packs.to(arg); break;
     case 'hide-note': app.s.data.showDemoNote = false; app.s.save(); render(); break;
     case 'industry':
       app.s.useIndustry(arg);
@@ -1449,11 +1451,6 @@ async function onClick(ev) {
     case 'module':
       app.s.data.modules[arg] = !app.s.data.modules[arg];
       app.s.save(); render(); break;
-    case 'derive': {
-      const hex = document.querySelector('[data-bind="accent-hex"]').value;
-      app.s.data.brand.palette = paletteFrom(hex);
-      app.s.save().apply(); render(); break;
-    }
     case 'usebrand': {
       const b = app.cfg.brands.brands[arg];
       if (b) {
@@ -1466,7 +1463,6 @@ async function onClick(ev) {
       }
       break;
     }
-    case 'logo-clear': app.s.data.brand.logo = null; app.s.save(); render(); break;
     case 'reset-settings':
       app.s.reset(app.s.data.industry);
       await useIndustry(app.s.data.industry);
@@ -1510,25 +1506,8 @@ async function onClick(ev) {
 
 function onChange(ev) {
   const el = ev.target;
-  if (el.id === 'logo-file' && el.files && el.files[0]) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      app.s.data.brand.logo = reader.result;
-      app.s.save(); render();
-    };
-    reader.readAsDataURL(el.files[0]);
-    return;
-  }
   const bind = el.dataset.bind;
   if (!bind) return;
-  if (bind === 'fontpair') {
-    const f = FONT_PAIRS[Number(el.value)];
-    if (f) {
-      app.s.data.brand.type = { display: f.display, body: f.body, google: f.google };
-      app.s.save().apply(); render();
-    }
-    return;
-  }
   if (bind.startsWith('kpi.')) {
     /* A slot in the Start here strip, set from the settings console. The same
        store the strip's own picker writes, so the two cannot disagree. */
@@ -1545,13 +1524,6 @@ function onChange(ev) {
     }
     return;
   }
-  if (bind.startsWith('pal.')) {
-    app.s.data.brand.palette[bind.slice(4)] = el.value;
-    app.s.save().apply();
-    return;
-  }
-  if (bind === 'company') { app.s.data.company = el.value; app.s.save().apply(); return; }
-  if (bind === 'brand.mono') { app.s.data.brand.mono = el.value.toUpperCase(); app.s.save(); render(); return; }
 }
 
 function onInput(ev) {
@@ -1578,20 +1550,6 @@ function onInput(ev) {
       none.textContent = q && !shown ? `Nothing called "${ev.target.value.trim()}" is on the list yet. If you use it, tell us and we will look at adding it.` : '';
     }
     return;
-  }
-  if (bind === 'accent-pick' || bind === 'accent-hex') {
-    const hex = ev.target.value;
-    if (!/^#?[0-9a-f]{6}$/i.test(hex)) return;
-    const h = hex.startsWith('#') ? hex : '#' + hex;
-    app.s.data.brand.palette.accent = h;
-    app.s.save().apply();
-    const other = document.querySelector(`[data-bind="${bind === 'accent-pick' ? 'accent-hex' : 'accent-pick'}"]`);
-    if (other) other.value = h;
-    return;
-  }
-  if (bind.startsWith('pal.')) {
-    app.s.data.brand.palette[bind.slice(4)] = ev.target.value;
-    app.s.save().apply();
   }
 }
 
@@ -1639,81 +1597,11 @@ function exportQuarters() {
   download(`${F.slug(app.s.data.company)}-quarters.csv`, csv(rows), 'text/csv');
 }
 
-/* ⛔ Matt, 2026-11-02: *"your statement and packs section is printing csv's
-   instead of PDF's"*. It was, and the page called them packs, which is a thing
-   you hand to a bank. A static page cannot write a real PDF without pulling in
-   a library, but it can PRINT one, which is how Core BI does it: a paper
-   layout the browser renders and the reader saves as PDF.
-
-   So the pack now has two honest doors. "Print or save as PDF" builds the
-   paper layout and prints it. "Figures as CSV" is named for what it is, for
-   the reader who wants the numbers in a spreadsheet rather than a document. */
-function printPack(id) {
-  const q = app.q, s = app.s, cfg = app.cfg;
-  const w = q.window();
-  const rev = q.sum('rev', w) || 1;
-  const titles = {
-    monthly: 'Monthly reporting pack', owner: 'Owner report',
-    lender: 'Lender package', board: 'Board summary',
-    ...Object.fromEntries((s.industry.packs || []).map(p => [p.id, p.name])),
-  };
-  const money = v => F.money(v);
-  const plRows = s.statement.pl.map(l => {
-    const v = q.sum(l.id, w);
-    return `<tr><td>${esc(l.name)}</td><td class="n">${money(v)}</td>
-      <td class="n">${(v / rev * 100).toFixed(1)}%</td></tr>`;
-  }).join('');
-  const bsRows = s.statement.bs.map(l =>
-    `<tr><td>${esc(l.name)}</td><td class="n">${money(q.bal(l.id))}</td></tr>`).join('');
-
-  const sheet = document.createElement('div');
-  sheet.id = 'pack-print';
-  sheet.innerHTML = `
-    <header>
-      <div>
-        <h1>${esc(titles[id] || 'Pack')}</h1>
-        <p>${esc(s.data.company)} &middot; ${esc(F.monthName(q.view.month, true))}
-          &middot; ${esc(s.data.basis.toUpperCase())}</p>
-      </div>
-      <span class="pp-mark">${esc(s.data.brand.mono || '')}</span>
-    </header>
-    <p class="pp-note">Signed off through ${esc(F.monthName(q.closed, true))}.
-      ${q.view.month > q.closed
-      ? 'This pack includes a month that is not yet signed off, and says so on every figure.'
-      : 'Every figure in this pack comes from signed-off months.'}</p>
-    <h2>${esc(s.pageName('fin-pl'))}</h2>
-    <table><thead><tr><th>Line</th><th class="n">Amount</th><th class="n">Of revenue</th></tr></thead>
-      <tbody>${plRows}</tbody></table>
-    <h2>Balance sheet <small>as of ${esc(F.monthName(q.view.month, true))}</small></h2>
-    <table><thead><tr><th>Line</th><th class="n">Amount</th></tr></thead>
-      <tbody>${bsRows}</tbody></table>
-    <footer>Generated from the same facts the pages read, so a pack and a page cannot disagree.</footer>`;
-  document.body.appendChild(sheet);
-  document.body.classList.add('printing-pack');
-  const done = () => {
-    document.body.classList.remove('printing-pack');
-    sheet.remove();
-    window.removeEventListener('afterprint', done);
-  };
-  window.addEventListener('afterprint', done);
-  window.print();
-  /* a browser that never fires afterprint must not leave the sheet behind */
-  setTimeout(() => { if (sheet.isConnected) done(); }, 60000);
-}
-
+/* A pack has two honest doors (Matt, 2026-11-02): "Print or save as PDF" is the document (packs.js), and "Figures as
+   CSV" is the same pages for a reader who wants the numbers in a spreadsheet. */
 function exportPack(id) {
-  const q = app.q, s = app.s, cfg = app.cfg;
-  const w = q.window();
-  const lines = s.statement.pl;
-  const rows = [[`${s.data.company} — ${id} pack`],
-    [`Basis`, s.data.basis.toUpperCase(), `${w[0]} to ${w[w.length - 1]}`],
-    [`Signed off through`, q.closed], [],
-    [s.pageName('fin-pl'), 'Amount', 'Of revenue']];
-  const rev = q.sum('rev', w) || 1;
-  for (const l of lines) rows.push([l.name, q.sum(l.id, w), (q.sum(l.id, w) / rev * 100).toFixed(2)]);
-  rows.push([], ['Balance sheet', `As of ${s.data.month}`]);
-  for (const l of s.statement.bs) rows.push([l.name, q.bal(l.id)]);
-  download(`${F.slug(s.data.company)}-${id}-pack-${s.data.month}.csv`, csv(rows), 'text/csv');
+  const x = Packs.rows(app.q, app.s, id);
+  if (x) download(`${F.slug(app.s.data.company)}-${id}-pack-${x.month}.csv`, csv(x.rows), 'text/csv');
 }
 
 /* ------------------------------------------------------------------- probe */
@@ -1759,6 +1647,8 @@ function api() {
     sum: (line, basis) => app.q.sum(line, app.q.window(basis || app.s.data.basis)),
     bal: line => app.q.bal(line),
     unitCount: () => app.q.units.length,
+    packs: () => Packs.packs(app.q, app.s).map(p => ({ id: p.id, pages: p.pages.map(x => x.id) })),
+    packLocks: () => Packs.locks(app.q, app.s),
     connected: () => Object.keys(app.s.data.connectors),
     /* switch one connector, as the settings console does, so a test can see a page with it off */
     connector: (id, on) => { app.s.setConnector(id, !!on); render(); return app.s.isOn(id); },

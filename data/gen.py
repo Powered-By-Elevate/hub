@@ -657,13 +657,16 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
             for ei, ent in enumerate(ents):
                 bs_rows.append({"m": month, "e": ent["id"], "l": line, "v": parts[ei]})
 
-        cash_rows.append({
-            "m": month,
-            "operating": round2(month_ni + sum(r["v"] for r in pl_rows if r["l"] == "dep" and r["m"] == month)),
-            "investing": round2(-rev_total * model["capex"]),
-            "financing": round2(-debt0 / 240),
-            "balance": cash_total,
-        })
+        # The three flows carry last month's cash to this month's, to the cent, so the cash page and the printed
+        # cash flow statement are the balance sheet's own movement (2026-12-22: net income plus depreciation
+        # alone was out by a quarter of a million on a company this size).
+        inv_flow, fin_flow = round2(-rev_total * model["capex"]), round2(-debt0 / 240)
+        op_flow = round2(month_ni + sum(r["v"] for r in pl_rows if r["l"] == "dep" and r["m"] == month))
+        if cash_rows:
+            inv_flow = round2(inv_flow - (ooa_total - ooa_last))
+            op_flow = round2(cash_total - cash_rows[-1]["balance"] - inv_flow - fin_flow)
+        ooa_last = ooa_total
+        cash_rows.append({"m": month, "operating": op_flow, "investing": inv_flow, "financing": fin_flow, "balance": cash_total})
 
         if m == 12:
             ni_cum_prior = round2(ni_cum_prior + ytd_ni)
@@ -715,6 +718,7 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
                                           new_arr(unit_facts, months[-12:]), ind["pipelineDeals"])
     if ind["id"] == "education":
         data["marketing"] = build_marketing(ind, months, units, pl_rows, unit_facts)
+        data["grants"] = build_grants(ind, months, pl_rows)
     if ind["id"] == "tech":
         data["cohorts"] = build_cohorts(units, unit_facts, months)
     if ind["id"] == "econdev":
@@ -722,6 +726,24 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         data["programs"] = build_programs(ind, months)
     check(data, ind)
     return data
+
+
+def build_grants(ind, months, pl_rows) -> list[dict]:
+    """A school's federal and state awards for the grant report: a stream of its own, sized off the year's revenue."""
+    rnd = Rand(seed_of(ind["id"] + "-grants"))
+    year = sum(r["v"] for r in pl_rows if r["l"] == "rev" and r["m"] in months[-12:])
+    out = []
+    for name, why, share, used in (("Title I", "Extra teaching in schools with many low-income families", .034, .71), ("IDEA Part B", "Special education services", .027, .78),
+                                   ("Title II", "Training for teachers and principals", .007, .52), ("Charter start-up", "Furniture, books and equipment for new seats", .015, .44)):
+        award = round(year * share * rnd.around(1.0, 0.08), -2)
+        spent = round2(award * used * rnd.around(1.0, 0.05))
+        mix = ([("Salaries and benefits", .62), ("Contracted services", .17), ("Supplies and books", .13)] if name != "Charter start-up"
+               else [("Salaries and benefits", .08), ("Contracted services", .14), ("Supplies and books", .31)])
+        by = {k: round2(spent * v * rnd.around(1.0, 0.08)) for k, v in mix}
+        by["Equipment and travel"] = round2(spent - sum(by.values()))
+        out.append({"name": name, "for": why, "award": award, "spent": spent, "committed": round2((award - spent) * rnd.around(.36, .3)),
+                    "claimed": round2(spent * rnd.around(.86, .06)), "by": by})
+    return out
 
 
 def new_arr(unit_facts, months) -> dict:

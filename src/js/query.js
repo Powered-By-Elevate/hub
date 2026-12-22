@@ -8,6 +8,7 @@
    The basis (Month, YTD, TTM, FY) is a window over months. A page that cannot
    honestly change under a basis says so rather than offering a dead button. */
 
+import * as F from './fmt.js';
 export class Q {
   constructor(data, industry) {
     this.data = data;

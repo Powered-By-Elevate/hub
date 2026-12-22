@@ -392,49 +392,33 @@
     "id": "monthly",
     "name": "Board report",
     "icon": "doc",
-    "what": "What the board reviews each month.",
-    "holds": [
-     "Projects announced, jobs and capital investment",
-     "Attraction and retention projects opened and completed",
-     "Events and businesses supported",
-     "Budget against actual"
-    ]
+    "who": "The board",
+    "what": "Projects, events and the budget, each month.",
+    "pages": ["summary", "projects", "events", "budget"]
    },
    {
     "id": "lender",
     "name": "City contract report",
     "icon": "shield",
-    "what": "The quarterly report to the city that funds the partnership.",
-    "holds": [
-     "Deliverables and where each stands",
-     "Jobs created and retained, investment",
-     "Spending against the contract budget",
-     "Signed-off months only"
-    ]
+    "who": "The city",
+    "what": "What the city pays for, and where it stands.",
+    "pages": ["certificate", "projects", "spending", "budget"]
    },
    {
     "id": "owner",
     "name": "Annual impact report",
     "icon": "people",
+    "who": "Partners and the public",
     "what": "The year in projects, jobs, investment and events.",
-    "holds": [
-     "Capital investment and jobs, project by project",
-     "Retention and expansion projects completed",
-     "Events, attendance and businesses supported",
-     "The year against the year before"
-    ]
+    "pages": ["projects", "events", "quarters", "changed"]
    },
    {
     "id": "board",
     "name": "Sponsor report",
     "icon": "wallet",
+    "who": "The sponsors",
     "what": "What each sponsor's support made possible.",
-    "holds": [
-     "Events sponsored and their attendance",
-     "Audience and reach for each sponsor",
-     "Sponsorship received against the plan",
-     "Signed-off months only"
-    ]
+    "pages": ["events", "pl", "spending"]
    }
   ],
   "pipelineSource": "executivepulse",
