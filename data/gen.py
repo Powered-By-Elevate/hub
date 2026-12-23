@@ -741,6 +741,9 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         "docs": build_docs(ind, rnd, units),
     }
     data["spend"] = build_spend(ind, data["people"], months)
+    if ind["id"] not in ("education", "econdev"):   # a school and a public body have no owners and file no K-1
+        data["owners"] = [{"name": "First owner", "share": 60}, {"name": "Second owner", "share": 40}]
+        data["payees"] = build_payees(ind, pl_rows)
     if ind.get("pipelineDeals"):
         # A trade's own number of deals (2026-12-07). Drawn again from a stream of its own, so the
         # shared one has made exactly the draws it made before and nothing after it moves.
@@ -760,6 +763,25 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
         data["programs"] = build_programs(ind, months)
     check(data, ind)
     return data
+
+
+def build_payees(ind, pl_rows) -> list[dict]:
+    """Who was paid by check or transfer last calendar year, for the 1099 list (Matt, 2026-12-23: "K1's and year end
+    tax packages for a CPA"). Named by what they do, so none can be taken for a real business. Two have no W-9."""
+    rnd = Rand(seed_of(sid(ind) + "-payees"))
+    year = str(int(CLOSED_THROUGH[:4]) - 1)
+    oh = sum(r["v"] for r in pl_rows if r["m"][:4] == year and r["l"] in ("opex", "sga", "admin", "facility", "ga")) or \
+        sum(r["v"] for r in pl_rows if r["m"][:4] == year and r["l"] == "rev") * 0.06
+    cor = sum(r["v"] for r in pl_rows if r["m"][:4] == year and r["l"] == "cor")
+    subs = {"construction": ["Framing subcontractor", "Electrical subcontractor", "Survey crew"], "logistics": ["Owner-operator, truck 1", "Owner-operator, truck 2", "Tire service"],
+            "restaurants": ["Hood cleaning service", "Linen service", "Live music act"], "healthcare": ["Relief clinician", "Lab courier", "Equipment repair"]}.get(
+        ind["id"], ["Field contractor", "Equipment repair", "Delivery contractor"])
+    kinds = [(n, "Services") for n in subs] + [("Landlord", "Rent"), ("Attorney", "Legal"), ("IT consultant", "Services"), ("Office cleaning", "Services"), ("Photographer", "Services")]
+    out = []
+    for i, (name, kind) in enumerate(kinds):
+        paid = max(650.0, rnd.around(cor * 0.05 if i < 3 and ind["id"] in ("construction", "logistics") else oh * (0.05 if kind == "Rent" else 0.02 if i < 3 else 0.012), 0.5))
+        out.append({"name": name, "kind": kind, "year": year, "paid": round(380.0 if name == "Photographer" else paid, 2), "w9": i not in (1, 6)})
+    return out
 
 
 def build_grants(ind, months, pl_rows) -> list[dict]:

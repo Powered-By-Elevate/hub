@@ -84,8 +84,8 @@ const says = rows => `<ul class="pk-says">${rows.filter(Boolean).map(r => `<li>$
 /* ------------------------------------------------------- the figures, once */
 
 const FLOW = ['ar', 'inv', 'oca', 'ap', 'accr', 'ocl'];
-function facts(q, s) {
-  const newest = q.view.month, open = !q.closed || newest > q.closed, usable = q.closed && q.months.includes(q.closed);
+function facts(q, s, asOf = '') {
+  const newest = asOf || q.view.month, open = !q.closed || newest > q.closed, usable = q.closed && q.months.includes(q.closed);
   const m = open && usable ? q.closed : newest;
   const yaOf = x => `${Number(x.slice(0, 4)) - 1}${x.slice(4)}`;
   const ytd = q.window('ytd', m), i = q.months.indexOf(m);
@@ -137,7 +137,49 @@ function findings(c) {
   try { q.setView({ month: c.m }); return needsALook({ q, s, cfg: s.cfg }); } catch (e) { return []; } finally { q.setView({ month: was }); }
 }
 
+/* the last month of the last full year in the books: what a tax return is made from */
+function yearEnd(q) {
+  const upTo = q.closed && q.months.includes(q.closed) ? q.closed : q.view.month;
+  return q.months.filter(x => x <= upTo).reverse().find(x => q.window('ytd', x).length === 12) || '';
+}
+
 const P = {
+  /* What a CPA needs to prepare each owner's K-1. The K-1 itself is a tax form the CPA files, so this says worksheet. */
+  k1(c) {
+    const O = (c.q.data.owners || []).filter(o => o && o.name && o.share > 0); if (!O.length || !c.hasBs) return null;
+    const { q, S, ytd, m } = c, all = O.reduce((t, o) => t + o.share, 0), i = q.months.indexOf(ytd[0]); if (Math.abs(all - 100) > .01 || i < 1) return null;
+    const a = c.side('equity', q.months[i - 1]), z = c.side('equity', m), ni = S('ni', ytd), moved = z - a - ni;
+    const T = table([{ n: 'Owner' }, { n: 'Share', f: pc }, { n: 'Capital at the start', f: amt }, { n: 'Share of the profit', f: amt }, { n: 'Put in or taken out', f: amt }, { n: 'Capital at the end', f: amt }],
+      [...O.map(o => ({ v: [esc(o.name), o.share, a * o.share / 100, ni * o.share / 100, moved * o.share / 100, z * o.share / 100] })), { k: 'total', v: ['Together', all, a, ni, moved, z] }]);
+    const dep = S('dep', ytd), it = S('int', ytd);
+    return { t: 'K-1 worksheet', csv: T.csv, html: lead(`The company ${ni >= 0 ? 'made' : 'lost'} <b>${F.money(Math.abs(ni))}</b> in ${c.year}. Here is each owner’s share of it, and what their capital came to.`) + T.html
+      + h3('What usually changes between the books and the return') + says([dep > .5 ? `Depreciation is <b>${F.money(dep)}</b> on the books. The tax amount is worked out separately.` : '', it > .5 ? `Interest paid was <b>${F.money(it)}</b>.` : '',
+        'Half of business meals, and any fines or penalties, come back out.', 'Health insurance and pay to the owners are listed on their own.', 'Shares here follow ownership. If the agreement splits profit another way, use the agreement.']) };
+  },
+  /* who may need a 1099: paid by check or transfer. The federal line was $600 through 2025 and is $2,000 for payments made from 2026. */
+  payees(c) {
+    const L = (c.q.data.payees || []).filter(p => String(p.year) === c.year && p.paid > 0).sort((x, y) => y.paid - x.paid); if (!L.length) return null;
+    const line = Number(c.year) >= 2026 ? 2000 : 600, due = L.filter(p => p.paid >= line), no = due.filter(p => !p.w9);
+    const T = table([{ n: 'Paid to' }, { n: 'For' }, { n: `Paid in ${c.year}`, f: amt }, { n: 'W-9 on file' }, { n: '1099' }], L.map(p => ({ v: [esc(p.name), esc(p.kind || ''), p.paid, p.w9 ? 'Yes' : '<b class="pk-dn">Missing</b>', p.paid >= line ? 'Review' : 'Under the line'] })));
+    return { t: 'Who may need a 1099', csv: T.csv, html: lead(`<b>${F.plural(due.length, 'payee was', 'payees were')}</b> paid ${F.exact(line)} or more by check or transfer.${no.length ? ` <b>${F.countWord(no.length, true)}</b> ${no.length === 1 ? 'is' : 'are'} missing a W-9.` : ''}`) + T.html
+      + h3('How to read this') + says(['Card payments are left out, because the card company reports those.', 'Most corporations do not need one. Law firms do.', 'Forms for services are due to the payee and the IRS by the end of January.']) };
+  },
+  handoff(c) {
+    const have = [['Trial balance', c.hasBs], ['Profit and loss for the full year', true], ['Balance sheet at year end', c.hasBs], ['Property and equipment, with what was added', c.hasBs && c.q.bal('fa', c.m) > .5], ['Each owner’s share', !!(c.q.data.owners || []).length], ['1099 list', !!(c.q.data.payees || []).length]].filter(x => x[1]);
+    const ask = ['Last year’s return, with the K-1s', 'Year-end bank and loan statements', 'Payroll forms: W-2, W-3 and the four 941s', 'Receipts for equipment bought or sold', 'Estimated tax payments already made', 'The operating or shareholder agreement, if it changed'];
+    const list = a => `<ul class="pk-check">${a.map(x => `<li><i class="pk-box"></i>${esc(x)}</li>`).join('')}</ul>`;
+    return { t: 'For your CPA', html: lead(`Everything the books can give for <b>${c.year}</b> is in this package. The second list is what to send with it.`) + h3('In this package') + `<ul class="pk-check in">${have.map(x => `<li>${icon('check', 14)}${esc(x[0])}</li>`).join('')}</ul>` + h3('To send with it') + list(ask) + h3('Questions for the CPA') + '<div class="pk-notes"></div>' };
+  },
+  /* the work-in-progress schedule a surety reads first */
+  wip(c) {
+    const { q, m } = c, f = (id, k) => q.fact(id, k, m), J = q.units.map(u => ({ u, k: f(u.id, 'contract'), b: f(u.id, 'billed'), e: f(u.id, 'earned'), x: f(u.id, 'cost'), est: f(u.id, 'estCost'), p: f(u.id, 'pct') })).filter(j => j.k > .5 && Number.isFinite(j.e) && Number.isFinite(j.b) && j.p < 99.95).sort((a, b) => b.k - a.k);
+    if (J.length < 2) return null; const show = J.slice(0, 16), rest = J.slice(16), sum = (a, k) => a.reduce((t, j) => t + (j[k] || 0), 0);
+    const line = (n, a, k = '') => { const e = sum(a, 'e'), b = sum(a, 'b'), K = sum(a, 'k'); return { k, v: [n, K, sum(a, 'est'), sum(a, 'x'), K ? e / K * 100 : NaN, e, b, b - e] }; };
+    const T = table([{ n: c.s.industry.unit.key || c.s.industry.unit.one }, { n: 'Contract', f: amt }, { n: 'Estimated cost', f: amt }, { n: 'Cost to date', f: amt }, { n: 'Done', f: v => F.pct(v, 0) }, { n: 'Earned', f: amt }, { n: 'Billed', f: amt }, { n: 'Over or (under) billed', f: amt }],
+      [...show.map(j => line(esc(j.u.short || j.u.name), [j])), ...(rest.length ? [line(`${rest.length} more`, rest, 'note')] : []), line('Together', J, 'total')], 'tight');
+    const left = sum(J, 'k') - sum(J, 'e'), net = sum(J, 'b') - sum(J, 'e');
+    return { t: 'Work in progress', csv: T.csv, html: lead(`<b>${F.plural(J.length, `open ${c.s.industry.unit.one}`, `open ${c.s.industry.unit.many}`)}</b> with <b>${F.money(left)}</b> still to earn. Billing runs ${F.money(Math.abs(net))} ${net >= 0 ? 'ahead of' : 'behind'} the work.`) + T.html };
+  },
   fix(c) {
     const all = findings(c), top = all.slice(0, 6); if (!top.length) return null;
     const said = f => f.why.trim().replace(/<i>.*?<\/i>/g, '').replace(/^[a-z]/, x => x.toUpperCase());
@@ -171,13 +213,13 @@ const P = {
     const { S, m, ytd, ya, q } = c, rev = S('rev', ytd) || 1, bud = c.covered(ytd);
     const lines = c.s.statement.pl.filter(l => Math.abs(S(l.id, ytd)) + Math.abs(S(l.id, ya)) + Math.abs(S(l.id, ytd, 'bud')) > .5);
     if (!lines.length) return null;
-    const cols = [{ n: '' }, { n: mN(m), f: amt }, { n: `${c.year} to date`, f: amt }, { n: 'Of revenue', f: pc }, ...(bud ? [{ n: 'Plan', f: amt }] : []), ...(ya.length ? [{ n: `${Number(c.year) - 1} to date`, f: amt }, { n: 'Change' }] : [])];
+    const cols = [{ n: '' }, { n: mN(m), f: amt }, { n: c.ytd.length < 12 ? `${c.year} to date` : c.year, f: amt }, { n: 'Of revenue', f: pc }, ...(bud ? [{ n: 'Plan', f: amt }] : []), ...(ya.length ? [{ n: c.ytd.length < 12 ? `${Number(c.year) - 1} to date` : String(Number(c.year) - 1), f: amt }, { n: 'Change' }] : [])];
     const T = table(cols, lines.map(l => ({ k: ['gp', 'oh', 'ebitda', 'ni'].includes(l.id) ? 'total' : ['rev', 'cor', 'dep', 'int', 'other'].includes(l.id) ? '' : 'sub',
       v: [esc(l.name), S(l.id, [m]), S(l.id, ytd), S(l.id, ytd) / rev * 100, ...(bud ? [S(l.id, ytd, 'bud') || null] : []), ...(ya.length ? [S(l.id, ya), delta(chg(S(l.id, ytd), S(l.id, ya)), l.kind === 'cost' || l.id === 'oh')] : [])] })));
     const kept = S('ni', ytd) / rev * 100;
     return { t: q.ind.pages && q.ind.pages['fin-pl'] && q.ind.pages['fin-pl'].name || 'Profit & loss', csv: T.csv,
-      html: lead(`Of every dollar that came in this year, <b>${Math.round(Math.abs(kept))} cents</b> ${kept >= 0 ? 'was kept' : 'more than that went out'}.`) + T.html
-        + h3('Where each dollar went', `share of ${c.T.rev.toLowerCase()}, year to date`)
+      html: lead(`${c.ytd.length < 12 ? 'Of every dollar that came in this year' : `Of every dollar earned in ${c.year}`}, <b>${Math.round(Math.abs(kept))} cents</b> ${kept >= 0 ? 'was kept' : 'more than that went out'}.`) + T.html
+        + h3('Where each dollar went', `share of ${c.T.rev.toLowerCase()}, ${c.ytd.length < 12 ? 'year to date' : 'full year'}`)
         + bars(c.s.statement.pl.filter(l => l.kind === 'cost' && S(l.id, ytd) > .5).map(l => ({ n: l.name, v: S(l.id, ytd) / rev * 100 })).sort((a, b) => b.v - a.v).slice(0, 6), pc) };
   },
   companies(c) {
@@ -363,6 +405,9 @@ const HOLDS = {
   econdev: { monthly: ['summary', 'visitors', 'projects', 'budget'], lender: ['certificate', 'pl', 'spending', 'visitors'], owner: ['campaign', 'visitors'], board: ['visitors', 'projects', 'quarters', 'spending'] },
 };
 const FIX = { id: 'fix', name: 'What to fix first', icon: 'flag', who: 'The owner', what: 'A short list every month, the most at stake first.', pages: ['fix', 'changed'] };
+/* once a year, for whoever prepares the return (Matt, 2026-12-23: "potentially like K1's and year end tax packages for a CPA...just useful things") */
+const TAX = { id: 'tax', name: 'Year-end tax package', icon: 'ledger', who: 'Your CPA', what: 'The full year, with K-1 and 1099 worksheets, ready to hand over.', year: true, pages: ['handoff', 'trial', 'pl', 'balance', 'assets', 'k1', 'payees'] };
+const BOND = { id: 'bond', name: 'Bonding package', icon: 'shield', who: 'Your surety', what: 'What a bonding company reads before it backs the next job.', pages: ['wip', 'balance', 'pl', 'cashflow', 'ratios'] };
 const DEFAULTS = [
   { id: 'monthly', name: 'Monthly reporting pack', icon: 'doc', who: 'The finance team', what: 'Everything the month needs, issued after it closes.' },
   { id: 'owner', name: 'Owner report', icon: 'people', who: 'The owner', what: 'What changed, against the plan, in plain words.' },
@@ -373,7 +418,8 @@ const DEFAULTS = [
 /* every pack this company can issue, its pages already made */
 export function packs(q, s) {
   const c = facts(q, s), H = HOLDS[q.ind.id] || HOLDS.default;
-  return [FIX, ...(s.industry.packs || DEFAULTS)].map(p => ({ ...p, c, pages: (Array.isArray(p.pages) ? p.pages : H[p.id] || []).filter(id => P[id]).map(id => { const x = P[id](c); return x ? { id, ...x } : null; }).filter(Boolean) })).filter(p => p.pages.length && (p.id !== 'fix' || p.pages[0].id === 'fix'));   // a month with nothing to fix has no list
+  const end = yearEnd(q), yc = end && end !== c.m ? facts(q, s, end) : c, extra = s.industry.packs ? [] : [...(end && c.hasBs ? [TAX] : []), ...(q.ind.id === 'construction' ? [BOND] : [])];
+  return [FIX, ...(s.industry.packs || DEFAULTS), ...extra].map(p => [p, p.year ? yc : c]).map(([p, c]) => ({ ...p, c, pages: (Array.isArray(p.pages) ? p.pages : H[p.id] || []).filter(id => P[id]).map(id => { const x = P[id](c); return x ? { id, ...x } : null; }).filter(Boolean) })).filter(p => p.pages.length && (p.id !== 'fix' || p.pages[0].id === 'fix') && (p.id !== 'bond' || p.pages[0].id === 'wip'));   // a month with nothing to fix has no list
 }
 
 const pal = s => { const p = s.data.brand.palette, ok = v => (/^#[0-9a-f]{3,8}$/i.test(v || '') ? v : '#176599'); return `--pk-a:${ok(p.accent)};--pk-d:${ok(p.accentDeep)};--pk-l:${ok(p.accentLift)};--pk-t:${ok(p.tint)};--pk-n:${ok(p.navy)}`; };
@@ -388,7 +434,7 @@ export function sheets(p, s) {
     ${s.data.brand.motif ? `<img class="pk-c-motif" src="${esc(s.data.brand.motif)}" alt="">` : ''}
     <div class="pk-c-t"><small>${esc(period(c))}</small><h1>${esc(p.name)}</h1><p>${esc(c.co)}</p></div>
     <ol class="pk-c-in">${p.pages.map((x, i) => `<li><span>${esc(x.t)}</span><i></i><b>${i + 2}</b></li>`).join('')}</ol>
-    <div class="pk-c-foot"><span>Read from ${esc(c.src)}</span><span>${sample ? 'Sample figures' : `Prepared for ${esc((p.who || 'the reader').replace(/^The /, 'the '))}`}</span></div></section>`;
+    <div class="pk-c-foot"><span>Read from ${esc(c.src)}</span><span>${sample ? 'Sample figures' : `Prepared for ${esc((p.who || 'the reader').replace(/^(The|Your) /, x => x.toLowerCase()))}`}</span></div></section>`;
   return [cover, ...p.pages.map((x, i) => `<section class="pk" style="${pal(s)}"><header><span class="pk-mark">${mark(s, 24)}</span><b>${esc(c.co)}</b><span>${esc(p.name)} · ${esc(mL(c.m))}</span></header>
     <h2>${esc(x.t)}</h2><div class="pk-b">${x.html}</div><footer><span>${esc(state(c))}${sample ? '. Sample figures' : ''}</span><span>${i + 2} of ${n}</span></footer></section>`)];
 }
@@ -410,7 +456,7 @@ export function trio(q, s) {
 export function card(p, s) {
   const sh = sheets(p, s), pick = [0, 1, Math.min(2, sh.length - 1)], fan = uniq(pick).reverse();
   return `<article class="pkc"><button class="pkc-desk n${fan.length}" style="${pal(s)}" data-act="open-pack" data-arg="${esc(p.id)}" aria-label="Read the ${esc(p.name)}">${fan.map(i => `<span class="pkc-s s${i}" aria-hidden="true" inert>${sh[i]}</span>`).join('')}<em>Read it</em></button>
-    <div class="pkc-b"><div class="pkc-h"><b>${esc(p.name)}</b><span>${p.who ? `For ${esc(p.who.replace(/^The /, 'the '))}. ` : ''}${esc(p.what)}</span></div>
+    <div class="pkc-b"><div class="pkc-h"><b>${esc(p.name)}</b><span>${p.who ? `For ${esc(p.who.replace(/^(The|Your) /, x => x.toLowerCase()))}. ` : ''}${esc(p.what)}</span></div>
       <ol>${p.pages.map((x, i) => `<li><button data-act="open-pack" data-arg="${esc(p.id)}:${i + 1}"><i>${i + 2}</i>${esc(x.t)}</button></li>`).join('')}</ol>
       <div class="pkc-do"><button class="btn primary sm" data-act="print-pack" data-arg="${esc(p.id)}">${icon('print', 14)} Print or save as PDF</button>
         <button class="btn sm" data-act="export-pack" data-arg="${esc(p.id)}">${icon('download', 14)} Figures as CSV</button></div></div></article>`;
