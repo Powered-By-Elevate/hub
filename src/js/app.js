@@ -23,6 +23,7 @@ import { staysPages } from './pages/stays.js';
 import { bookingsPages } from './pages/bookings.js';
 import { agencyPages } from './pages/agency.js';
 import { growthPages } from './pages/growth.js';
+import { programPages } from './pages/program.js';
 import { settings as settingsPage, connectSheet, keySheet, requestRoute } from './cms.js';
 import * as Chooser from './chooser.js';
 import * as World from './world.js';
@@ -42,7 +43,7 @@ const BASIS = [
   { id: 'ttm', name: 'TTM' }, { id: 'fy', name: 'FY' },
 ];
 
-const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, ...staysPages, ...bookingsPages, ...agencyPages, ...growthPages, settings: settingsPage };
+const PAGES = { ...financePages, ...opsPages, ...miscPages, ...hrPages, ...booksPages, ...staysPages, ...bookingsPages, ...agencyPages, ...growthPages, ...programPages, settings: settingsPage };
 
 const app = {
   cfg: null, s: null, q: null, data: {},
@@ -116,6 +117,8 @@ async function boot() {
       if (demo !== app.s.data.industry) { app.s.useIndustry(demo); await useIndustry(demo); } else app.s.save();
       go(demoPage()); return;
     }
+    /* Back to an address with no page in it, which is how an email opens a company's own dashboard: Start here */
+    if (location.hash.length < 2 && app.s.tenant && app.s.pages().some(p => p.id === 'home')) { app.page = 'home'; app.arg = null; }
     const gate = readHash();
     if (gate) { openGate(gate.kind, gate.arg); return; }
     if (Gate.open()) closeGate();
@@ -657,7 +660,7 @@ function bar() {
 
   const who = s.data.session;
   /* nothing on Settings answers to a company, a month or a window, so the bar does not offer them there */
-  const off = app.page === 'settings' ? 'hidden' : '';
+  const off = app.page === 'settings' || (s.tenant && s.tenant.program) ? 'hidden' : '';
   return `<button class="btn ghost sm menu-toggle" data-act="rail-toggle">${icon('menu', 18)}</button>
     ${who && who.kind === 'staff' ? `<button class="pill pill-back" data-act="console"
       title="Back to every client">${icon('arrow', 14)}<span class="pill-label">Elevate</span><b>Console</b></button>` : ''}
@@ -1255,6 +1258,7 @@ async function onClick(ev) {
     const [kind, arg] = row.dataset.click.split(':');
     if (kind === 'unit') { app.detailFrom = app.page; go('ops-detail', arg); }
     if (kind === 'ag-client') { app.agency = { ...(app.agency || {}), at: arg }; go('ag-retainers'); }
+    if (kind === 'business') go('pg-one', arg);
     if (kind === 'person') { if (app.page !== 'hr-person') app.detailFrom = app.page; go('hr-person', arg); }
     return;
   }

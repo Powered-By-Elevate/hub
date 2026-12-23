@@ -28,6 +28,8 @@ the published site at /<id>/. Anything private stays in local-only/. Its keys:
                  no client data
     bookings     true for a studio: turns the Bookings page on and fills it, and the Pipeline page, with
                  tenant/zaprecords.py demo(), invented HoneyBook records run through the real mapping
+    program      a small-business support program's own block (src/js/pages/program.js): published results, ideas,
+                 the papers it asks for and every business. Turns the Program pages on and replaces Start here
     modulesOff   product modules to leave out, e.g. ["people"]
     pagesOff     single pages to leave out, e.g. ["ops-people"]
     pagesKeep    the only pages a cold demo carries, in place of the two above (Matt, 2026-12-22: "better to give less
@@ -119,6 +121,9 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
         product["tenant"]["stays"] = True
     if spec.get("bookings"):   # a studio: the Bookings page is on, and the sample below fills it (tenant/zaprecords.py demo)
         product["tenant"]["bookings"] = True
+    if spec.get("program"):   # a small-business support program: its own pages, filled from the spec (pages/program.js)
+        product["tenant"]["program"] = True
+        product["modules"]["program"]["name"] = spec["program"].get("module") or product["modules"]["program"]["name"]
     product["demoNotice"] = spec.get("notice") or product.get("demoNotice", "")
     viewer = spec.get("viewer")
     if viewer:
@@ -161,6 +166,9 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
         else:
             doc["stays"] = json.loads(kept.read_text(encoding="utf-8"))
         ind["lines"] = {**(ind.get("lines") or {}), "cor": "Cost of stays", "facility": "The properties", "equip": "Repairs & furnishings"}
+
+    if spec.get("program"):
+        doc["program"] = spec["program"]
 
     if spec.get("bookings"):
         # made again wherever tenant/ exists and kept beside the spec for the public mirror, which holds tenant/ back

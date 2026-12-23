@@ -149,9 +149,10 @@ export class Q {
        windows, every HR page among them. The gate now runs that sweep. */
     const fixed = ['fin-balance', 'fin-cash', 'fin-close', 'fin-statements', 'docs-home', 'settings', 'pipeline-home',
       'ops-watch', 'ops-units', 'ops-grid', 'ops-season',
-      'hr-home', 'hr-people', 'hr-time', 'hr-hiring', 'hr-compliance', 'stay-calendar', 'stay-books', 'fin-fit', 'bk-home'];
+      'hr-home', 'hr-people', 'hr-time', 'hr-hiring', 'hr-compliance', 'stay-calendar', 'stay-books', 'fin-fit', 'bk-home', 'pg-list', 'pg-ready', 'pg-one', 'pg-results'];
     /* ponytail: the second operations page is a different page in each industry, and in
        these three it is a schedule. A page function could declare it if a fourth joins. */
+    if (this.data.program) return false;   /* a support program is read over its own twelve months */
     if (page === 'ops-second') return !['construction', 'industrial', 'tech'].includes(this.ind.id);
     return !fixed.includes(page);
   }

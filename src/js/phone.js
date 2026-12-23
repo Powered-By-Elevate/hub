@@ -20,6 +20,7 @@ import { measure, span, photo } from './pages/stays.js';
 import { bookingsOf, measure as bkMeasure } from './pages/bookings.js';
 import { agencyPhone, agencySheet, AG_PHONE } from './pages/agency.js';
 import { growthPhone } from './pages/growth.js';
+import { programOf, PROGRAM_TABS } from './pages/program.js';
 import { countUp } from './world.js';
 import { available as askOn } from './ask.js';
 import { brief, watchFlags } from './pages/misc.js';
@@ -450,6 +451,7 @@ function money(ctx) {
 /* ------------------------------------------------------------------- shell */
 
 function tabsFor(ctx, app, pages) {
+  if (programOf(ctx)) return PROGRAM_TABS;
   const t = [['home', 'Home', 'compass']];
   if (stays(ctx)) t.push(['stays', (ctx.s.pages().find(p => p.id === 'stay-home') || {}).name || 'Rentals', 'store']);
   if (bookingsOf(ctx) && ctx.s.pages().find(p => p.id === 'bk-home')) t.push(['bookings', 'Bookings', 'clock']);
@@ -464,9 +466,13 @@ function tabsFor(ctx, app, pages) {
 export function draw(ctx, app, pages) {
   style();
   const tabs = tabsFor(ctx, app, pages);
+  /* a support program's phone is its own pages, so the page in the address is the tab */
+  const prog = programOf(ctx), one = prog && app.page === 'pg-one';
+  if (prog) { const at = one ? 'pg-list' : app.page; if (state.tab !== at) state.fresh = true; state.tab = at; }
   if (!tabs.find(t => t[0] === state.tab)) state.tab = 'home';
   let body;
-  if (state.tab === 'stays') body = rentals(ctx);
+  if (prog) body = `${top(ctx, state.tab === 'home' ? '' : one ? 'One business' : tabs.find(t => t[0] === state.tab)[1])}<div class="ph-desk ph-prog">${pages[one ? 'pg-one' : state.tab](ctx)}</div>`;
+  else  if (state.tab === 'stays') body = rentals(ctx);
   else if (state.tab === 'bookings') body = studio(ctx);
   else if (state.tab === 'agency') body = `${top(ctx, 'Agency')}<div class="ph-chips" role="tablist">${AG_PHONE.map(([id, name]) =>
     `<button class="${id === state.ag ? 'on' : ''}" data-act="pag" data-arg="${id}" role="tab" aria-selected="${id === state.ag}">${esc(name)}</button>`).join('')}</div>${agencyPhone(ctx, state.ag)}`;
@@ -478,7 +484,7 @@ export function draw(ctx, app, pages) {
   let bar = document.getElementById('ptabs');
   if (!bar) { bar = document.createElement('nav'); bar.id = 'ptabs'; bar.setAttribute('aria-label', 'Sections'); document.body.appendChild(bar); }
   const todo = openQuestions(app);
-  bar.innerHTML = tabs.map(([id, name, ic]) => `<button class="${id === state.tab ? 'on' : ''}" data-act="ptab" data-arg="${id}">
+  bar.innerHTML = tabs.map(([id, name, ic]) => `<button class="${id === state.tab ? 'on' : ''}" data-act="${prog ? 'go' : 'ptab'}" data-arg="${id}">
     <span class="ph-ic">${icon(ic, 22)}${id === 'todo' && todo ? `<em>${todo}</em>` : ''}</span>${esc(name)}</button>`).join('');
   state.ctx = ctx;
   /* a sheet that is open reads the page's switches, so it is drawn again with the page under it */
@@ -490,10 +496,10 @@ export function draw(ctx, app, pages) {
   const enter = state.fresh; state.fresh = false;
   const dir = enter && state.dir ? (state.dir > 0 ? ' dir-next' : ' dir-prev') : ''; state.dir = 0;
   /* a view that was not on the screen a moment ago opens at its top */
-  const key = state.tab + (state.tab === 'agency' ? '-' + state.ag : '');
+  const key = (one ? 'one-' + (app.arg || '') : state.tab) + (state.tab === 'agency' ? '-' + state.ag : '');
   if (state.key && state.key !== key) requestAnimationFrame(() => { if (!document.body.dataset.lock) scrollTo({ top: 0, behavior: 'instant' }); });
   state.key = key;
-  if (PROSPECT) body += `<section class="ph-card ph-invite"><b>Would you like this with your own numbers?</b><span>We connect the software you already use, read only.</span><a class="ph-btn" href="${esc(bookLink(ctx.s))}" target="_blank" rel="noopener">Book a call</a></section>`;
+  if (PROSPECT && !prog) body += `<section class="ph-card ph-invite"><b>Would you like this with your own numbers?</b><span>We connect the software you already use, read only.</span><a class="ph-btn" href="${esc(bookLink(ctx.s))}" target="_blank" rel="noopener">Book a call</a></section>`;
   return `<div class="ph${enter ? ' enter' : ''}${dir}" data-ptab="${state.tab}" data-pview="${state.tab}${state.tab === 'agency' ? '-' + state.ag : ''}">${body}</div>`;
 }
 

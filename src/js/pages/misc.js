@@ -4,6 +4,7 @@
 
 import { glance as stayGlance } from './stays.js';
 import { monthly as booksMonthly } from './books.js';
+import { programOf, programStart } from './program.js';
 import * as F from '../fmt.js';
 import * as C from '../chart.js';
 import * as U from '../ui.js';
@@ -70,6 +71,7 @@ export function start(ctx) {
      briefing: how the company stands in four figures, what needs a look today,
      and where to go next. The revenue chart lives on the dashboard. */
   const { q, s } = ctx;
+  if (programOf(ctx)) return programStart(ctx, greeting()) + invite(s, programOf(ctx).ask);
   const ind = s.industry, role = s.role;
   const kpis = (ctx.strip || ind.kpis).slice(0, 4);
   const month = esc(F.monthName(q.view.month, true));
@@ -209,10 +211,10 @@ export function start(ctx) {
 }
 
 /* The one ask in a prospect's demo, at the foot of the page they land on. */
-function invite(s) {
+function invite(s, ask = null) {
   if (!PROSPECT) return '';
-  return `<section class="cm-invite"><div><h2>Would you like this with your own numbers?</h2>
-    <p>We connect the software you already use, read only. Thirty minutes is enough to see what it would show you.</p></div>
+  return `<section class="cm-invite"><div><h2>${esc(ask ? ask.title : 'Would you like this with your own numbers?')}</h2>
+    <p>${esc(ask ? ask.body : 'We connect the software you already use, read only. Thirty minutes is enough to see what it would show you.')}</p></div>
     <a class="btn" href="${esc(bookLink(s))}" target="_blank" rel="noopener">Book a call</a></section>`;
 }
 

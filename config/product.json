@@ -113,6 +113,34 @@
       "icon": "chat",
       "requires": "books"
     },
+    "pg-list": {
+      "module": "program",
+      "name": "Businesses",
+      "rank": 20,
+      "icon": "store",
+      "requires": "program"
+    },
+    "pg-ready": {
+      "module": "program",
+      "name": "Contract ready",
+      "rank": 20,
+      "icon": "check",
+      "requires": "program"
+    },
+    "pg-one": {
+      "module": "program",
+      "name": "One business",
+      "rank": 20,
+      "icon": "people",
+      "requires": "program"
+    },
+    "pg-results": {
+      "module": "program",
+      "name": "Results",
+      "rank": 20,
+      "icon": "bars",
+      "requires": "program"
+    },
     "stay-home": {
       "module": "stays",
       "name": "Rentals",
@@ -389,6 +417,10 @@
     "stays": {
       "name": "Rentals",
       "order": 2.7
+    },
+    "program": {
+      "name": "Program",
+      "order": 1.4
     },
     "agency": {
       "name": "Agency",
