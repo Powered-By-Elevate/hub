@@ -10,6 +10,7 @@
    months only: when the newest month is still open it stops at the last one signed. */
 import * as F from './fmt.js';
 import { esc, icon, brandMark } from './icons.js';
+import { needsALook } from './pages/misc.js';
 
 const mN = m => F.monthName(m), mL = m => F.monthName(m, true);
 /* accountants' money: whole dollars, a negative in parentheses */
@@ -120,7 +121,32 @@ function facts(q, s) {
 /* ------------------------------------------------------------- the pages
    Each returns { t, html, csv } or null when this company has nothing to put on it. */
 
+/* a first step for each kind of finding, in the words an owner would use. A kind with none simply says what was found. */
+const STEP = {
+  Overrun: 'Sit down with whoever runs it and price what is left to do.', 'Under-billed': 'Send the invoice for the work already done.', 'Change orders': 'Get a yes or a no on each one.',
+  'RFIs late': 'Call for the answers holding the work up.', Schedule: 'Ask what it takes to win the days back.', 'Margin down': 'Check the last price against what it costs now.',
+  'Prime cost': 'Start with the shifts that run heaviest against sales.', 'Food cost': 'Count the most expensive items first.', Downtime: 'Look at the longest stops first.', Scrap: 'Find the part and the machine it comes from.',
+  'Cost per mile': 'Check the oldest trucks and the empty miles.', Service: 'Call the customers whose loads were late.', Churn: 'Call the customers who left and ask why.', 'Revenue cycle': 'Work the oldest claims first.',
+  'No-shows': 'Confirm visits the day before.', 'Seats empty': 'Call the families who asked and did not enroll.', Receipts: 'Ask each cardholder for what is missing.', Cards: 'Close the ones nobody needs.',
+  Cash: 'Collect what is late before paying anything early.', Costs: 'Read the largest bills in the month.', Revenue: 'See which work was missing.', Profit: 'Start with the largest cost in the month.', Margin: 'Look at the work that kept the least.',
+};
+/* What to fix first: the findings Start here lists, read at the month the pack covers (Matt, 2026-12-23, on the
+   monthly list every client is promised: "if that is something you can automate then sure") */
+function findings(c) {
+  const { q, s } = c, was = q.view.month;
+  try { q.setView({ month: c.m }); return needsALook({ q, s, cfg: s.cfg }); } catch (e) { return []; } finally { q.setView({ month: was }); }
+}
+
 const P = {
+  fix(c) {
+    const all = findings(c), top = all.slice(0, 6); if (!top.length) return null;
+    const said = f => f.why.trim().replace(/<i>.*?<\/i>/g, '').replace(/^[a-z]/, x => x.toUpperCase());
+    const step = f => (f.tag === 'Overrun' && /^finished/.test(f.why.trim()) ? 'It is done, so carry what it taught you into the next bid.' : STEP[f.tag]);
+    const worth = f => (Number.isFinite(f.value) && f.value > .5 && f.value < 1e14 ? f.value : null), sum = top.reduce((t, f) => t + (worth(f) || 0), 0);
+    const T = table([{ n: '' }, { n: 'At stake', f: v => (v === null ? '' : F.money(v)) }], top.map((f, i) => ({ v: [`<b>${i + 1}. ${esc(f.name)}</b><small>${said(f)}.${step(f) ? ` ${esc(step(f))}` : ''}</small>`, worth(f)] })), 'pk-fix');
+    return { t: 'What to fix first', csv: T.csv, html: lead(`${F.countWord(top.length, true)} ${top.length === 1 ? 'thing is' : 'things are'} worth your time first${sum ? `, with about <b>${F.money(sum)}</b> at stake${top.length > 1 ? ' between them' : ''}` : ''}.`) + T.html
+      + (all.length > top.length ? `<p class="pk-lead" style="margin-top:18px;font-size:13px">${F.countWord(all.length - top.length, true)} smaller ${all.length - top.length === 1 ? 'one is' : 'ones are'} on the dashboard under Start here.</p>` : '') };
+  },
   summary(c) {
     const { S, m, ytd, ya, T, q } = c, rev = S('rev', ytd), ni = S('ni', ytd), rM = S('rev', [m]), nM = S('ni', [m]);
     if (!rev && !ni) return null;
@@ -336,6 +362,7 @@ const HOLDS = {
   education: { monthly: ['summary', 'budget', 'spending', 'cashflow', 'enrollment'], lender: ['certificate', 'pl', 'balance', 'enrollment', 'ratios'], owner: ['trial', 'pl', 'balance', 'assets', 'spending'], board: ['grants', 'grantuse'] },
   econdev: { monthly: ['summary', 'visitors', 'projects', 'budget'], lender: ['certificate', 'pl', 'spending', 'visitors'], owner: ['campaign', 'visitors'], board: ['visitors', 'projects', 'quarters', 'spending'] },
 };
+const FIX = { id: 'fix', name: 'What to fix first', icon: 'flag', who: 'The owner', what: 'A short list every month, the most at stake first.', pages: ['fix', 'changed'] };
 const DEFAULTS = [
   { id: 'monthly', name: 'Monthly reporting pack', icon: 'doc', who: 'The finance team', what: 'Everything the month needs, issued after it closes.' },
   { id: 'owner', name: 'Owner report', icon: 'people', who: 'The owner', what: 'What changed, against the plan, in plain words.' },
@@ -346,7 +373,7 @@ const DEFAULTS = [
 /* every pack this company can issue, its pages already made */
 export function packs(q, s) {
   const c = facts(q, s), H = HOLDS[q.ind.id] || HOLDS.default;
-  return (s.industry.packs || DEFAULTS).map(p => ({ ...p, c, pages: (Array.isArray(p.pages) ? p.pages : H[p.id] || []).filter(id => P[id]).map(id => { const x = P[id](c); return x ? { id, ...x } : null; }).filter(Boolean) })).filter(p => p.pages.length);
+  return [FIX, ...(s.industry.packs || DEFAULTS)].map(p => ({ ...p, c, pages: (Array.isArray(p.pages) ? p.pages : H[p.id] || []).filter(id => P[id]).map(id => { const x = P[id](c); return x ? { id, ...x } : null; }).filter(Boolean) })).filter(p => p.pages.length && (p.id !== 'fix' || p.pages[0].id === 'fix'));   // a month with nothing to fix has no list
 }
 
 const pal = s => { const p = s.data.brand.palette, ok = v => (/^#[0-9a-f]{3,8}$/i.test(v || '') ? v : '#176599'); return `--pk-a:${ok(p.accent)};--pk-d:${ok(p.accentDeep)};--pk-l:${ok(p.accentLift)};--pk-t:${ok(p.tint)};--pk-n:${ok(p.navy)}`; };

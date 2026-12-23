@@ -193,7 +193,7 @@ def prospect(spec_path: Path, out: Path | None = None) -> dict:
     m = build(no_data=True, dist=out, configs=configs, data={ind["id"]: doc})
     # what a shared link and the browser tab say: the company, never "BI"
     page = out / "index.html"
-    t = f"A dashboard for {html.escape(spec['displayName'], quote=True)}"
+    t = f"A {'demo ' if spec.get('program') else ''}dashboard for {html.escape(spec['displayName'], quote=True)}"
     tags = (f'<title>{t}</title>\n  <meta name="robots" content="noindex, nofollow">\n  <meta property="og:title" content="{t}">\n'
             '  <meta property="og:description" content="Built by Elevate Managed Services, with sample figures.">\n'
             f'  <meta property="og:image" content="https://demo.elevatemanagedservices.com/{spec["id"]}/preview.jpg">\n'

@@ -788,6 +788,7 @@ input[type="color"]::-moz-color-swatch { border: 0; }
 .pk-t .mid td { font-weight: 600; border-bottom-color: #c9cfd6; } .pk-t .total td { font-weight: 700; border-top: 1px solid #8d97a1; border-bottom: 1px solid #8d97a1; background: #f6f7f9; } .pk-t .total td:first-child { padding-left: 8px; } .pk-t .total td:last-child { padding-right: 8px; }
 .pk-t .head td { padding-top: 13px; font-weight: 700; color: var(--pk-d); border-bottom-color: #c9cfd6; } .pk-t .note td { color: #65707b; font-size: 11.5px; }
 .pk-t td b + small { display: block; font-size: 11.5px; line-height: 1.35; color: #65707b; max-width: 430px; }
+.pk-t.pk-fix { font-size: 16px; } .pk-t.pk-fix td { padding-top: 14px; padding-bottom: 14px; } .pk-t.pk-fix td b + small { margin-top: 4px; font-size: 13.5px; line-height: 1.5; max-width: 540px; } .pk-t.pk-fix .n { font-weight: 700; }
 .pk-t.tight { font-size: 12px; } .pk-t.tight td { padding-top: 4.6px; padding-bottom: 4.6px; } .pk-t.tight .head td { padding-top: 10px; } .pk-t.dense { font-size: 11.8px; } .pk-t.dense td { padding-top: 3.5px; padding-bottom: 3.5px; } .pk-t.dense .head td { padding-top: 8px; } .pk-t.tall td { padding-top: 11px; padding-bottom: 11px; }
 .pk-up, .pk-dn, .pk-flat { white-space: nowrap; font-weight: 600; } .pk-up { color: #17714a; } .pk-dn { color: #a83232; } .pk-flat { color: #65707b; }
 .pk-svg { display: block; width: 704px; height: auto; } .pk-svg text { font: 10.5px var(--font-body, sans-serif); fill: #65707b; text-anchor: middle; } .pk-svg .v { fill: var(--k); font-weight: 600; }
