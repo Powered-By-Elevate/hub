@@ -231,7 +231,7 @@ function top(ctx, title) {
   const hello = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (who ? ', ' + who : '');
   return `<header class="ph-top"><span class="ph-mark">${brand.logo ? `<img src="${esc(brand.logo)}" alt="">` : brandMark(brand, 36)}</span>
     <div><small>${title ? esc(brand.name || '') : esc(hello)}${PROSPECT ? ' · Sample figures' : ''}</small><b>${esc(title || brand.name || '')}</b></div>
-    ${askOn(ctx.s) ? `<button class="ph-me ph-ask" data-act="ask" aria-label="Open Elevate AI"><i class="eai-dot"></i></button>` : ''}
+    ${askOn(ctx.s) ? `<button class="ph-me ph-ask" data-act="ask" aria-label="Open Elevate AI"><i class="eai-dot"></i>Ask</button>` : ''}
     ${PROSPECT ? '' : `<button class="ph-me" data-act="psheet" data-arg="me" aria-label="Your account">${icon('people', 20)}</button>`}</header>`;
 }
 

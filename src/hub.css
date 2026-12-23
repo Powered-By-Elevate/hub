@@ -2963,14 +2963,43 @@ body:has(#hub-tour) #eai-launch { display: none; }
 @keyframes ask-up { from { transform: translateY(100%); } }
 /* on a phone: the same window as a sheet from the bottom, over a dimmed page */
 html[data-phone] #askbox { inset: 0; width: auto; display: grid; align-items: end; }
-html[data-phone] #askbox .ask-back { display: block; position: absolute; inset: 0; background: rgba(12, 22, 34, .5); }
-html[data-phone] #askbox .ask-card { position: relative; max-height: 86vh; max-height: 86dvh; border-radius: 20px 20px 0 0; animation: ask-up .28s cubic-bezier(.2, .8, .2, 1); padding-bottom: env(safe-area-inset-bottom, 0px); }
-html[data-phone] .eai-hd { padding: 15px 12px 15px 18px; } html[data-phone] .eai-hd button { width: 44px; height: 44px; }
-html[data-phone] .eai-bd p { font-size: 16px; } html[data-phone] #ask-q { font-size: 17px; height: 42px; } html[data-phone] .ask-go { width: 40px; height: 40px; }
-html[data-phone] .ask-chips button { font-size: 14.5px; padding: 10px 14px; min-height: 44px; }
+html[data-phone] #askbox .ask-back { display: block; position: absolute; inset: 0; background: rgba(12, 22, 34, .16); }
+/* glass on a phone (Matt, 2026-12-23: "the hero band is nice in a different color, maybe just more of the liquid glass look"): the
+   sheet floats clear of the edges and lets the page through, with a lit rim, and the band is the same glass tinted Elevate's
+   teal. A phone that cannot blur, or asks for less transparency, gets it nearly solid, so the words always read. */
+html[data-phone] #askbox .ask-card { position: relative; z-index: 0; margin: 0 10px max(10px, env(safe-area-inset-bottom, 0px)); max-height: 84vh; max-height: 84dvh; border-radius: 30px; animation: ask-up .34s cubic-bezier(.2, .8, .2, 1);
+  background: none; overflow: hidden; box-shadow: 0 18px 50px rgba(8, 18, 30, .34); }
+/* the glass is a layer of its own, larger than the sheet: a blur thins out near the edge of the
+   screen and let sharp words through there, so the glass is milkier down the right side and along the bottom */
+html[data-phone] #askbox .ask-card::before { content: ""; position: absolute; inset: -90px; z-index: -1; background: linear-gradient(0deg, rgba(242, 246, 249, .9) 130px, rgba(242, 246, 249, 0) 230px), linear-gradient(270deg, rgba(243, 247, 250, .85) 106px, rgba(243, 247, 250, 0) 170px), linear-gradient(180deg, rgba(247, 250, 252, .8), rgba(240, 245, 249, .72)); -webkit-backdrop-filter: blur(28px) saturate(1.9); backdrop-filter: blur(28px) saturate(1.9); }
+html[data-phone] #askbox .ask-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 0 0 1px rgba(255, 255, 255, .38), inset 0 -1px 0 rgba(255, 255, 255, .3); }
+html[data-phone] .eai-hd { border-radius: 30px 30px 0 0; padding: 9px 9px 9px 22px; background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), linear-gradient(110deg, rgba(28, 40, 48, .84), rgba(12, 105, 128, .8)); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .16); }
+html[data-phone] .eai-hd i { width: 8px; height: 8px; } html[data-phone] .eai-hd b { font-size: 16px; }
+html[data-phone] .eai-hd button { width: 44px; height: 44px; background: rgba(255, 255, 255, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 0 0 1px rgba(255, 255, 255, .12); }
+html[data-phone] .eai-bd { padding: 16px 20px 12px; gap: 12px; min-height: 0; }
+html[data-phone] .eai-bd p { font-size: 16px; line-height: 1.5; } html[data-phone] .eai-bd .eai-a { background: none; padding: 0; max-width: 100%; color: #16202b; }
+html[data-phone] .eai-bd .eai-hello { color: #2f3b47; } html[data-phone] .eai-bd .eai-q { border-radius: 20px 20px 6px 20px; padding: 9px 15px; background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 60%), rgba(12, 105, 128, .92); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3); }
+html[data-phone] .ask-chips:not([hidden]) { display: flex; flex-direction: column; gap: 8px; padding: 0 14px; }
+html[data-phone] .ask-chips button, html[data-phone] .ask-form { border: 0; background: rgba(255, 255, 255, .5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5), 0 2px 8px rgba(12, 22, 34, .06); }
+html[data-phone] .ask-chips button { width: 100%; min-height: 46px; padding: 12px 14px; border-radius: 18px; color: #16202b; font-size: 14.5px; line-height: 1.35; } html[data-phone] .ask-chips button:active { background: rgba(255, 255, 255, .8); }
+html[data-phone] .ask-chips button:nth-child(n+4) { display: none; }
+html[data-phone] .ask-form { margin: 14px 14px 4px; padding-left: 18px; background: rgba(255, 255, 255, .66); } html[data-phone] .ask-form:focus-within { box-shadow: inset 0 0 0 1.5px rgba(12, 105, 128, .55); }
+html[data-phone] #ask-q { font-size: 16.5px; height: 42px; } html[data-phone] #ask-q::placeholder { color: #55616c; }
+html[data-phone] .ask-go { width: 40px; height: 40px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+/* the page's own bar steps aside while the sheet is up: seen through the glass it read as smudged words */
+html[data-phone][data-eai] #ptabs { opacity: 0; transition: opacity .2s; }
+html[data-phone] .ask-facts { margin: 0 20px 8px; color: #3f4b56; } html[data-phone] .ask-facts summary { min-height: 44px; font-weight: 500; }
+html[data-phone][data-mast] .ph-top.mast .ph-ask { background: linear-gradient(180deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .08)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(255, 255, 255, .14); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { html[data-phone] #askbox .ask-card::before { background: #f3f6f8; } }
+@media (prefers-reduced-transparency: reduce) { html[data-phone] #askbox .ask-card::before { background: #f3f6f8; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 html[data-phone] .ph-top .ph-ask { margin-left: auto; }
+html[data-phone] .ph-top:has(.ph-ask:last-child) { gap: 10px; } html[data-phone] .ph-top:has(.ph-ask:last-child) > div > b { font-size: 18.5px; }
 html[data-phone] .ph-top .ph-ask + .ph-me { margin-left: 0; }
-html[data-phone] .ph-ask .eai-dot { width: 12px; height: 12px; background: #f4d27a; box-shadow: 0 0 0 4px rgba(244, 210, 122, .38), 0 0 10px rgba(244, 210, 122, .7); }
+html[data-phone] .ph-top .ph-ask { width: auto; border-radius: 999px; padding: 0 12px 0 11px; display: inline-flex; align-items: center; gap: 6px; font: 600 13px/1 var(--font-body, system-ui, sans-serif); }
+html[data-phone] .ph-ask .eai-dot { width: 6px; height: 6px; }
+/* beside a person's own button there is no room for the word, so the company's name keeps its one line */
+html[data-phone] .ph-top .ph-ask:has(+ .ph-me) { width: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+html[data-phone] .ph-ask:has(+ .ph-me) .eai-dot { width: 9px; height: 9px; }
 @media (prefers-reduced-motion: reduce) { #askbox .ask-card, .ask-wait::after, #eai-launch { animation: none; transition: none; } }
 @media print { #askbox, #eai-launch { display: none !important; } }
 
