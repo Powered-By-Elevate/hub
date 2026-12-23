@@ -414,6 +414,7 @@
    open and focus, a laurel grows round its shield, a fern unfurls. The band only gives the mark its seat, clear
    of the stamp at the right, and it scrolls with the band. */
 :root[data-look="modern"][data-mark] .m-wing { right: 23%; width: min(15%, 166px); }
+:root[data-look="modern"][data-mark="wide"]:not([data-phone]) .m-wing { width: min(20%, 236px); right: 24%; }
 :root[data-look="modern"][data-mark] .m-plane:is(.p2, .p3) { display: none; }
 :root[data-look="modern"][data-mark] .m-plane.p1 { aspect-ratio: 1; --w: 100%; left: 0; top: 50%; margin-top: -50%; --o: .62; --z: 26; animation: m-mark-in .5s ease-out backwards;
   translate: calc(var(--mx) * var(--z) * -1px) calc(var(--my) * var(--z) * -1px); rotate: none; }

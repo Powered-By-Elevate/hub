@@ -227,7 +227,7 @@ export class Settings {
     setCompass(kind === 'compass' ? L : null);
     setTide(kind === 'tide' ? L : null);
     setParts(lk === 'parts' ? L : null);
-    if (L && lk === 'parts') root.dataset.mark = '1'; else delete root.dataset.mark;   /* the stylesheets seat every such mark the same way */
+    if (L && lk === 'parts') root.dataset.mark = L.box[0] / L.box[1] > 1.4 ? 'wide' : '1'; else delete root.dataset.mark;   /* the stylesheets seat every such mark the same way */
     if (L || cam) { root.dataset.layers = '1';
     } else delete root.dataset.layers;
     if (cam && !brand.motif) { root.dataset.motif = '1'; root.style.removeProperty('--motif'); }

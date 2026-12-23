@@ -6,6 +6,11 @@
      brackets  the brackets open to let the word up, then draw in and out like a lens finding focus
      laurel    the branches grow up from the knot, the shield seats, and the leaves breathe
      fern      the frond unfurls leaf by leaf inside its viewfinder, then a breeze runs up it
+     join      the pieces fly in from their own sides and lock together, and a pulse runs through them
+     write     the word writes itself from left to right, and light runs along it
+     roll      the wheel of a mark rolls in and settles, and takes a slow turn now and then
+     eye       the eye opens, looks about and blinks
+     trace     a pen draws the outline, then the ink fills in
      ring      a point of light draws the ring, the monogram comes up out of it, a sheen crosses the metal, it flicks over like a coin, then it all draws back out and begins again
 
    Every value is an SVG attribute set from one clock, so any engine draws it the same way. For someone who asked
@@ -118,6 +123,64 @@ const PLAY = {
       stops[0].setAttribute('offset', f(x - .22)); stops[1].setAttribute('offset', f(x)); stops[2].setAttribute('offset', f(x + .22));
       const o = f(.86 + .06 * Math.sin(t * 1.1));
       ring.concat(mono).forEach(n => n.setAttribute('fill-opacity', o));
+    };
+  },
+  /* the five below suit any traced mark (tenant/motif_auto.py), so a prospect's demo moves its own logo */
+  join(svg, P, at, W, H) {
+    const parts = P('part', '#fff'), n = parts.length, far = Math.max(W, H) * .55;
+    return t => {
+      const u = t % 7.5;
+      parts.forEach((p, i) => {
+        const [x, y] = p.c, a = n === 1 ? 0 : Math.atan2(y - at[1], x - at[0]), wait = .15 + i * Math.min(.22, 1 / n), e = back((t - wait) / .85, 1.35);
+        const beat = t > 3 ? bump(u, 4 + i * Math.min(.16, .8 / n), .6) : 0, d = (1 - e) * far + beat * W * .035;
+        p.setAttribute('transform', `translate(${f(Math.cos(a) * d)} ${f(Math.sin(a) * d)})`);
+        p.setAttribute('fill-opacity', f(out3((t - wait) * 2.6) * (.8 + .2 * beat)));
+      });
+    };
+  },
+  write(svg, P, at, W, H) {
+    const id = `wr${++uid}`, defs = el('defs', {}, svg), box = { maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H };
+    const g = el('linearGradient', { id: `${id}g`, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: W * .16, y2: H * .04 }, defs);
+    el('stop', { offset: 0, 'stop-color': '#fff' }, g); el('stop', { offset: 1, 'stop-color': '#000' }, g);
+    const pen = el('rect', { x: -W * 2, y: 0, width: W * 4, height: H, fill: `url(#${id}g)` }, el('mask', { id: `${id}m`, ...box }, defs));
+    const s = el('linearGradient', { id: `${id}s`, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: W, y2: H * .3 }, defs);
+    const sheen = [.72, 1, .72].map(o => el('stop', { 'stop-color': '#fff', 'stop-opacity': o }, s));
+    P('part', `url(#${id}s)`, el('g', { mask: `url(#${id}m)` }, svg));
+    return t => {
+      g.setAttribute('gradientTransform', `translate(${f(-W * .18 + W * 1.2 * io((t - .2) / 1.9))} 0)`);
+      const x = -.3 + 1.6 * io(((t % 6) - 2.3) / 1.5);
+      sheen[0].setAttribute('offset', f(clamp(x - .2))); sheen[1].setAttribute('offset', f(clamp(x))); sheen[2].setAttribute('offset', f(clamp(x + .2)));
+      pen.setAttribute('opacity', 1);
+    };
+  },
+  roll(svg, P, at, W, H) {
+    const g = el('g', {}, svg), parts = P('part', '#fff', g);
+    return t => {
+      const e = back((t - .1) / 1.5, 1.2), u = t % 9, turn = t > 4 ? 360 * io((u - 5) / 1.8) : 0;
+      g.setAttribute('transform', `translate(${f((1 - e) * W * 1.15)} 0) rotate(${f((1 - e) * 270 - turn)} ${at[0]} ${at[1]})`);
+      parts.forEach(p => p.setAttribute('fill-opacity', f(.88 * out3((t - .1) * 2.4))));
+    };
+  },
+  eye(svg, P, at, W, H) {
+    const lid = P('lid', '#fff'), iris = P('iris', '#fff');
+    const to = (n, sx, sy, dx = 0, dy = 0) => n.setAttribute('transform', `translate(${f(at[0] + dx)} ${f(at[1] + dy)}) scale(${f(sx)} ${f(sy)}) translate(${-at[0]} ${-at[1]})`);
+    return t => {
+      const u = t % 7, blink = t > 2.5 ? Math.max(bump(u, 4.2, .28), bump(u, 4.62, .24)) : 0, open = Math.max(.04, back((t - .25) / .8, 1.1) * (1 - .94 * blink));
+      const look = t > 1.6 ? W * .05 * (io((u - 1.7) / .35) - 2 * io((u - 2.6) / .4) + io((u - 3.5) / .35)) : 0;
+      lid.forEach(p => { to(p, 1, open); p.setAttribute('fill-opacity', f(.86 * out3((t - .1) * 3))); });
+      const k = back((t - .7) / .6, 1.6);
+      iris.forEach(p => { to(p, Math.max(.001, k), Math.max(.001, k * Math.min(1, open * 1.1)), look); p.setAttribute('fill-opacity', f(out3((t - .7) * 3))); });
+    };
+  },
+  trace(svg, P, at, W, H) {
+    const parts = P('part', '#fff'), n = parts.length;
+    parts.forEach(p => { p.setAttribute('pathLength', 100); p.setAttribute('stroke', '#fff'); p.setAttribute('stroke-width', f(Math.max(W, H) / 110)); p.setAttribute('stroke-dasharray', '100 200'); });
+    return t => {
+      parts.forEach((p, i) => {
+        const s = t - .15 - i * Math.min(.18, 1.2 / n), ink = io((s - 1.1) / .8), glint = t > 4 ? bump(t % 7, 4.4 + i * Math.min(.12, .9 / n), .8) : 0;
+        p.setAttribute('stroke-dashoffset', f(100 * (1 - io(s / 1.7)))); p.setAttribute('stroke-opacity', f(out3(s * 4) * (1 - ink)));
+        p.setAttribute('fill-opacity', f(ink * (.8 + .2 * glint)));
+      });
     };
   },
   fern(svg, P, at, W, H) {

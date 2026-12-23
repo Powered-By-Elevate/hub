@@ -33,7 +33,7 @@ export function image(v) {
 /* a mark's moving parts, traced (tenant/motif_vector.py): outlines as path data, and plain numbers */
 const PATHD = /^[MLCZ0-9 .\-]{10,40000}$/;
 const nums = (v, n, lo, hi) => Array.isArray(v) && v.length >= n && v.length <= Math.max(n, 2000) && v.every(x => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi);
-export const PLAYS = ['lantern', 'pin', 'brackets', 'laurel', 'fern', 'ring'];
+export const PLAYS = ['lantern', 'pin', 'brackets', 'laurel', 'fern', 'ring', 'join', 'write', 'roll', 'eye', 'trace'];
 function layers(v) {
   if (!v || typeof v !== 'object') return null;
   if (v.kind === 'compass') {   // tenant/motif_compass.py: one blade, how many, the centre, the star between them

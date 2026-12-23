@@ -387,7 +387,7 @@ html[data-phone][data-scene="tide"] .ph-hero .m-plane.p3 { --w: 80%; --x: 16%; -
 html[data-phone][data-mast][data-scene="tide"] .ph-top.mast .ph-mark:has(img) { background: #fff; }
 
 /* a mark in its own parts on a phone's masthead: up in the corner beside the figure's label, whole and inside the hero */
-html[data-phone][data-mark] .ph-hero .m-wing { right: 14px; top: 10px; bottom: auto; width: 31%; aspect-ratio: 1; opacity: 1; }
+html[data-phone][data-mark] .ph-hero .m-wing { right: 14px; top: 10px; bottom: auto; width: 24%; aspect-ratio: 1; opacity: 1; }
 html[data-phone][data-mark] .ph-hero .m-plane.p1 { --w: 100%; left: 0; top: 0; margin: 0; --o: .42; }
 html[data-phone][data-mark][data-scene="lantern"] .ph-hero .m-plane.p1 { --o: .85; }
 
