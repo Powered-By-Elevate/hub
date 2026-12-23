@@ -427,6 +427,15 @@
   :root[data-look="modern"][data-mark]:not([data-phone]) .m-wing { width: 94px; right: 262px; }
   :root[data-look="modern"][data-mark="wide"]:not([data-phone]) .m-wing { width: 118px; right: 262px; }
 }
+/* the sentence wraps before the mark instead of running under it (2026-12-23) */
+@media screen and (min-width: 1000px) {
+  :root[data-look="modern"][data-mark]:not([data-phone]) :is(.cm-head, .page-head) { container-type: inline-size; }
+  :root[data-look="modern"][data-mark]:not([data-phone]) :is(.cm-h1, .cm-line, .cm-src, .page-title, .page-answer) { max-width: calc(76cqw - 225px); }
+}
+@media screen and (min-width: 1000px) and (max-width: 1420px) {
+  :root[data-look="modern"][data-mark]:not([data-phone]) :is(.cm-h1, .cm-line, .cm-src, .page-title, .page-answer) { max-width: calc(100cqw - 352px); }
+}
+@media (max-width: 1600px) { :root[data-look="modern"][data-mark]:not([data-phone]) .cm-h1 { font-size: 47px; } }
 @media (max-width: 1320px) {
   :root[data-look="modern"][data-mark]:not([data-phone]) .cm-h1 { font-size: 45px; }
 }

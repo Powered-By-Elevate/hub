@@ -69,6 +69,12 @@ def seed_of(text: str) -> int:
     return h & 0x7FFFFFFF
 
 
+def sid(ind: dict) -> str:
+    """What an industry's figures are drawn from. A profile's own "seed" gives it figures of its own: without one,
+    every contractor demo showed the same $42.5M (Matt, 2026-12-23: "tailored to each company")."""
+    return ind.get("seed") or ind["id"]
+
+
 # ------------------------------------------------------------------- months
 
 def month_list() -> list[str]:
@@ -279,6 +285,8 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
     n = ind["model"]["units"]
     ents = [e["id"] for e in ind["entities"]]
     ents = ents * 2 if len(ents) == 1 else ents   # ponytail: a one-company prospect keeps every unit on its one entity
+    if ind.get("entityShare"):                       # whose unit each one is, dealt in this order: [0, 0, 1, 2]
+        ents = [ents[i] for i in ind["entityShare"]]
     units: list[dict] = []
 
     # The people who carry the work. Each industry has a sensible number of
@@ -292,20 +300,39 @@ def build_units(ind: dict, rnd: Rand) -> list[dict]:
                                     "industrial": 6, "logistics": 12, "tech": 4,
                                     "restaurants": 4, "healthcare": 4, "econdev": 4, "services": 3}[kind]))
 
-    if kind == "construction":
+    if kind in ("services", "restaurants", "industrial", "healthcare") and ind.get("unitList"):
+        # The company's own service lines, locations or work centers, named one by one.
+        status = {"services": "Active", "industrial": "Running"}.get(kind, "Open")
+        for i, spec in enumerate(ind["unitList"]):
+            units.append({"id": f"{kind[0].upper()}{i + 1:02d}", "short": spec["name"], "entity": ents[i % len(ents)],
+                          "status": status, "owner": crew[i % len(crew)], **spec})
+            if kind == "restaurants":
+                units[-1].setdefault("seats", RESTAURANT_FORMATS[spec["format"]]["seats"])
+    elif kind == "construction":
         taken: set[str] = set()
         for i in range(n):
             seed = f"{24 + (i * 3) // n}-{101 + i * 7 % 380:03d}"
             place, jk = rnd.pick(PLACES), rnd.pick(JOB_KINDS)
+            kinds = ind.get("jobKinds")               # a profile's own kinds of job, dealt in turn so each one shows
+            if isinstance(kinds, dict):               # a company with its own divisions: each one's kinds are its own
+                kinds = kinds[ents[i % len(ents)]]
+            if kinds:
+                nth = sum(1 for u in units if u["entity"] == ents[i % len(ents)]) if isinstance(ind["jobKinds"], dict) else i
+                jk, seed = kinds[nth % len(kinds)], sid(ind) + seed
             while f"{place} {jk}" in taken:           # two jobs were both "Stonebridge Logistics Park"
                 place = PLACES[(PLACES.index(place) + 1) % len(PLACES)]
             name = f"{place} {jk}"
+            if ind.get("jobFor"):                     # work made for a customer, not built at a place: a machine order
+                name = f"{jk}, {(ORGS + ORGS_MORE)[(seed_of(sid(ind)) + i + i // 40) % 40]}"
             taken.add(name)
             # Start and duration are the job's, not the month's, so percent
             # complete can only rise and the status agrees with it. Rolling
             # status separately let a job read "In progress" at 100%.
             start = (seed_of(seed) % 34) - 6         # months, relative to the window
-            dur = 14 + seed_of(seed + "dur") % 20    # 14 to 33 months on site
+            lo, hi = ind.get("jobMonths") or (14, 33)
+            dur = lo + seed_of(seed + "dur") % (hi - lo + 1)   # 14 to 33 months on site
+            if ind.get("jobMonths"):                 # short work turns over: spread the starts so every month has some
+                start = -(lo // 2) + round((MONTHS_BACK + lo // 2 - 3) * (i / max(1, n - 1)) ** 0.7)   # more of them lately
             # A job number's year was its position in the list, so 24-101 could go on site
             # in 2026. It is the year of the first month the job earns (index start + 1).
             y0, m0 = LAST_MONTH
@@ -474,7 +501,7 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     if unknown:
         raise SystemExit(f"{ind['id']}: lines names {sorted(unknown)}, which the statement does not have")
     months = month_list()
-    rnd = Rand(seed_of(ind["id"]))
+    rnd = Rand(seed_of(sid(ind)))
     ents = ind["entities"]
     units = build_units(ind, rnd)
 
@@ -497,6 +524,9 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     if ind["id"] == "restaurants":   # a flagship carries more than an express counter
         for u in units:
             unit_weight[u["id"]] *= RESTAURANT_FORMATS[u["format"]]["weight"]
+    for u in units:
+        if "weight" in u:
+            unit_weight[u["id"]] = u["weight"] * (0.97 + 0.06 * (unit_weight[u["id"]] % 0.1) * 10)
     for u, w in zip(units, ind.get("unitWeights") or []):   # what each named unit carries of the sales
         unit_weight[u["id"]] = w
     for u in units:   # the online shop is a channel, not the smallest store (it drew 3.5% of sales by chance)
@@ -506,7 +536,7 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     # A demo where nothing is ever seriously wrong does not sell, and a
     # dashboard nobody watches catch something is a dashboard nobody trusts.
     # Three or four across a portfolio, spread out, never the first row.
-    trouble = [units[i]["id"] for i in (2, 5, 9, 14) if i < len(units)]
+    trouble = [units[i]["id"] for i in ind.get("trouble", (2, 5, 9, 14)) if i < len(units)]
     if ind["id"] == "education" and not ind.get("unitList"):
         # Funding follows the students. A campus's share was pure chance, so one network paid
         # $5,518 a student at one campus and $29,986 at another (2026-12-04). It is the seats
@@ -547,8 +577,8 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     # "fixedShare" in the model if one of them needs its own.
     mid = MONTHS_BACK // 2
     slow_g = model["growth"] * 0.6
-    oh_tilt = [(seed_of(ind["id"] + k) % 25 - 12) / 100 for k in ("labor", "facility", "equip", "sales", "admin")]
-    gs = seed_of(ind["id"] + "gm")
+    oh_tilt = [(seed_of(sid(ind) + k) % 25 - 12) / 100 for k in ("labor", "facility", "equip", "sales", "admin")]
+    gs = seed_of(sid(ind) + "gm")
     gm_tilt = (1 if gs % 2 else -1) * (0.02 + gs // 2 % 3 * 0.01)
     dep_rate = model["capex"] * 0.62 * model["revM0"] / fa0   # opens where the old rule opened
 
@@ -556,7 +586,7 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     fa = fa0
     debt = debt0
     min_cash = None
-    cash_floor = model["revM0"] * 0.6   # a demo company holds at least a few weeks of cash
+    cash_floor = model["revM0"] * model.get("cashMonths", 0.6)   # a demo company holds at least a few weeks of cash
 
     for mi, month in enumerate(months):
         y, m = int(month[:4]), int(month[5:])
@@ -714,7 +744,7 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
     if ind.get("pipelineDeals"):
         # A trade's own number of deals (2026-12-07). Drawn again from a stream of its own, so the
         # shared one has made exactly the draws it made before and nothing after it moves.
-        data["pipeline"] = build_pipeline(ind, Rand(seed_of(ind["id"] + "-pipeline")), months, trailing12,
+        data["pipeline"] = build_pipeline(ind, Rand(seed_of(sid(ind) + "-pipeline")), months, trailing12,
                                           new_arr(unit_facts, months[-12:]), ind["pipelineDeals"])
     if ind["id"] == "education":
         data["marketing"] = build_marketing(ind, months, units, pl_rows, unit_facts)
@@ -734,7 +764,7 @@ def build(ind: dict, product: dict, lift: float = 0.0) -> dict:
 
 def build_grants(ind, months, pl_rows) -> list[dict]:
     """A school's federal and state awards for the grant report: a stream of its own, sized off the year's revenue."""
-    rnd = Rand(seed_of(ind["id"] + "-grants"))
+    rnd = Rand(seed_of(sid(ind) + "-grants"))
     year = sum(r["v"] for r in pl_rows if r["l"] == "rev" and r["m"] in months[-12:])
     out = []
     for name, why, share, used in (("Title I", "Extra teaching in schools with many low-income families", .034, .71), ("IDEA Part B", "Special education services", .027, .78),
@@ -868,7 +898,7 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
     # 3.5 points of the house, or ten points under it for a unit in trouble.
     gm = ind["model"]["gm"]
     cor_by = per_company(
-        {u["id"]: rev_by_unit.get(u["id"], 0.0) * (1 - gm + (0.08 + seed_of(u["id"] + "cor") % 41 / 1000 if u["id"] in trouble
+        {u["id"]: rev_by_unit.get(u["id"], 0.0) * (1 - u["gm"] * (0.62 if u["id"] in trouble else 1) if "gm" in u else 1 - gm + (0.08 + seed_of(u["id"] + "cor") % 41 / 1000 if u["id"] in trouble
                                                              else (seed_of(u["id"] + "cor") % 71 - 35) / 1000))
          for u in units}, "cor")
 
@@ -946,7 +976,7 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
                 # else is drawn against a real name (2026-12-07). The draws above stand.
                 facts["hired"] = facts["wage"] = facts["retained"] = None
         elif kind == "healthcare":
-            fee = HEALTH_SPECIALTY[u["specialty"]]
+            fee = u.get("fee") or HEALTH_SPECIALTY[u["specialty"]]
             visits = max(1, int(rev / rnd.around(fee, 0.05)))
             # One clinic is leaking money at the front desk and in billing:
             # patients do not show, and claims sit unpaid. That is the thing a
@@ -972,7 +1002,7 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
                      "rev": rev}
         elif kind == "restaurants":
             spec = RESTAURANT_FORMATS[u["format"]]
-            covers = max(1, int(rev / rnd.around(spec["check"], 0.06)))
+            covers = max(1, int(rev / rnd.around(u.get("check") or spec["check"], 0.06)))
             food, labor = food_by[uid], labor_by[uid]
             hours = round2(labor / rnd.around(19.5, 0.05))     # all-in cost of an hour
             facts = {"sales": rev, "covers": covers, "check": round2(rev / covers),
@@ -987,7 +1017,7 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
         elif kind == "industrial":
             avail = 520
             run = avail * (0.61 if bad else rnd.around(0.84, 0.06))
-            produced = int(run * rnd.around(142, 0.08))
+            produced = int(run * rnd.around(u.get("rate", 142), 0.08))
             scrap = int(produced * (0.061 if bad else rnd.around(0.019, 0.3)))
             facts = {"produced": produced, "scrap": scrap,
                      "hoursRun": round2(run), "hoursAvl": avail,
@@ -1002,6 +1032,12 @@ def write_unit_facts(ind, month, mi, rev_total, units, uw, trouble, rnd, out, le
                      "deadhead": round2(rnd.around(16.5 if not bad else 24.0, 0.12)),
                      "onTime": round2(rnd.around(95.4 if not bad else 86.0, 0.03)),
                      "rev": rev}
+        elif kind == "services" and "price" in u:
+            # What the line sold and what each one brings in. `recurring` is the part billed every month.
+            jobs = max(1, round(rev / rnd.around(u["price"], 0.05)))
+            facts = {"rev": rev, "jobs": jobs, "perJob": round2(rev / jobs), "margin": 0.0}
+            if any("recurring" in x for x in units):
+                facts["recurring"] = round2(rev * u.get("recurring", 0.0))
         else:  # tech
             arr = round2(rev * 12)
             facts = {"arr": arr, "newArr": round2(arr * rnd.around(0.027, 0.12)),   # steady: software has no season to invent
@@ -1322,7 +1358,7 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
     every count is built from one roster so the pages cannot disagree with each other or
     with People & labor's headcount."""
     import datetime as dt
-    rnd = Rand(seed_of(ind["id"] + ":hr"))
+    rnd = Rand(seed_of(sid(ind) + ":hr"))
     y, m = LAST_MONTH
     today = dt.date(y, m, 28)
     iso = lambda d: d.isoformat()
@@ -1498,7 +1534,7 @@ def build_hr(ind: dict, people: dict, units: list[dict]) -> dict:
     # and the clinics' dispatchers, clerks, inspectors and aides elsewhere, had no card (2026-12-07).
     # ponytail: its own stream, so every draw after this reads as it did.
     if not ind.get("prospect"):
-        crnd, have = Rand(seed_of(ind["id"] + "-hourly-titles")), {c["id"] for c in cards}
+        crnd, have = Rand(seed_of(sid(ind) + "-hourly-titles")), {c["id"] for c in cards}
         for r in roster:
             if r["t"] in HOURLY_TITLES and r["id"] not in have and r["id"] not in bosses:
                 reg = round(crnd.around(72 if r["ty"] == "Full time" else 44, 0.12), 1)
@@ -1829,7 +1865,7 @@ def build_marketing(ind: dict, months: list[str], units: list[dict], pl_rows: li
     so the marketing page and the P&L cannot disagree about what was spent.
 
     Its own seeded generator, so adding it changes no other figure in the file."""
-    rnd = Rand(seed_of(ind["id"] + "-marketing"))
+    rnd = Rand(seed_of(sid(ind) + "-marketing"))
     last12 = months[-12:]
     sales_by_m = {}
     for r in pl_rows:
@@ -1941,13 +1977,18 @@ def build_growth(ind: dict, months: list[str], pl_rows: list[dict], school: dict
     if ind["id"] not in GROWTH:
         return None
     lead, won, cpl, conv, worth, b2b, g_camp, m_camp, x_camp, terms, pages, flows = GROWTH[ind["id"]]
+    own = ind.get("growth") or {}                       # a profile's own words and prices for a lead and a sale
+    lead, won, cpl, conv, worth, b2b = (own.get(k, v) for k, v in
+                                        (("lead", lead), ("won", won), ("cpl", cpl), ("conv", conv), ("worth", worth), ("b2b", b2b)))
+    terms, pages = own.get("terms", terms), own.get("pages", pages)
+    g_camp, m_camp = own.get("google", g_camp), own.get("meta", m_camp)
     sales = {}
     for r in pl_rows:
         if r["l"] == "sales":
             sales[r["m"]] = sales.get(r["m"], 0.0) + r["v"]
     if not sum(sales.values()):
         return None
-    rnd = Rand(seed_of(ind["id"] + "-growth"))
+    rnd = Rand(seed_of(sid(ind) + "-growth"))
     online = bool(ind.get("online"))
     mailer = "klaviyo" if ind["id"] == "retail" else "mailchimp"
     third = ("LinkedIn Ads", "linkedin-ads") if b2b else ("TikTok Ads", "tiktok-ads") if x_camp else None
@@ -2083,7 +2124,7 @@ def build_tourism(ind: dict, months: list[str], pl_rows: list[dict] | None = Non
     the year adds to exactly those totals.
 
     Its own seeded generator, so adding it changes no other figure in the file."""
-    rnd = Rand(seed_of(ind["id"] + "-tourism"))
+    rnd = Rand(seed_of(sid(ind) + "-tourism"))
     cfg = ind.get("tourism") or {}
     a = {"year": "2025", "groupContracts": 120, "corpContracts": 18, "groupNights": 5800, "corpNights": 1360,
          "groupRevenue": 760000, "corpRevenue": 163000, "impressions": 11500000, "pageViews": 344000,
@@ -2166,7 +2207,7 @@ def build_programs(ind: dict, months: list[str]) -> dict:
     may anchor a year to published totals (`programs.anchor`); the months are spread
     so that year adds to exactly those totals, and the named events carry the year's
     attendance between them. Its own seed, so it moves no other figure."""
-    rnd = Rand(seed_of(ind["id"] + "-programs"))
+    rnd = Rand(seed_of(sid(ind) + "-programs"))
     cfg = ind.get("programs") or {}
     a = {"year": "2025", "events": 36, "attendees": 4000, "businesses": 340,
          "attraction": 60, "attractionDone": 25, "retention": 45, "retentionDone": 14, **(cfg.get("anchor") or {})}
@@ -2315,7 +2356,7 @@ SPEND_SIZE = {"Travel": 620, "Software": 340, "Materials & supplies": 480, "Adve
 def build_spend(ind: dict, people: dict, months: list[str]) -> dict:
     """A sample card program (the Card spend page). A stream of its own, so the ledger's draws
     are exactly what they were. It is not in the ledger and is never tied to it."""
-    rnd = Rand(seed_of(ind["id"] + "-spend"))
+    rnd = Rand(seed_of(sid(ind) + "-spend"))
     depts = [d["name"] for d in people.get("departments", [])][:6] or ["Operations"]
     holders = [(nm, depts[i % len(depts)], f"{4000 + rnd.int_between(0, 5999)}") for i, nm in enumerate(people_pool(rnd, 9))]
     tx = []

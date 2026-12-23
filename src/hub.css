@@ -3052,3 +3052,9 @@ html[data-phone] .cm-brief p { font-size: 16px; }
   #bar .pill { position: relative; }
 }
 .st-tiles .cm-v.st-nw { white-space: nowrap; }
+
+/* a long unit name in the rail ends in an ellipsis and keeps its close button (2026-12-23) */
+.place-sub .open-unit { min-width: 0; max-width: 100%; }
+.place-sub { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.place-sub .open-unit > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.place-sub .open-unit .tab-x { flex: none; }

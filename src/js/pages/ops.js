@@ -203,12 +203,12 @@ export function home(ctx) {
 
   const total = book.reduce((a, x) => a + x.size, 0);
   const done = book.reduce((a, x) => a + x.size * (x.bar || 0), 0);
-  const money = port.size && /contract|arr|sales|linehaul|funding|capex/.test(port.size);
+  const money = port.size && /contract|arr|sales|linehaul|funding|capex|^rev$/.test(port.size);
   const fmtSize = v => money ? F.money(v) : F.num(v);
 
   /* The finished and in-band units wait in a fold, so the face of the page is
-     the work still moving. Numbering stays the book's own, largest first. */
-  const pfRow = (x) => { const n = book.indexOf(x);
+     the work still moving. Rows are numbered as they are shown, so the list never opens on a 6. */
+  const pfRow = (x) => { const n = shown.indexOf(x);
         const pct = Math.round((x.bar || 0) * 100);
         const fill = Math.round((x.fill || 0) * 100);
         return `<div class="pf-row" data-click="unit:${esc(x.r.id)}" tabindex="0">
@@ -224,7 +224,7 @@ export function home(ctx) {
             <b>${pct}%</b>
           </span>
           ${(port.chips || []).map(([k, label]) => `<span class="pf-chip">
-            <b>${Number.isFinite(x.r.f[k]) ? ((ind.measures || []).some(m => m.id === k && m.unit === 'pct') ? F.pct(x.r.f[k], 0) : /cost|earned|cpu|arr|margin|funding|capex|wage/i.test(k)
+            <b>${Number.isFinite(x.r.f[k]) ? ((ind.measures || []).some(m => m.id === k && m.unit === 'pct') ? F.pct(x.r.f[k], 0) : (ind.measures || []).some(m => m.id === k && m.exact) ? F.exact(x.r.f[k], 0) : /cost|earned|cpu|arr|margin|funding|capex|wage/i.test(k)
               ? F.money(x.r.f[k]) : F.num(x.r.f[k])) : '—'}</b><span>${esc(label)}</span></span>`).join('')}
           <span class="pf-size">${fmtSize(x.size)}<span>${esc(port.sizeLabel || '')}</span></span>
           <span class="pf-flag">${x.flag
@@ -239,6 +239,7 @@ export function home(ctx) {
   const live0 = book.filter(x => !isSettled(x)), settled = book.filter(isSettled);
   const OPEN = 12, keep = new Set([...live0.filter(x => x.flag), ...live0].slice(0, Math.max(OPEN, live0.filter(x => x.flag).length)));
   const live = live0.filter(x => keep.has(x)), more = live0.filter(x => !keep.has(x));
+  const shown = [...live, ...more, ...settled];
   /* The whole book's share is the headline figure itself wherever the page has one (seats filled, OEE, on time). Weighting
      each unit's percent by its size gave a second answer beside the tile: 87% of seats against 85.9% (2026-12-22). */
   const barKpi = q.kpiIds().find(id => id === { enrolled: 'fillRate', collect: 'collectRate', prime: 'primeCost', gm: 'grossMargin', margin: 'grossMargin' }[[port.bar].flat()[0]] || id === port.bar);
@@ -342,6 +343,15 @@ function bookTiles(book, ind, port, fmtSize, q) {
 }
 
 /* A second company often runs one unit: "1 campuses" (2026-12-04). */
+/* The table's answer: who brings in the most, and where the margin is best and thinnest. */
+function unitsLine(ind, rows) {
+  const live = rows.filter(r => (r.f.rev || 0) > 0), by = k => live.slice().sort((a, b) => b.f[k] - a.f[k]);
+  if (!ind.unitList || live.length < 3 || ind.id === 'education') return `Every ${esc(ind.unit.one)} in scope, read as of the month. Open any row for its arithmetic.`;
+  const top = by('rev')[0], m = by('margin');
+  return `<b>${esc(top.name)}</b> brought in the most this month, <b>${F.money(top.f.rev)}</b>.` + (Number.isFinite(m[0].f.margin)
+    ? ` <b>${esc(m[0].name)}</b> kept the most of each dollar at <b>${F.pct(m[0].f.margin, 0)}</b>, ${esc(m[m.length - 1].name)} the least at ${F.pct(m[m.length - 1].f.margin, 0)}.` : '');
+}
+
 function countUnits(n, ind) { return `${n} ${esc(n === 1 ? ind.unit.one : ind.unit.many)}`; }
 
 function unitWords(ind) {
@@ -352,12 +362,12 @@ function unitWords(ind) {
 function headlineName(ind) {
   return { construction: 'Earned revenue', education: 'Students enrolled', retail: 'Net sales',
     restaurants: 'Net sales', industrial: 'Units produced', logistics: 'Miles', tech: 'ARR',
-    healthcare: 'Patient visits', econdev: 'Capital investment' }[ind.id];
+    healthcare: 'Patient visits', econdev: 'Capital investment', services: 'Revenue' }[ind.id];
 }
 
 function headlineTotal(q, ind, m) {
   const key = { construction: 'rev', education: 'enrolled', retail: 'sales', restaurants: 'sales',
-    industrial: 'produced', logistics: 'miles', tech: 'arr', healthcare: 'visits', econdev: 'capex' }[ind.id];
+    industrial: 'produced', logistics: 'miles', tech: 'arr', healthcare: 'visits', econdev: 'capex', services: 'rev' }[ind.id];
   return q.factSum(key, [m]);
 }
 
@@ -461,6 +471,13 @@ export function flags(q, rows, ind) {
         add('Service', 'warn', `on time <b>${F.pct(f.onTime)}</b>, about <b>${F.money(late)}</b>
           of freight delivered late past the 90% line`, late);
       }
+    } else if (ind.id === 'services') {
+      /* the line's own margin against the rate it is priced at, where the profile states one */
+      const want = (r.gm || 0) * 100, gap = want - (f.margin || 0);
+      if (want && f.rev && gap > want * 0.2) {
+        add('Margin down', 'bad', `margin of <b>${F.pct(f.margin, 1)}</b> against the ${F.pct(want, 0)} it is priced for, about
+          <b>${F.money(f.rev * gap / 100)}</b> short this month`, f.rev * gap / 100);
+      }
     } else if (ind.id === 'tech') {
       if (f.arr && f.churn / f.arr > 0.014) {
         add('Churn', 'bad', `<b>${F.money(f.churn)}</b> churned this month, which is
@@ -495,7 +512,9 @@ export function flags(q, rows, ind) {
 export function units(ctx) {
   const { q, s } = ctx;
   const ind = s.industry;
-  const cols = (COLUMNS[ind.id] || []).filter(c => !(ind.online && ['Format', 'Sq ft', 'Per sq ft'].includes(c.name)));
+  /* a services firm sells its own measures, so its columns are the ones its profile names */
+  const cols = (COLUMNS[ind.id] || (ind.id === 'services' ? ind.measures.slice().sort((a, b) => (b.id === 'rev') - (a.id === 'rev') || (b.unit === 'pct') - (a.unit === 'pct')).map(m => ({ name: m.name, n: true,
+    get: r => m.unit === 'pct' ? bar(r.f[m.id] || 0, 100, F.pct(r.f[m.id], 1)) : m.unit === 'usd' ? (m.exact ? F.exact(r.f[m.id], 0) : F.money(r.f[m.id])) : F.num(r.f[m.id]) })) : [])).filter(c => !(ind.online && ['Format', 'Sq ft', 'Per sq ft'].includes(c.name)) && !(ind.unitList && c.name === 'Providers'));
   const rows = q.unitRows();
   const name = (ind.pages && ind.pages['ops-units'] && ind.pages['ops-units'].name) || ind.unit.collection;
 
@@ -537,7 +556,7 @@ export function units(ctx) {
       ? (overTotal >= underTotal
         ? 'On balance the company is billed ahead of its work, which is revenue it still has to deliver.'
         : 'On balance more work is done than billed, which is cash already spent and not yet asked for.')
-      : `Every ${esc(ind.unit.one)} in scope, read as of the month. Open any row for its arithmetic.`,
+      : unitsLine(ind, rows),
   }) + fresh();
 
   /* ⛔ THE STRIP GOES BEFORE THE GRID, NEVER INSIDE IT. A `.strip` laid out as
@@ -570,17 +589,32 @@ export function units(ctx) {
         left: {
           name: 'Work done, not billed',
           parts: under.slice().sort((a, b) => a.pos - b.pos)
-            .map(x => ({ name: x.r.short || x.r.name, value: Math.abs(x.pos) })),
+            .map(x => ({ name: clip(x.r.short || x.r.name), value: Math.abs(x.pos) })),
         },
         right: {
           name: 'Billed ahead of the work',
           parts: over.slice().sort((a, b) => b.pos - a.pos)
-            .map(x => ({ name: x.r.short || x.r.name, value: x.pos })),
+            .map(x => ({ name: clip(x.r.short || x.r.name), value: x.pos })),
         },
         fmt: v => F.money(v),
         gap: (d, long) => long ? `Net, ${F.money(d)} ${overTotal >= underTotal ? 'billed ahead of the work' : 'not yet billed'}.` : `net ${F.money(d)}`,
       }),
     });
+
+  /* A long schedule shows the work still open, and the finished jobs wait in a fold. */
+  const table = list => U.table({
+        cols: ind.unitList ? [{ name: ind.unit.key, w: '22%' }, ...cols.filter(c => c.name !== 'Grades')]
+          : [{ name: ind.unit.key, w: '22%' }, { name: 'Status' }, ...cols],
+        rows: list.map(r => ({
+          click: `unit:${r.id}`,
+          cells: ind.unitList ? [`<b>${esc(r.name)}</b>`, ...cols.filter(c => c.name !== 'Grades').map(c => c.get(r, ctx))] : [
+            `<b>${esc(r.name)}</b><div class="sub">${esc(r.owner)}</div>`,
+            U.statusTag(r.status, statusKind(r.status)),
+            ...cols.map(c => c.get(r, ctx)),
+          ],
+        })),
+      });
+  const done = hasWip && rows.length > 24 ? rows.filter(r => r.status === 'Complete') : [];
 
   return head + wipStrip + `<div class="cm-ops-grid">` + wipPanels +
     panel({
@@ -592,24 +626,16 @@ export function units(ctx) {
          named under grades? what does that even mean"). */
       note: ind.unitList ? '' : ind.online ? 'Open any row for its arithmetic.'
         : `Owner is the ${esc((ind.unit.owner || 'manager').toLowerCase())} responsible. Open any row for its arithmetic.`,
-      body: U.table({
-        cols: ind.unitList ? [{ name: ind.unit.key, w: '22%' }, ...cols.filter(c => c.name !== 'Grades')]
-          : [{ name: ind.unit.key, w: '22%' }, { name: 'Status' }, ...cols],
-        rows: rows.map(r => ({
-          click: `unit:${r.id}`,
-          cells: ind.unitList ? [`<b>${esc(r.name)}</b>`, ...cols.filter(c => c.name !== 'Grades').map(c => c.get(r, ctx))] : [
-            `<b>${esc(r.name)}</b><div class="sub">${esc(r.owner)}</div>`,
-            U.statusTag(r.status, statusKind(r.status)),
-            ...cols.map(c => c.get(r, ctx)),
-          ],
-        })),
-      }),
+      body: table(rows.filter(r => !done.includes(r))),
+      fold: done.length ? table(done) : '', foldLabel: `${done.length} finished`,
       /* ⛔ A schedule without totals is a list. The figure a reader checks
          first is the bottom line, and making them add a column themselves is
          the difference between a report and a data dump. */
       foot: hasWip ? '' : `${countUnits(rows.length, ind)} as of ${esc(F.monthName(q.view.month, true))}.`,
     }) + `</div>`;
 }
+
+const clip = t => (t.length > 32 ? `${t.slice(0, 30).trimEnd()}…` : t);
 
 function statusKind(status) {
   if (/complete|closed/i.test(status)) return '';
@@ -1465,6 +1491,14 @@ function chain(u, f, ind) {
         { name: 'Before overhead', value: rev - (f.fuel || 0) - (f.maint || 0), total: true },
       ];
     }
+    case 'services': {
+      const rev = f.rev || 0, cost = f.cor || 0;
+      return [
+        { name: 'Revenue', value: rev, total: true },
+        { name: (ind.lines || {}).cor || 'Cost of delivery', value: -cost },
+        { name: 'Margin', value: rev - cost, total: true },
+      ];
+    }
     default: {
       const arr = f.arr || 0;
       return [
@@ -1499,6 +1533,8 @@ function chainNote(u, f, ind) {
       return `Scrap is priced at the same unit cost as good output, because it consumed it.`;
     case 'logistics':
       return `Fuel and maintenance only. Driver pay, insurance and overhead sit above this.`;
+    case 'services':
+      return `Before overhead, which sits on the company rather than on one ${esc(ind.unit.one)}.`;
     default:
       return `Expansion is counted inside new ARR, a stated sample assumption rather than a
         reading from a billing system.`;
@@ -1543,8 +1579,8 @@ function unitVerdict(q, u, f, ind) {
       return {
         title: `${name} saw <b>${F.num(f.visits)}</b> ${F.noun(f.visits, 'patient', 'patients')} and collected
           <b>${F.pct(f.collect, 1)}</b> of what insurers and patients owed.`,
-        body: `<b>${F.exact(f.perVisit, 2)}</b> a visit across <b>${F.num(f.providers, 1)}</b>
-          providers, with <b>${F.pct(f.noShow, 1)}</b> of bookings not showing and
+        body: `<b>${F.exact(f.perVisit, 2)}</b> a visit${ind.unitList ? '' : ` across <b>${F.num(f.providers, 1)}</b>
+          providers`}, with <b>${F.pct(f.noShow, 1)}</b> of bookings not showing and
           <b>${F.num(f.arDays, 0)}</b> ${F.noun(f.arDays, 'day', 'days')} in A/R.`,
       };
     case 'retail':
@@ -1577,6 +1613,13 @@ function unitVerdict(q, u, f, ind) {
           <b>${F.exact(cpm, 2)}</b> on fuel and maintenance.`,
         body: `<b>${F.num(f.loads)}</b> ${F.noun(f.loads, 'load', 'loads')} over <b>${F.num(f.miles)}</b> miles,
           <b>${F.pct(f.deadhead, 1)}</b> of them empty, <b>${F.pct(f.onTime, 1)}</b> delivered on time.`,
+      };
+    }
+    case 'services': {
+      const jobs = (ind.measures.find(m => m.id === 'jobs') || {}).name || 'Jobs';
+      return {
+        title: `${name} brought in <b>${F.money(f.rev)}</b> and kept <b>${F.pct(f.margin, 1)}</b> of it after direct cost.`,
+        body: Number.isFinite(f.perJob) ? `<b>${F.num(f.jobs)}</b> ${esc(jobs.toLowerCase())} at <b>${F.exact(f.perJob, 0)}</b> each on average.` : '',
       };
     }
     default:

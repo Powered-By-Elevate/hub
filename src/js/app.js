@@ -699,7 +699,7 @@ function bar() {
 function allLabel(q) {
   const n = q.entities.length;
   const w = app.s.entityWord;
-  return n === 1 ? `The whole ${w.one}` : `All ${n} ${w.many}`;
+  return n === 1 ? `The whole ${w.one}` : n === 2 ? `Both ${w.many}` : `All ${n} ${w.many}`;
 }
 
 function short(name) {

@@ -560,6 +560,15 @@ export class Q {
         return K('Deadhead miles', this.factAvg('deadhead', month, this.units, 'miles'), 'pct', { invert: true });
       case 'onTime':
         return K('On time', this.factAvg('onTime', month, this.units, 'loads'), 'pct');
+      /* A services firm's own unit of work (loads, deliveries, accounts), named by its profile. */
+      case 'work': case 'perWork': case 'recurring': {
+        const m = this.ind.measures.find(x => x.id === { work: 'jobs', perWork: 'perJob', recurring: 'recurring' }[id]) || { name: id };
+        const note = (this.ind.plain || {})[id];
+        if (id === 'recurring') return K(m.name, this.factAt('recurring', month), 'usd', { note });
+        const n = this.factSum('jobs', w), was = this.factSum('jobs', p);
+        if (id === 'work') return K(m.name, n, 'num', { note, delta: pct(n, was) });
+        return K(m.name, n ? this.factSum('rev', w) / n : 0, 'usdExact', { note });
+      }
       case 'arr':
         return K('ARR', this.factAt('arr', month), 'usd',
           { delta: pct(this.factAt('arr', month), this.factAt('arr', yearBefore(month, this.months))) });
