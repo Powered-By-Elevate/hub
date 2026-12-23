@@ -93,7 +93,7 @@ function marketing(k, q, m) {
 }
 
 /* everything the page could show this person, as plain named figures */
-export function sheet(q, s) {
+export function sheet(q, s, room = ROOM) {   // a smaller room when looked-up rows travel with it (lookup.js)
   const m = q.view.month, meta = q.data.meta || {};
   const closed = meta.closedThrough || '', isOpen = !!(closed && m > closed);
   const out = { company: (s.data.brand && s.data.brand.name) || meta.company || '', currency: meta.currency || 'USD',
@@ -184,7 +184,7 @@ export function sheet(q, s) {
     }
   } catch (e) { /* none */ }
   /* keep the sheet inside what the portal reads at once: the long lists give way first, the rentals' rankings last */
-  const over = () => JSON.stringify(out).length > ROOM;
+  const over = () => JSON.stringify(out).length > room;
   if (over() && out.marketing) out.marketing.periods = out.marketing.periods.slice(0, 1);
   if (over() && out.planAgainstActual) delete out.planAgainstActual.revenueByMonth;
   if (over() && out.pipeline) out.pipeline.largest = out.pipeline.largest.slice(0, 3);

@@ -2425,6 +2425,39 @@ async function main() {
   }
 
 
+  /* The lookup behind Elevate AI (Matt, 2026-12-23): in every trade, what it adds up is what the pages add up, a person
+     without a page is not offered its table, the list of tables fits what the route reads, and no id or address is in it. */
+  {
+    const lp = await browser.newPage(); await lp.goto(base, { waitUntil: 'domcontentloaded' });
+    await lp.waitForFunction(() => window.__hub !== undefined, null, { timeout: 20000 });
+    const got = await lp.evaluate(async () => {
+      const [L, { Q }] = await Promise.all([import('./js/lookup.js'), import('./js/query.js')]);
+      const inds = (await (await fetch('./config/industries.json')).json()).industries, prod = await (await fetch('./config/product.json')).json(), bad = [], seen = [];
+      for (const ind of inds) {
+        const f = await fetch('./data/' + ind.id + '.json'); if (!f.ok) continue;
+        const d = await f.json(), q = new Q(d, ind), say = m => bad.push(ind.id + ': ' + m); seen.push(ind.id);
+        q.setView({ role: { id: 'owner', name: 'Owner', scope: 'all', money: 'full' }, entity: '*', basis: 'ytd', month: q.months[q.months.length - 1] });
+        const ids = Object.keys(prod.pages).filter(k => k[0] !== '$'), s = (p, role = { id: 'owner', scope: 'all', money: 'full' }) => ({ role, data: { brand: {} }, statement: prod.statement, pages: () => p.map(id => ({ id })) });
+        const T = L.tables(q, s(ids)), y = q.view.month.slice(0, 4), near = (a, b) => Math.abs(a - b) < .06, ytd = q.months.filter(m => m.startsWith(y) && m <= q.view.month);
+        const rev = prod.statement.pl.find(l => l.id === 'rev').name, a = L.run(T, { table: 'profit and loss', where: [{ column: 'line', op: '=', value: rev }, { column: 'month', op: '=', value: y }], calculate: [{ how: 'sum', column: 'amount' }] });
+        if (!a || !near(a.calculated['sum of amount'], q.sum('rev', ytd))) say('revenue for the year');
+        if (L.run(T, { table: 'profit and loss', where: [{ column: 'month', op: '=', value: y }], calculate: [{ how: 'sum', column: 'amount' }] }).calculated) say('added every line of the statement together');
+        const tx = (d.spend || {}).tx || []; if (tx.length) { const c = L.run(T, { table: 'card charges', group_by: 'person', calculate: { how: 'sum', column: 'amount' }, limit: 40 }), by = {}; for (const t of tx) by[t.who] = (by[t.who] || 0) + t.amt;
+          const top = Object.entries(by).sort((m, n) => n[1] - m[1])[0]; if (c.rows[0].person !== top[0] || !near(c.rows[0]['sum of amount'], top[1])) say('who spends the most'); }
+        const many = T.find(t => t.name === ind.unit.many); if (!many) { say('no list of its ' + ind.unit.many); continue; }
+        const r = many.rows[0]['revenue this year to date'] !== undefined && L.run(T, { table: ind.unit.many, sort: { column: 'revenue this year to date', order: 'asc' }, limit: 1 });
+        if (r && many.rows.length > 5) { const hi = Math.max(...many.rows.map(x => x['revenue this year to date'] || 0)); if (!near(r.atTheOtherEndOfTheRanking[0]['revenue this year to date'], hi)) say('a ranking lost its other end'); }
+        const u = q.units[0], hit = L.named(T, 'how is ' + (u.name || u.short) + ' doing'); if (!hit.length) say('a name in the question found nothing');
+        const less = L.tables(q, s(['home'], { id: 'ops', scope: 'company', money: 'operating' })).map(t => t.name).filter(n => n !== ind.unit.many && n !== ind.unit.many + ' by month' && !(d.systems && /rfis|submittals|change|commit|schedule|team|photos/.test(n))); if (L.tables(q, s(ids, { id: 'lead', scope: 'units', money: 'none' })).length) say('a level with no money was offered figures'); if (less.length) say('offered a table of a page this person does not have: ' + less.join(', '));
+        const all = JSON.stringify(T), cat = L.catalog(T); if (cat.length > 16000) say('the list of tables is ' + cat.length); if (/https?:|\bundefined\b|NaN|\[object/.test(all + cat)) say('something that is not a figure'); if (/"(id|last4|url|email|phone)"/.test(all)) say('a private column');
+        if (JSON.stringify(L.lookup(T, [{ table: ind.unit.many + ' by month' }, { table: 'profit and loss' }, { table: 'balance sheet' }], 'x')).length > 9000) say('more than its room');
+      }
+      return { bad, seen };
+    });
+    ok(got.seen.length >= 6 && !got.bad.length, 'Elevate AI looks up what every trade holds, and adds it up as the pages do' + (got.bad.length ? ': ' + got.bad.join(' | ') : ''));
+    await lp.close();
+  }
+
   /* Marketing (Joseph, by way of Matt, 2026-12-22): in every trade and under every period, what a list breaks down adds
      up to its channel, ad spend stays inside the ledger's own marketing line, the pages move with the period, and
      nothing prints broken. */

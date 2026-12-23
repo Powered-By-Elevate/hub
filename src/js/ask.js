@@ -2,6 +2,9 @@
 
    Matt, 2026-12-13: "fully AI-driven business intelligence dashboard", "easy to digest".
 
+   It can be asked about anything on the dashboard since 2026-12-23: which rows a question needs is worked out first, and
+   lookup.js finds and totals them in the page, so the sheet no longer has to hold everything.
+
    The sheet of facts is built here, in the page, from the same engine every tile reads (query.js), so a level sees
    answers from its own figures and nothing above them, and an answer can never disagree with the page beside it.
    The portal passes the question and the sheet to a model that runs inside Cloudflare, next to the store, and
@@ -11,19 +14,20 @@
    A Hub served by the portal has it, and so does a prospect's demo on Elevate's own demo site (Matt, 2026-12-23: "with
    full capability to read the demo numbers"), where the same model answers from the demo's own sample figures. */
 import { sheet } from './sheet.js';
+import { tables, catalog, lookup } from './lookup.js';
 import * as F from './fmt.js';
 import { needsALook } from './pages/misc.js';
 import { esc, icon } from './icons.js';
 import { PROSPECT, EMBED } from './site.js';
 import { programOf, programFacts } from './pages/program.js';
 
-export const available = s => (PROSPECT && !EMBED) || !!(s && s.tenant && typeof s.tenant.signout === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout));
+export const available = s => !(s && s.role && s.role.money === 'none') && ((PROSPECT && !EMBED) || !!(s && s.tenant && typeof s.tenant.signout === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout)));
 
 const plain = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 /* the sheet, plus what the home page itself flags, so "what should I worry about" is answered from the same list
    the person sees (Momo, 2026-12-15: the question was refused as not being about the figures) */
-export const facts = ctx => { const p = programOf(ctx); if (p) return programFacts(p, ctx.s.data.company);
-  const o = sheet(ctx.q, ctx.s);
+export const facts = (ctx, room) => { const p = programOf(ctx); if (p) return programFacts(p, ctx.s.data.company);
+  const o = sheet(ctx.q, ctx.s, room);
   try { o.needsALook = needsALook(ctx).slice(0, 5).map(f => plain(f.name + ': ' + f.why).slice(0, 220)); } catch (e) { /* none */ }
   return o; };
 
@@ -54,6 +58,7 @@ function starters(ctx, f) {
    phone it is the same window as a sheet from the bottom, opened from the header. The talk is kept for as long as
    the page is open and no longer. */
 let ctxNow = null, busy = false, talk = [];
+const past = () => { const out = []; for (let i = 1; i < talk.length; i++) if (talk[i][0] === 'eai-a ask-a' && talk[i - 1][0] === 'eai-q') out.push({ q: talk[i - 1][1], a: talk[i][1] }); return out.slice(-2); };
 const phone = () => document.documentElement.hasAttribute('data-phone');
 export const keep = ctx => {
   ctxNow = ctx;
@@ -81,10 +86,10 @@ export function open() {
       <div class="eai-bd" aria-live="polite"></div>
       <div class="ask-chips">${starters(ctxNow, f).map(t => `<button type="button" data-ask="chip">${esc(t)}</button>`).join('')}</div>
       <form class="ask-form">
-        <input id="ask-q" type="text" maxlength="300" autocomplete="off" spellcheck="true" enterkeyhint="send" placeholder="Ask about this page" aria-label="Your question">
+        <input id="ask-q" type="text" maxlength="300" autocomplete="off" spellcheck="true" enterkeyhint="send" placeholder="Ask about anything here" aria-label="Your question">
         <button class="ask-go" type="submit" aria-label="Ask">${icon('arrow', 16)}</button></form>
       <details class="ask-facts"><summary>What it reads</summary>
-        <p>Only the ${PROSPECT ? 'sample figures in this demo' : 'figures on your own pages'}, as of ${esc(f.latestMonth)}${f.latestMonthStatus ? ` (${esc(f.latestMonthStatus)}, finished books through ${esc(f.lastFinishedMonth)})` : ''}: ${f.figures.length} headline figures, ${F.plural(f.byMonth.length, 'month', 'months')}${(f.statement || []).length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}${f.rentals ? `, ${F.plural(f.rentals.byMonth ? f.rentals.byMonth.length : f.rentals.periods[0].rankedByBookings.length, 'rental', 'rentals')} and their bookings` : ''}. The question and these figures are read once, inside our own hosting, and are not kept or used to train anything. Written by a computer: check a number against its page before you act on it.</p></details>
+        <p>${f.programResults ? '' : 'It finds the rows your question is about, on any page you can open, and adds them up itself. '}Only the ${PROSPECT ? 'sample figures in this demo' : 'figures on your own pages'}, as of ${esc(f.latestMonth)}${f.latestMonthStatus ? ` (${esc(f.latestMonthStatus)}, finished books through ${esc(f.lastFinishedMonth)})` : ''}: ${f.figures.length} headline figures, ${F.plural(f.byMonth.length, 'month', 'months')}${(f.statement || []).length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}${f.rentals ? `, ${F.plural(f.rentals.byMonth ? f.rentals.byMonth.length : f.rentals.periods[0].rankedByBookings.length, 'rental', 'rentals')} and their bookings` : ''}. The question and what it needs are read once, inside our own hosting, and are not kept or used to train anything. Written by a computer: check a number against its page before you act on it.</p></details>
     </div>`;
   document.body.appendChild(w); document.documentElement.setAttribute('data-eai', '1');
   const input = w.querySelector('#ask-q'), bd = w.querySelector('.eai-bd'), chips = w.querySelector('.ask-chips');
@@ -97,11 +102,18 @@ export function open() {
     busy = true; input.value = ''; w.classList.add('busy'); chips.hidden = true;
     say('eai-q', q); talk.push(['eai-q', q]);
     const wait = say('eai-a ask-wait', 'Reading your figures');
-    let answer = '', ok = false;
+    let answer = '', ok = false, stop = null;
     try {
-      const sheet = facts(ctxNow), on = pageName(); if (on) sheet.pageOpen = on;
-      const r = await fetch(PROSPECT ? 'ask' : '/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, facts: sheet }) });
-      const d = await r.json().catch(() => ({}));
+      const post = async doc => { const r = await fetch(PROSPECT ? 'ask' : '/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) }); return [r, await r.json().catch(() => ({}))]; };
+      const ctx = ctxNow, on = pageName(), before = past();
+      /* first, which rows does this need: the model reads the names of the tables, the page finds the rows. A plan that
+         does not come back costs the answer nothing: the sheet still goes, with any row the question names itself */
+      let rows = [];
+      if (!programOf(ctx)) { const T = tables(ctx.q, ctx.s); let plan = [];
+        try { const [r, d] = await post({ q, step: 'plan', tables: catalog(T).slice(0, 16000), month: ctx.q.view.month, before }); if (r.status === 429 || r.status === 401) throw [r, d]; plan = d.plan || []; } catch (e) { if (Array.isArray(e)) { stop = e; } }
+        rows = lookup(T, plan, q); }
+      const sheet = facts(ctx, rows.length ? 8000 : undefined); if (on) sheet.pageOpen = on; if (rows.length) sheet.lookedUp = rows;
+      const [r, d] = stop || await post({ q, facts: sheet, before });
       ok = !!(r.ok && d.ok); answer = ok ? d.answer : (d.why || (r.status === 401 ? 'Your sign-in has ended. Sign in again to ask.' : 'The answer did not come back. Try again.'));
     } catch (e) { answer = 'The answer did not come back. Check your connection and try again.'; }
     busy = false; w.classList.remove('busy'); wait.remove();
