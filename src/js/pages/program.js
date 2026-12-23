@@ -108,7 +108,7 @@ export function ready(ctx) {
   const step = `<div class="pg-steps" role="img" aria-label="${m.ready.length} ready today, ${m.nearly.length} waiting only on financial statements, ${m.other.length} waiting on another paper">
     ${[['a', m.ready.length, 'ready today'], ['b', m.nearly.length, 'waiting only on financial statements'], ['c', m.other.length, 'waiting on something else']].map(([k, n, w]) =>
     `<div class="${k}" style="flex:${n}"><b>${n}</b><span>${w}</span></div>`).join('')}</div>`;
-  const pic = M.section({ title: 'What is holding them back', note: 'The statements are the part we would make for them, from QuickBooks, every month.', body: step });
+  const pic = M.section({ title: 'What is holding them back', note: 'The statements are the part we would make for them, from the software each one already uses, every month.', body: step });
   const grid = M.section({ title: 'Paper by paper', note: `The list is ${esc(p.short)}’s own, from Securing Contracts.`,
     body: `<div class="cm-tasks pg-grid-m">${rows.map(b => `<div class="cm-task" data-click="business:${esc(b.id)}" tabindex="0">${b.missing.length ? U.statusTag(`${b.missing.length} missing`, b.state === 'statements' ? 'warn' : 'bad') : U.statusTag('Ready', 'good')}<span class="t"><b>${esc(b.name)}</b><span>${b.missing.length ? esc(join(b.missingNames)) : 'Every paper in hand'}</span></span><span class="o">${b.bid ? `Bid due ${esc(dayOf(b.bid.due))}` : ''}</span><span class="go">${icon('arrow', 14)}</span></div>`).join('')}</div>
       <div class="scroll pg-grid-d"><table class="t pg-grid"><thead><tr><th>Business</th>${p.papers.map(x => `<th class="${STATEMENTS.includes(x.id) ? 'st' : ''}">${esc(x.name)}</th>`).join('')}</tr></thead>
