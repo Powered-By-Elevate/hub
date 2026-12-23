@@ -422,6 +422,19 @@
 :root[data-look="modern"][data-mark] .m-plane.p1::before, :root[data-look="modern"][data-mark] .m-plane.p1 b::after { display: none; }
 :root[data-look="modern"][data-mark] .m-plane.p1 b { animation: none; }
 @keyframes m-mark-in { from { opacity: 0; } }
+/* a laptop or a tablet: the mark gives the company's name its room and stays clear of the stamp */
+@media (max-width: 1420px) {
+  :root[data-look="modern"][data-mark]:not([data-phone]) .m-wing { width: 104px; right: 218px; }
+  :root[data-look="modern"][data-mark="wide"]:not([data-phone]) .m-wing { width: 132px; right: 218px; }
+}
+@media (max-width: 1320px) {
+  :root[data-look="modern"][data-mark]:not([data-phone]) .cm-h1 { font-size: 45px; }
+}
+@media (max-width: 1220px) {
+  :root[data-look="modern"][data-mark]:not([data-phone]) .m-wing { width: 84px; }
+  :root[data-look="modern"][data-mark="wide"]:not([data-phone]) .m-wing { width: 104px; }
+  :root[data-look="modern"][data-mark]:not([data-phone]) .cm-h1 { font-size: 39px; }
+}
 @media (max-width: 1100px) { :root[data-look="modern"][data-mark]:not([data-phone]) .m-wing { opacity: .5; } }
 
 /* ---------------------------------------------------------------- brand charms
