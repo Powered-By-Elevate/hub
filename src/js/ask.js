@@ -8,22 +8,27 @@
    keeps none of it (tenant/portal/functions/ask.js). The model is told to answer only from the sheet. The answer is
    printed as text, never as markup, with the figures it was given a tap away so anyone can check it.
 
-   Only a Hub served by the portal has Ask: a demo has no one to ask. */
+   A Hub served by the portal has it, and so does a prospect's demo on Elevate's own demo site (Matt, 2026-12-23: "with
+   full capability to read the demo numbers"), where the same model answers from the demo's own sample figures. */
 import { sheet } from './sheet.js';
 import * as F from './fmt.js';
 import { needsALook } from './pages/misc.js';
 import { esc, icon } from './icons.js';
+import { PROSPECT, EMBED } from './site.js';
+import { programOf, programFacts } from './pages/program.js';
 
-export const available = s => !!(s && s.tenant && typeof s.tenant.signout === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout));
+export const available = s => (PROSPECT && !EMBED) || !!(s && s.tenant && typeof s.tenant.signout === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(s.tenant.signout));
 
 const plain = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 /* the sheet, plus what the home page itself flags, so "what should I worry about" is answered from the same list
    the person sees (Momo, 2026-12-15: the question was refused as not being about the figures) */
-export const facts = ctx => { const o = sheet(ctx.q, ctx.s);
+export const facts = ctx => { const p = programOf(ctx); if (p) return programFacts(p, ctx.s.data.company);
+  const o = sheet(ctx.q, ctx.s);
   try { o.needsALook = needsALook(ctx).slice(0, 5).map(f => plain(f.name + ': ' + f.why).slice(0, 220)); } catch (e) { /* none */ }
   return o; };
 
 function starters(ctx, f) {
+  if (f.programResults) return ['Which businesses need help this month?', 'Who is closest to being contract ready?', 'Which business is growing the fastest?', 'How many jobs have they added?'];
   const has = name => f.figures.some(x => x.figure === name);
   /* with no books connected there is nothing to say about money, so the suggestions are about the work the page
      does hold (seen on True North's panel, 2026-12-14: it offered "Where is most of my money going?") */
@@ -79,13 +84,13 @@ export function open() {
         <input id="ask-q" type="text" maxlength="300" autocomplete="off" spellcheck="true" enterkeyhint="send" placeholder="Ask about this page" aria-label="Your question">
         <button class="ask-go" type="submit" aria-label="Ask">${icon('arrow', 16)}</button></form>
       <details class="ask-facts"><summary>What it reads</summary>
-        <p>Only the figures on your own pages, as of ${esc(f.latestMonth)}${f.latestMonthStatus ? ` (${esc(f.latestMonthStatus)}, finished books through ${esc(f.lastFinishedMonth)})` : ''}: ${f.figures.length} headline figures, ${F.plural(f.byMonth.length, 'month', 'months')}${f.statement.length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}${f.rentals ? `, ${F.plural(f.rentals.byMonth ? f.rentals.byMonth.length : f.rentals.periods[0].rankedByBookings.length, 'rental', 'rentals')} and their bookings` : ''}. The question and these figures are read once, inside our own hosting, and are not kept or used to train anything. Written by a computer: check a number against its page before you act on it.</p></details>
+        <p>Only the ${PROSPECT ? 'sample figures in this demo' : 'figures on your own pages'}, as of ${esc(f.latestMonth)}${f.latestMonthStatus ? ` (${esc(f.latestMonthStatus)}, finished books through ${esc(f.lastFinishedMonth)})` : ''}: ${f.figures.length} headline figures, ${F.plural(f.byMonth.length, 'month', 'months')}${(f.statement || []).length ? `, ${f.statement.length} statement lines` : ''}${f.units ? `, ${f.units.length} ${esc(f.unitsAreCalled)}` : ''}${f.rentals ? `, ${F.plural(f.rentals.byMonth ? f.rentals.byMonth.length : f.rentals.periods[0].rankedByBookings.length, 'rental', 'rentals')} and their bookings` : ''}. The question and these figures are read once, inside our own hosting, and are not kept or used to train anything. Written by a computer: check a number against its page before you act on it.</p></details>
     </div>`;
   document.body.appendChild(w); document.documentElement.setAttribute('data-eai', '1');
   const input = w.querySelector('#ask-q'), bd = w.querySelector('.eai-bd'), chips = w.querySelector('.ask-chips');
   const say = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; bd.appendChild(p); bd.scrollTop = bd.scrollHeight; return p; };
   if (talk.length) { for (const [cls, text] of talk) say(cls, text); chips.hidden = true; }
-  else say('eai-a eai-hello', `Hello${ctxNow.s.user && ctxNow.s.user.first ? ', ' + ctxNow.s.user.first : ''}. Ask me about the figures on your pages.`);
+  else say('eai-a eai-hello', `Hello${ctxNow.s.user && ctxNow.s.user.first ? ', ' + ctxNow.s.user.first : ''}. ${f.programResults ? 'The program totals here are published results and every business is made up. Ask me anything about them.' : PROSPECT ? 'The numbers here are samples. Ask me anything about them.' : 'Ask me about the figures on your pages.'}`);
   const ask = async text => {
     const q = String(text || '').trim();
     if (q.length < 3 || busy) return;
@@ -95,7 +100,7 @@ export function open() {
     let answer = '', ok = false;
     try {
       const sheet = facts(ctxNow), on = pageName(); if (on) sheet.pageOpen = on;
-      const r = await fetch('/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, facts: sheet }) });
+      const r = await fetch(PROSPECT ? 'ask' : '/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q, facts: sheet }) });
       const d = await r.json().catch(() => ({}));
       ok = !!(r.ok && d.ok); answer = ok ? d.answer : (d.why || (r.status === 401 ? 'Your sign-in has ended. Sign in again to ask.' : 'The answer did not come back. Try again.'));
     } catch (e) { answer = 'The answer did not come back. Check your connection and try again.'; }

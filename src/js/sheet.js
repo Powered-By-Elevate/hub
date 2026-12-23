@@ -131,8 +131,25 @@ export function sheet(q, s) {
       const v = q.sum(l.id, w), p = ya.length ? q.sum(l.id, ya) : 0;
       if (v || p) out.statement.push({ line: l.name, thisYearToDate: r0(v), ...(ya.length ? { sameMonthsLastYear: r0(p) } : {}) });
     }
+    /* the costs in order of size: asked where the money goes, the model answered with the overhead total and passed over a
+       larger direct cost (2026-12-23) */
+    const cost = (s.statement.pl || []).filter(l => l.kind === 'cost').map(l => ({ name: l.name, amount: r0(q.sum(l.id, w)) })).filter(c => c.amount > 0).sort((x, y) => y.amount - x.amount), all = cost.reduce((t, c) => t + c.amount, 0);
+    if (cost.length > 1) out.whereTheMoneyGoes = { period: PERIODS[1][1](m), largestFirst: cost.map(c => ({ ...c, percentOfAllCosts: Math.round(c.amount / all * 1000) / 10 })) };
     for (const l of s.statement.bs || []) { const v = q.bal(l.id, m); if (v) out.balances.push({ line: l.name, at: `end of ${F.monthName(m, true)}`, value: r0(v) }); }
   }
+  /* the plan beside what happened, over the months the plan covers, the same comparison the budget page draws. Said in
+     words too, because a model asked "how far off plan" subtracted the wrong way round */
+  try {
+    const w = q.unitScoped ? [] : q.window('ytd', m).filter(x => q.sum('rev', [x], q.scopeEntities, 'bud') !== 0);
+    if (w.length) {
+      const names = Object.fromEntries(((s.statement || {}).pl || []).map(l => [l.id, l.name])), cost = { cor: 1, oh: 1 };
+      out.planAgainstActual = { period: `${F.monthName(w[0], true)} through ${F.monthName(w[w.length - 1], true)}`,
+        lines: [['rev', 'Revenue'], ['cor', 'Direct cost'], ['gp', 'Gross profit'], ['oh', 'Overhead'], ['ni', 'Net income']].map(([id, n]) => {
+          const a = q.sum(id, w), b = q.sum(id, w, q.scopeEntities, 'bud'), v = a - b;
+          return { line: names[id] || n, actual: r0(a), plan: r0(b), difference: `${F.exact(Math.abs(v), 0)} ${v >= 0 ? 'over' : 'under'} plan, which is ${v >= 0 === !cost[id] ? 'better' : 'worse'}` }; }),
+        revenueByMonth: w.map(x => ({ month: F.monthName(x, true), actual: r0(q.sum('rev', [x])), plan: r0(q.sum('rev', [x], q.scopeEntities, 'bud')) })) };
+    }
+  } catch (e) { /* no plan in this view */ }
   /* A client whose books are not connected has no revenue, cost, profit or cash to speak of. A sheet of zeros would
      be read as "you made nothing", so the money is left out and the sheet says why (found on True North, 2026-12-14:
      asked about revenue, the answer listed $0 for every month). What they do have, their work, stays. */
@@ -169,6 +186,7 @@ export function sheet(q, s) {
   /* keep the sheet inside what the portal reads at once: the long lists give way first, the rentals' rankings last */
   const over = () => JSON.stringify(out).length > ROOM;
   if (over() && out.marketing) out.marketing.periods = out.marketing.periods.slice(0, 1);
+  if (over() && out.planAgainstActual) delete out.planAgainstActual.revenueByMonth;
   if (over() && out.pipeline) out.pipeline.largest = out.pipeline.largest.slice(0, 3);
   while (over() && out.units && out.units.length > 4) out.units = out.units.slice(0, Math.floor(out.units.length * .7));
   if (over()) { delete out.units; if (out.balances) out.balances = out.balances.slice(0, 8); }

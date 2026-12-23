@@ -48,6 +48,29 @@ function measure(p) {
     contracts: list.flatMap(b => (b.contracts || []).map(c => ({ ...c, b }))).sort((x, y) => y.month.localeCompare(x.month)) };
 }
 
+/* the same businesses as plain named figures, for Elevate AI: counted and ranked here, so an answer has nothing left to work out */
+export function programFacts(p, company) {
+  const m = measure(p), r = Math.round, end = F.monthName(p.months[m.n - 1], true), plain = h => h.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const rank = (f, dir = -1) => m.list.slice().sort((a, b) => dir * (f(a) - f(b))).slice(0, 5).map(b => b.name);
+  return { company, latestMonth: end, booksReconciledThrough: end, unitsAreCalled: 'businesses',
+    note: `The ${m.list.length} businesses are made up for this demo. programResults are the program's own published numbers and are real: never add the two together. The person asking runs the program, so the businesses are "they", never "you".`,
+    programResults: { title: p.published.title, source: p.published.note, list: [...p.published.facts, ...(p.published.more || [])].map(f => ({ result: f.k, value: f.v, ...(f.sub ? { note: f.sub } : {}) })) },
+    figures: [['Businesses in the demo', m.list.length, 'count'], ['Sales of all the businesses together', r(m.year), 'money'], ['Jobs added since joining', m.jobs, 'count'], ['Contracts won', m.won, 'money'], ['Loans', m.loans, 'money'],
+      ['Businesses with every contract paper in hand', m.ready.length, 'count'], ['Businesses missing only financial statements', m.nearly.length, 'count'], ['Businesses missing another paper', m.other.length, 'count']]
+      .map(([figure, value, kind]) => ({ figure, value, kind, period: /^(Business|Loans)/.test(figure) ? `as of ${end}` : /^Jobs/.test(figure) ? 'since each business joined the program' : `the 12 months ending ${end}` })),
+    byMonth: p.months.map((x, i) => ({ month: F.monthName(x, true), salesOfAllBusinesses: r(sum(m.list.map(b => b.sales[i]))), sameMonthAYearBefore: r(sum(m.list.map(b => b.prior[i]))) })),
+    needsALook: m.hands.map(h => `${h.b.name}: ${plain(h.why)}`),
+    contractPapers: { needed: p.papers.map(x => x.name), readyNow: m.ready.map(b => b.name), missingOnlyStatements: m.nearly.map(b => b.name) },
+    contractsWon: m.contracts.map(c => ({ business: c.b.name, amount: c.amount, month: F.monthName(c.month, true), ...(c.from ? { from: c.from } : {}) })),
+    ranked: { largestSales: rank(b => b.year), fastestGrowing: rank(b => b.growth || 0), salesFallingMost: m.list.filter(b => b.growth < 0).sort((a, b) => a.growth - b.growth).map(b => b.name),
+      leastCash: rank(b => b.cashDays, 1), mostJobsAdded: rank(b => b.jobs), bestProfitMargin: rank(b => b.margin) },
+    units: m.list.slice().sort((a, b) => b.year - a.year).map(b => ({ name: b.name, kind: b.kind, town: b.town, program: b.track, joined: F.monthName(b.joined, true), salesLast12Months: r(b.year), salesTheYearBefore: r(b.before),
+      salesChangePercent: Number.isFinite(b.growth) ? r(b.growth * 1000) / 10 : null, latestMonthSales: r(b.last), profitMarginPercent: b.margin, daysOfCash: b.cashDays, jobsNow: b.jobsNow, jobsAdded: b.jobs,
+      ...(b.won ? { contractsWon: b.won } : {}), ...(b.loan ? { loan: b.loan } : {}), ...(b.late ? { customersOweLate: b.late } : {}), papersMissing: b.missing.length ? b.missingNames : 'none, every contract paper is in hand',
+      ...(b.creep ? { costGoingUp: `${b.creep.what} takes ${b.creep.points} cents more of every sales dollar than last year, about ${F.usd(b.creepCost)} a year` } : {}),
+      ...(b.bid ? { biddingOn: `${F.usd(b.bid.amount)} from ${b.bid.from}, due ${dayOf(b.bid.due)}` } : {}) })) };
+}
+
 const stamp = p => `Books through ${esc(F.monthName(p.months[p.months.length - 1], true))}<br>Made-up businesses`;
 const grew = g => !Number.isFinite(g) ? '' : `<span class="${g >= 0 ? 'cm-up' : 'cm-down'}">${g >= 0 ? 'up' : 'down'} ${F.pct(Math.abs(g) * 100, 0)}</span>`;
 const handRow = h => `<div class="cm-task" data-click="business:${esc(h.b.id)}" tabindex="0">${U.statusTag(h.tag, h.kind)}
