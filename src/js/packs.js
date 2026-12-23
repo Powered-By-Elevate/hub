@@ -419,7 +419,9 @@ const DEFAULTS = [
 export function packs(q, s) {
   const c = facts(q, s), H = HOLDS[q.ind.id] || HOLDS.default;
   const end = yearEnd(q), yc = end && end !== c.m ? facts(q, s, end) : c, extra = s.industry.packs ? [] : [...(end && c.hasBs ? [TAX] : []), ...(q.ind.id === 'construction' ? [BOND] : [])];
-  return [FIX, ...(s.industry.packs || DEFAULTS), ...extra].map(p => [p, p.year ? yc : c]).map(([p, c]) => ({ ...p, c, pages: (Array.isArray(p.pages) ? p.pages : H[p.id] || []).filter(id => P[id]).map(id => { const x = P[id](c); return x ? { id, ...x } : null; }).filter(Boolean) })).filter(p => p.pages.length && (p.id !== 'fix' || p.pages[0].id === 'fix') && (p.id !== 'bond' || p.pages[0].id === 'wip'));   // a month with nothing to fix has no list
+  /* a client's own Hub keeps the packs it was shown until Matt releases the new ones to it: `packs: "all"` in its settings file */
+  const t = s.tenant, held = !!(t && typeof t.signout === 'string' && t.packs !== 'all');
+  return (held ? (s.industry.packs || DEFAULTS) : [FIX, ...(s.industry.packs || DEFAULTS), ...extra]).map(p => [p, p.year ? yc : c]).map(([p, c]) => ({ ...p, c, pages: (Array.isArray(p.pages) ? p.pages : H[p.id] || []).filter(id => P[id]).map(id => { const x = P[id](c); return x ? { id, ...x } : null; }).filter(Boolean) })).filter(p => p.pages.length && (p.id !== 'fix' || p.pages[0].id === 'fix') && (p.id !== 'bond' || p.pages[0].id === 'wip'));   // a month with nothing to fix has no list
 }
 
 const pal = s => { const p = s.data.brand.palette, ok = v => (/^#[0-9a-f]{3,8}$/i.test(v || '') ? v : '#176599'); return `--pk-a:${ok(p.accent)};--pk-d:${ok(p.accentDeep)};--pk-l:${ok(p.accentLift)};--pk-t:${ok(p.tint)};--pk-n:${ok(p.navy)}`; };
