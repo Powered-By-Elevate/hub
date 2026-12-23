@@ -238,7 +238,7 @@
       "headline": {
         "metric": "salesPerSqft",
         "label": "Sales per sq ft",
-        "says": "The estate trades at {v} a square foot"
+        "says": "Your stores sell {v} a square foot"
       },
       "kpis": [
         "revenue",

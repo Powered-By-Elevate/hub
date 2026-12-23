@@ -971,7 +971,7 @@ category.answer = ctx => {
   }
   const rows = q.unitRows().filter(r => r.f.sqft);
   const best = rows.slice().sort((a, b) => (b.f.sales / b.f.sqft) - (a.f.sales / a.f.sqft))[0];
-  return `The estate trades at <b>${F.exact(sp.value)}</b> per square foot, and the average sale is
+  return `Your stores sell <b>${F.exact(sp.value)}</b> per square foot, and the average sale is
     <b>${F.exact(bk.value, 2)}</b>. <b>${esc(best ? best.name : '')}</b> is the densest at
     <b>${F.exact(best ? best.f.sales * 12 / best.f.sqft : 0)}</b>.`;
 };

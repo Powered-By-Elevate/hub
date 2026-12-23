@@ -424,8 +424,8 @@
 @keyframes m-mark-in { from { opacity: 0; } }
 /* a laptop or a tablet: the mark gives the company's name its room and stays clear of the stamp */
 @media (max-width: 1420px) {
-  :root[data-look="modern"][data-mark]:not([data-phone]) .m-wing { width: 104px; right: 218px; }
-  :root[data-look="modern"][data-mark="wide"]:not([data-phone]) .m-wing { width: 132px; right: 218px; }
+  :root[data-look="modern"][data-mark]:not([data-phone]) .m-wing { width: 94px; right: 262px; }
+  :root[data-look="modern"][data-mark="wide"]:not([data-phone]) .m-wing { width: 118px; right: 262px; }
 }
 @media (max-width: 1320px) {
   :root[data-look="modern"][data-mark]:not([data-phone]) .cm-h1 { font-size: 45px; }
