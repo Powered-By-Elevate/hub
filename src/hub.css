@@ -188,6 +188,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .rail-mark img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
 .rail-mark svg { width: 100%; height: 100%; }
 
+/* a client's whole logo, mark over wordmark, on the dark menu (brand.logoStack) */
+.rail-head.is-stack { flex-direction: column; gap: 12px; padding: 20px 18px 14px; text-align: center; }
+.rail-stack { display: block; width: 100%; max-width: 168px; max-height: 140px; object-fit: contain; }
+
 .rail-name { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; line-height: 1.2; }
 .rail-sub { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: rgba(255, 255, 255, .55); margin-top: 2px; }
 

@@ -98,6 +98,7 @@ export function brand(b, fallback) {
     logoDark: image(src.logoDark),
     logoWide: image(src.logoWide),
     logoWideOn: src.logoWideOn === 'accent' ? 'accent' : '',
+    logoStack: image(src.logoStack),
     hero: image(src.hero),
     watermark: image(src.watermark),
     motif: image(src.motif),

@@ -28,6 +28,7 @@ const hostile = Safe.brand({
   watermark: '//evil.example/z.png',
   look: 'bright" data-x="',
   logoWideOn: 'accent" x="',
+  logoStack: 'https://evil.example/stack.svg',
   series: { light: ['#0094C8', 'red', '#12', 'url(x)'], dark: 'nope' },
 }, base);
 
@@ -39,7 +40,7 @@ ok(hostile.mono === 'b', 'a monogram keeps letters and digits only');
 ok(hostile.shape === 'hex', 'an unknown shape falls back');
 ok(!markup(hostile.type.display.replace(/["',]/g, '')) && hostile.type.display === base.type.display, 'a typeface that is not a font list falls back');
 ok(hostile.type.google === base.type.google, 'a font request that could end the address falls back');
-ok(hostile.logo === null && hostile.logoDark === null && hostile.logoWide === null, 'a logo on another host, a script address and a non-image are all dropped');
+ok(hostile.logo === null && hostile.logoDark === null && hostile.logoWide === null && hostile.logoStack === null, 'a logo on another host, a script address and a non-image are all dropped');
 ok(hostile.hero === null && hostile.watermark === null, 'a hero that breaks out of url() and a protocol-relative image are dropped');
 ok(hostile.look === '' && hostile.logoWideOn === '', 'a look or rail setting is one of its known words');
 ok(hostile.series.light.length === 1 && hostile.series.light[0] === '#0094C8' && hostile.series.dark.length === 0, 'chart colours keep the hex codes only');

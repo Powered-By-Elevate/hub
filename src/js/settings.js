@@ -87,6 +87,7 @@ export class Settings {
         look: brand.look || '',
         logoWide: brand.logoWide || null,
         logoWideOn: brand.logoWideOn || '',   /* 'accent': a white wordmark, set on the brand colour as their site header does */
+        logoStack: brand.logoStack || null,   /* the whole logo, mark over wordmark, drawn for the dark menu: takes the place of the small mark and the typed name */
         hero: brand.hero || null,
         series: brand.series || null,
         rider: !!brand.rider,                 /* the charm on line charts: off unless the brand asks */

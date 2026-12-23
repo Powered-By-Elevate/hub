@@ -567,7 +567,9 @@ function rail(pages) {
     ? app.cfg.product.pages[app.page].module
     : (app.page === 'ops-detail' ? 'ops' : app.page === 'hr-person' ? 'people' : 'start');
   const wide = s.data.brand.look === 'bright' && s.data.brand.logoWide;
-  return `${wide ? `<div class="rail-head is-wide${s.data.brand.logoWideOn === 'accent' ? ' on-accent' : ''}"><img class="rail-logo" src="${esc(s.data.brand.logoWide)}"
+  const stack = !wide && s.data.brand.look !== 'bright' && s.data.brand.logoStack;
+  return `${stack ? `<div class="rail-head is-stack"><img class="rail-stack" src="${esc(stack)}"
+      alt="${esc(s.data.company)}"><div class="rail-sub">${esc(s.data.productName)}</div></div>` : wide ? `<div class="rail-head is-wide${s.data.brand.logoWideOn === 'accent' ? ' on-accent' : ''}"><img class="rail-logo" src="${esc(s.data.brand.logoWide)}"
       alt="${esc(s.data.company)}"><div class="rail-sub${String(s.data.productName).length > 16 ? ' is-long' : ''}">${esc(s.data.productName)}</div></div>` : `<div class="rail-head">
       <span class="rail-mark">${s.data.brand.logo
       ? `<img src="${esc(s.data.brand.logo)}" alt="">` : brandMark(s.data.brand, 34)}</span>
