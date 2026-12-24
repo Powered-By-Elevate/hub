@@ -137,6 +137,20 @@ function findings(c) {
   try { q.setView({ month: c.m }); return needsALook({ q, s, cfg: s.cfg }); } catch (e) { return []; } finally { q.setView({ month: was }); }
 }
 
+/* the list itself, apart from the page that draws it: the monthly email is written from this too (the portal's
+   _monthly.js), so the page and the email say the same. A test company's cards are not the client's and stay out. */
+export function fixList(q, s, asOf = '') {
+  const c = facts(q, s, asOf), was = q.view.month; let all;
+  try { all = findings(c); } finally { q.setView({ month: was }); }
+  if (q.data.spend && q.data.spend.test) all = all.filter(f => f.id !== 'receipts' && f.id !== 'idle-cards');
+  const worth = f => (Number.isFinite(f.value) && f.value > .5 && f.value < 1e14 && !MONEYLESS.includes(f.id) ? f.value : null);
+  const items = all.slice(0, 6).map(f => ({ name: f.name, why: f.why.trim().replace(/<i>.*?<\/i>/g, '').replace(/^[a-z]/, x => x.toUpperCase()), worth: worth(f),
+    step: f.tag === 'Overrun' && /^finished/.test(f.why.trim()) ? 'It is done, so carry what it taught you into the next bid.' : STEP[f.tag] || '' }));
+  return { month: c.m, open: c.open, items, more: all.length - items.length, sum: items.reduce((t, x) => t + (x.worth || 0), 0) };
+}
+/* findings ordered by a count (how many cards, how many tasks): a count is never money */
+const MONEYLESS = ['idle-cards', 'late-tasks'];
+
 /* the last month of the last full year in the books: what a tax return is made from */
 function yearEnd(q) {
   const upTo = q.closed && q.months.includes(q.closed) ? q.closed : q.view.month;
@@ -181,13 +195,10 @@ const P = {
     return { t: 'Work in progress', csv: T.csv, html: lead(`<b>${F.plural(J.length, `open ${c.s.industry.unit.one}`, `open ${c.s.industry.unit.many}`)}</b> with <b>${F.money(left)}</b> still to earn. Billing runs ${F.money(Math.abs(net))} ${net >= 0 ? 'ahead of' : 'behind'} the work.`) + T.html };
   },
   fix(c) {
-    const all = findings(c), top = all.slice(0, 6); if (!top.length) return null;
-    const said = f => f.why.trim().replace(/<i>.*?<\/i>/g, '').replace(/^[a-z]/, x => x.toUpperCase());
-    const step = f => (f.tag === 'Overrun' && /^finished/.test(f.why.trim()) ? 'It is done, so carry what it taught you into the next bid.' : STEP[f.tag]);
-    const worth = f => (Number.isFinite(f.value) && f.value > .5 && f.value < 1e14 ? f.value : null), sum = top.reduce((t, f) => t + (worth(f) || 0), 0);
-    const T = table([{ n: '' }, { n: 'At stake', f: v => (v === null ? '' : F.money(v)) }], top.map((f, i) => ({ v: [`<b>${i + 1}. ${esc(f.name)}</b><small>${said(f)}.${step(f) ? ` ${esc(step(f))}` : ''}</small>`, worth(f)] })), 'pk-fix');
+    const { items: top, more, sum } = fixList(c.q, c.s, c.m); if (!top.length) return null;
+    const T = table([{ n: '' }, { n: 'At stake', f: v => (v === null ? '' : F.money(v)) }], top.map((f, i) => ({ v: [`<b>${i + 1}. ${esc(f.name)}</b><small>${f.why}.${f.step ? ` ${esc(f.step)}` : ''}</small>`, f.worth] })), 'pk-fix');
     return { t: 'What to fix first', csv: T.csv, html: lead(`${F.countWord(top.length, true)} ${top.length === 1 ? 'thing is' : 'things are'} worth your time first${sum ? `, with about <b>${F.money(sum)}</b> at stake${top.length > 1 ? ' between them' : ''}` : ''}.`) + T.html
-      + (all.length > top.length ? `<p class="pk-lead" style="margin-top:18px;font-size:13px">${F.countWord(all.length - top.length, true)} smaller ${all.length - top.length === 1 ? 'one is' : 'ones are'} on the dashboard under Start here.</p>` : '') };
+      + (more ? `<p class="pk-lead" style="margin-top:18px;font-size:13px">${F.countWord(more, true)} smaller ${more === 1 ? 'one is' : 'ones are'} on the dashboard under Start here.</p>` : '') };
   },
   summary(c) {
     const { S, m, ytd, ya, T, q } = c, rev = S('rev', ytd), ni = S('ni', ytd), rM = S('rev', [m]), nM = S('ni', [m]);

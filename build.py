@@ -20,6 +20,7 @@ which is the only requirement Pages has.
 from __future__ import annotations
 
 import argparse
+import os
 import hashlib
 import http.server
 import json
@@ -197,9 +198,17 @@ def engine() -> None:
     """The portal's server reads figures with the page's own engine (tenant/portal/functions/_facts.js). Its copies
     are written here from src/js on every build, so the two cannot drift; test_mcp.mjs fails if they have."""
     out = HERE / "tenant" / "portal" / "functions" / "_engine"
-    out.mkdir(parents=True, exist_ok=True)
-    for name in ("query.js", "fmt.js", "sheet.js", "staymath.js", "mktmath.js"):
-        (out / name).write_bytes((HERE / "src" / "js" / name).read_bytes())
+    src, todo, done = HERE / "src" / "js", ["query.js", "sheet.js", "settings.js", "packs.js"], set()
+    while todo:   # each with every file it reads, so a new import never breaks the server's copy
+        name = todo.pop()
+        if name in done:
+            continue
+        done.add(name)
+        body = (src / name).read_bytes()
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        (out / name).write_bytes(body)
+        for ref in re.findall(r"""(?:from|import)\s+['"](\.[^'"]+)['"]""", body.decode()):
+            todo.append(os.path.relpath(((src / name).parent / ref).resolve(), src).replace(os.sep, "/"))
 
 
 def main() -> None:

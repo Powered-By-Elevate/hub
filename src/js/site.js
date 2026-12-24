@@ -18,6 +18,8 @@
 
 /* Matt, 2026-12-11: a personalized prospect demo on demo.elevatemanagedservices.com is locked the same way, with
    "the ability to wire in integrations turned off so that it cant be used and actually work". */
+/* the portal's server runs this file too, to write the monthly email, and there is no address bar there */
+const location = globalThis.location || { pathname: '', search: '', hostname: '' };
 export const PUBLIC = /\/demo(\/|$)/.test(location.pathname) || /[?&]public\b/.test(location.search)
   || /^demo\.|(^|\.)elevate-demos\.pages\.dev$/.test(location.hostname);
 
