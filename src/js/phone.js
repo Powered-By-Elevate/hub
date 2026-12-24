@@ -302,7 +302,7 @@ function home(ctx, app) {
     <section class="ph-hero"><span class="ph-eyebrow">Profit · ${esc(per.label)}</span>
       <strong>${F.money(ni)}</strong>${per.note ? `<sub class="ph-sub0">${esc(per.note)}</sub>` : ''}<p>${line}</p>
       ${Number.isFinite(kept) ? `<div class="ph-meter"><i style="width:${Math.max(0, Math.min(100, kept * 100)).toFixed(0)}%"></i></div>` : ''}
-      ${open ? `<span class="ph-tag">${per.note ? esc(F.monthName(per.month)) : 'This month'} is still being reconciled</span>` : ''}</section>
+      ${open ? `<span class="ph-tag">${per.note ? esc(F.monthName(per.month)) : 'This month'} ${q.reconClose ? 'is still being reconciled' : 'is not signed off yet'}</span>` : ''}</section>
     <div class="ph-grid">
       ${tile('Income', F.money(rev), q.view.basis !== 'month' && ago > 0 ? chip((rev - ago) / ago * 100) + ' vs last year' : '')}
       ${tile('Costs', F.money(cost))}
@@ -316,8 +316,8 @@ function home(ctx, app) {
     <section class="ph-card"><h3>Income by month</h3>${bars(q)}</section>
     ${todo ? `<button class="ph-card ph-nudge" data-act="ptab" data-arg="todo"><span class="ph-dot warn"></span>
       <div><b>${todo} ${todo === 1 ? 'question needs' : 'questions need'} your answer</b><span>It takes a minute and keeps the books moving</span></div>${icon('chevron', 18)}</button>` : ''}
-    ${closed ? `<section class="ph-card ph-status"><span class="ph-dot good"></span><div><b>Books reconciled through ${esc(F.monthName(closed, true))}</b>
-      <span>Every account checked against its statement</span></div></section>` : ''}
+    ${closed ? `<section class="ph-card ph-status"><span class="ph-dot good"></span><div><b>Books ${q.reconClose ? 'reconciled' : 'signed off'} through ${esc(F.monthName(closed, true))}</b>
+      <span>${q.reconClose ? 'Every account checked against its statement' : 'Later months can still move'}</span></div></section>` : ''}
     ${soon}`;
 }
 

@@ -720,6 +720,8 @@ export function pipeline(ctx) {
   });
   const widest = Math.max(1, ...byStage.map(x => x.value));
 
+  /* a source that keeps no creation date says how long ago each row was last touched instead */
+  const touched = p.ageIs === 'touched';
   const ageRows = p.rows.slice().sort((a, b) => b.age - a.age).slice(0, 5);
   /* a profile may name where its pipeline lives (a tourism office's group
      leads are in its sales CRM, not the first marketing tool in the list) */
@@ -732,7 +734,7 @@ export function pipeline(ctx) {
     return Object.entries(why).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
   })();
   const byMonth = {};
-  for (const r of p.rows) byMonth[r.close] = (byMonth[r.close] || 0) + r.weighted;
+  for (const r of p.rows) if (r.close) byMonth[r.close] = (byMonth[r.close] || 0) + r.weighted;
   const landMonths = Object.keys(byMonth).sort();
 
   /* ⚖️ The calm pass (Matt, 2026-11-16). One question: will the pipeline land
@@ -767,7 +769,7 @@ export function pipeline(ctx) {
   });
   const stuck = M.section({
     title: 'What has stopped moving', src: crm,
-    note: `${p.rows.filter(r => r.age > 120).length} of ${p.rows.length} ${noun.many} are past 120 days. The slowest are below, the oldest first.`,
+    note: `${p.rows.filter(r => r.age > 120).length} of ${p.rows.length} ${noun.many} ${touched ? 'have not been touched in 120 days. The ones left longest are below.' : 'are past 120 days. The slowest are below, the oldest first.'}`,
     body: `<div class="cm-tasks">${ageRows.map(r => `<div class="cm-task is-static">
       ${U.statusTag(`${F.plural(r.age, 'day', 'days')}`, r.age > 120 ? 'bad' : r.age > 60 ? 'warn' : '')}
       <span class="t"><b>${esc(r.name)}</b><span>${esc(r.stage)} · ${F.money(r.value)}</span></span>
@@ -779,7 +781,7 @@ export function pipeline(ctx) {
     body: U.table({ cols: [{ name: 'Owner', w: '28%' }, { name: 'Open', n: true }, { name: 'Weighted', n: true, wide: true }, { name: 'Won', n: true }, { name: 'Win rate', n: true }],
       rows: (p.owners || []).map(o => ({ cells: [`<b>${esc(o.name)}</b><div class="sub">${F.num(o.open)} open · ${F.num(Number(o.won) + Number(o.lost))} closed</div>`,
         F.money(o.openValue), F.money(o.weighted), F.money(o.wonValue),
-        `<span class="${o.winRate >= 40 ? 'delta up' : o.winRate < 25 ? 'delta down' : 'delta flat'}">${F.pct(o.winRate, 0)}</span>`] })) }),
+        Number(o.won) + Number(o.lost) ? `<span class="${o.winRate >= 40 ? 'delta up' : o.winRate < 25 ? 'delta down' : 'delta flat'}">${F.pct(o.winRate, 0)}</span>` : '—'] })) }),
     fold: lostRows.length ? C.hbars({ rows: lostRows, fmt: v => F.money(v) }) : '',
     foldLabel: 'Why we lose',
   });
@@ -787,11 +789,11 @@ export function pipeline(ctx) {
     title: 'When it lands', src: crm, note: `Weighted value by the month each ${noun.one} is expected to close.`,
     body: C.bars({ values: landMonths.map(m => byMonth[m]), labels: landMonths.map(m => F.monthName(m)), fmt: v => F.money(v), height: 200 }),
     fold: U.table({
-      cols: [{ name: named ? noun.one[0].toUpperCase() + noun.one.slice(1) : 'Opportunity' }, { name: 'Stage' }, { name: 'Owner' }, { name: 'Source' }, { name: 'Age', n: true },
+      cols: [{ name: named ? noun.one[0].toUpperCase() + noun.one.slice(1) : 'Opportunity' }, { name: 'Stage' }, { name: 'Owner' }, { name: 'Source' }, { name: touched ? 'Last touched' : 'Age', n: true },
         { name: 'Value', n: true }, { name: 'Weighted', n: true }, { name: 'Expected', n: true }],
       rows: p.rows.slice().sort((a, b) => b.weighted - a.weighted).map(r => ({ cells: [`<b>${esc(r.name)}</b>`,
         U.statusTag(r.stage, r.weight >= 1 ? 'good' : ''), esc(r.owner), esc(r.source),
-        `<span class="${r.age > 120 ? 'delta down' : ''}">${F.num(r.age)}d</span>`, F.money(r.value), F.money(r.weighted), esc(F.monthName(r.close, true))] })) }),
+        `<span class="${r.age > 120 ? 'delta down' : ''}">${F.num(r.age)}d</span>`, F.money(r.value), F.money(r.weighted), r.close ? esc(F.monthName(r.close, true)) : '—'] })) }),
     foldLabel: `Every ${noun.one} (${p.rows.length})`,
   });
   return M.page(M.head({ eyebrow: 'Pipeline', title,

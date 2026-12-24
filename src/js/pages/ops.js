@@ -1941,7 +1941,9 @@ export function people(ctx) {
        average of each job's own percentage: a $12M job half done and a $200K
        job finished do not average to three quarters complete. */
     complete: o.contract ? o.earned / o.contract * 100 : null,
-  })).sort((a, b) => b.rev - a.rev);
+  })).sort((a, b) => (!a.name - !b.name) || b.rev - a.rev);      /* work nobody is named on goes last, and is nobody's */
+  const named = owners.filter(o => o.name);
+  for (const o of owners) if (!o.name) o.name = 'No one assigned';
 
   if (!owners.length) {
     return pageHead({ eyebrow: 'Operations', title: 'Who carries what' }) +
@@ -1953,7 +1955,7 @@ export function people(ctx) {
   const totalCor = owners.reduce((a, o) => a + o.cor, 0);
   const houseGm = totalRev ? (totalRev - totalCor) / totalRev * 100 : 0;
   const avg = totalRev / owners.length;
-  const most = owners[0], least = owners[owners.length - 1];
+  const most = named[0] || owners[0], least = named.filter(o => o.rev > 0 && o !== most).pop();
   const withGm = owners.filter(o => Number.isFinite(o.gm));
   const weakest = withGm.length ? withGm.slice().sort((a, b) => a.gm - b.gm)[0] : null;
   const behind = owners.filter(o => o.position < 0);
@@ -1971,10 +1973,10 @@ export function people(ctx) {
     answer: owners.length === 1
       ? `<b>${esc(most.name)}</b> carries <b>${countUnits(rows.length, ind)}</b> and
       <b>${F.money(totalRev)}</b>, at <b>${F.pct(houseGm)}</b> margin.`
-      : `<b>${owners.length}</b> ${F.noun(owners.length, 'person', 'people')} carry <b>${rows.length}</b> ${unitN} and
-      <b>${F.money(totalRev)}</b> between them, at <b>${F.pct(houseGm)}</b> margin.
-      <b>${esc(most.name)}</b> carries the most at <b>${F.money(most.rev)}</b>, which is
-      <b>${F.ratio(least.rev ? most.rev / least.rev : 0)}</b> what ${esc(least.name)} carries.
+      : `<b>${named.length}</b> ${F.noun(named.length, 'person', 'people')} carry <b>${rows.length - owners.filter(o => !named.includes(o)).reduce((a, o) => a + o.units, 0)}</b> ${unitN} and
+      <b>${F.money(named.reduce((a, o) => a + o.rev, 0))}</b> between them, the house at <b>${F.pct(houseGm)}</b> margin.
+      <b>${esc(most.name)}</b> carries the most at <b>${F.money(most.rev)}</b>, ${least ? `which is
+      <b>${F.ratio(most.rev / least.rev)}</b> what ${esc(least.name)} carries.` : 'the only one with revenue in the window.'}
       ${weakest && weakest.gm < houseGm - 2
       ? `<b>${esc(weakest.name)}</b> is the one to look at: <b>${F.pct(weakest.gm)}</b> margin against the house's <b>${F.pct(houseGm)}</b>.`
       : `Margin is within two points of the house across everyone.`}`,

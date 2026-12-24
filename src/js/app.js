@@ -477,8 +477,10 @@ function sourceLine(page) {
     const on = ids.map(id => id && app.s.isOn(id) && app.s.connector(id)).filter(Boolean).map(c => c.name);
     return on.length ? `Read from ${esc(on.join(' \u00b7 '))}.` : '';
   }
-  const cats = SOURCE_CATS[mod];
+  let cats = SOURCE_CATS[mod];
   if (!cats) return '';
+  /* on a client's Hub the money on a job is the ledger's, and the job system fills in the rest */
+  if (mod === 'ops' && app.s.tenant && (app.q.data.unitFacts || []).some(f => f.k === 'earned')) cats = ['finance', ...cats];
   /* On a client's own Hub, software the portal can connect by itself is named only once it IS connected: the
      settings a client starts from list their industry's usual software, and the header once said a builder's
      figures were "Read from Xero · Square" when only Procore was connected (Momo's walk, 2026-12-14). */
@@ -1108,6 +1110,9 @@ function liveConnections() {
       const add = (Array.isArray(d.added) ? d.added : []).filter(id => /^[a-z0-9-]{1,40}$/.test(id));
       app.s.added = new Set(add); app.s.canTurnOn = new Set(d.admin === true && Array.isArray(d.canTurnOn) ? d.canTurnOn : []); app.s.staff = d.admin === true; app.s.via = d.via || {};
       if (add.length) app.s.tenant.waiting = [...new Set([...(app.s.tenant.waiting || []), ...add])];
+      /* a client whose settings name its real software (tenant.only): a sign-in made to try another one is not its connection */
+      const only = app.s.tenant.only;
+      if (Array.isArray(only)) for (const id of Object.keys(d.connected)) if (!only.includes(id)) delete d.connected[id];
       app.s.live = d.connected; if (app.page) render(); } })
     .catch(() => { /* the page keeps what the build says */ });
 }
