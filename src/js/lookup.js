@@ -22,6 +22,7 @@ const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== 
 const cap = (v, n = 90) => (typeof v === 'string' && v.length > n ? v.slice(0, n - 1).trimEnd() + '…' : v);
 
 const BOOKS = /^fin-(dash|pl|statements|margin|cash|balance)/;   // a person with only their own card has no books
+const COSTS = ['cor', 'oh', 'dep', 'int'];   // every cost line once: overhead is already the sum of its own lines
 export function tables(q, s) {
   const d = q.data, out = [], pages = new Set(s.pages().map(p => p.id)), can = re => [...pages].some(p => re.test(p));
   /* no currency, no tables: nearly every one holds money. The whole company's own lists go to those who see all of it */
@@ -39,11 +40,12 @@ export function tables(q, s) {
     if (q.unitScoped || !s.statement || !(d.pl || []).length || !can(BOOKS)) return;
     const pl = s.statement.pl || [], has = pl.filter(l => months.some(m => Math.abs(q.sum(l.id, [m])) > .005));
     add('profit and loss', 'what came in and every kind of cost (payroll, rent, insurance and so on) for the whole company by month, with the plan where there is one', months.flatMap(m => { const rev = q.sum('rev', [m]), ly = String(Number(m.slice(0, 4)) - 1) + m.slice(4), was = q.months.includes(ly);
-      return has.map(l => { const b = q.sum(l.id, [m], q.scopeEntities, 'bud'), v = q.sum(l.id, [m]); return { month: m, line: l.name, amount: r2(v), plan: b ? r2(b) : undefined, 'same month last year': was ? r2(q.sum(l.id, [ly])) : undefined, 'percent of revenue': rev && l.id !== 'rev' ? r2(v / rev * 100) : undefined }; }); }));
+      const spent = COSTS.reduce((t, id) => t + q.sum(id, [m]), 0), before = was ? COSTS.reduce((t, id) => t + q.sum(id, [ly]), 0) : 0;
+      return (spent ? [{ month: m, line: 'Total costs (everything spent)', amount: r2(spent), 'same month last year': was ? r2(before) : undefined, 'percent of revenue': rev ? r2(spent / rev * 100) : undefined }] : []).concat(has.map(l => { const b = q.sum(l.id, [m], q.scopeEntities, 'bud'), v = q.sum(l.id, [m]); return { month: m, line: l.name, amount: r2(v), plan: b ? r2(b) : undefined, 'same month last year': was ? r2(q.sum(l.id, [ly])) : undefined, 'percent of revenue': rev && l.id !== 'rev' ? r2(v / rev * 100) : undefined }; })); }));
     /* the whole company on one row a month, so "best month for margin" is a sort and not a sum across lines */
     const share = (v, rev) => (rev ? r2(v / rev * 100) : undefined);
     add('company by month', 'the company as a whole, one row a month: use this for best or worst months, margins and growth', months.map(m => { const v = id => q.sum(id, [m]), rev = v('rev'), some = id => has.some(l => l.id === id), ly = String(Number(m.slice(0, 4)) - 1) + m.slice(4), was = q.months.includes(ly) ? q.sum('rev', [ly]) : 0;
-      return { month: m, revenue: r2(rev), 'direct cost': some('cor') ? r2(v('cor')) : undefined, 'gross profit': some('gp') ? r2(v('gp')) : undefined, 'gross margin percent': some('gp') && some('cor') ? share(v('gp'), rev) : undefined, 'net income': some('ni') ? r2(v('ni')) : undefined, 'net margin percent': some('ni') ? share(v('ni'), rev) : undefined, 'revenue growth on last year percent': was ? r2((rev - was) / was * 100) : undefined }; }));
+      return { month: m, revenue: r2(rev), 'direct cost': some('cor') ? r2(v('cor')) : undefined, 'total costs': r2(COSTS.reduce((t, id) => t + v(id), 0)) || undefined, 'gross profit': some('gp') ? r2(v('gp')) : undefined, 'gross margin percent': some('gp') && some('cor') ? share(v('gp'), rev) : undefined, 'net income': some('ni') ? r2(v('ni')) : undefined, 'net margin percent': some('ni') ? share(v('ni'), rev) : undefined, 'revenue growth on last year percent': was ? r2((rev - was) / was * 100) : undefined }; }));
     if ((d.bs || []).length && can(/^fin-(balance|statements)/)) { const bs = s.statement.bs || [];
       add('balance sheet', 'every line of the balance sheet at the end of each month', months.flatMap(m => bs.map(l => { const v = q.bal(l.id, m); return v ? { month: m, line: l.name, balance: r2(v) } : null; }))); }
     if (can(/^fin-(cash|statements)/)) add('cash flow', 'cash in and out by month', (d.cash || []).filter(r => r.m <= q.view.month).map(r => ({ month: r.m, 'from operations': r.operating, 'from investing': r.investing, 'from financing': r.financing, 'cash at month end': r.balance })));
@@ -189,8 +191,10 @@ function ends(rows, lim, time, ranked) {
   if (time) return { rows: [rows[0], ...rows.slice(-(Math.max(lim, 13) - 1))], notShown: Math.max(0, rows.length - Math.max(lim, 13)) };
   return { rows: rows.slice(0, lim), ...(ranked ? { atTheOtherEndOfTheRanking: rows.slice(-2).reverse() } : {}), notShown: rows.length - lim };
 }
-const show = (k, v) => (typeof v === 'number' ? r2(v) : /^\d{4}-\d{2}$/.test(v) ? F.monthName(v, true) : v);
+/* whole dollars from a thousand up: a model copies 272,155 rightly and 272154.85 not always (seen 2026-12-24) */
+const show = (k, v) => (typeof v === 'number' ? (Math.abs(v) >= 1000 ? Math.round(v) : r2(v)) : /^\d{4}-\d{2}$/.test(v) ? F.monthName(v, true) : v);
 
+const DEAD = /void|cancel|reject|declin|withdrawn|superseded/i, isDead = r => typeof r.status === 'string' && DEAD.test(r.status), asksDead = t => DEAD.test(t || '');
 /* one lookup, run. What comes back always says how many rows matched and what they add up to, so nothing is left to add. */
 export function run(T, l, text = '') {
   const name = near(T.map(t => t.name), l && l.table), t = T.find(x => x.name === name); if (!t) return null;
@@ -203,6 +207,9 @@ export function run(T, l, text = '') {
     /* a status nobody asked for is left out: "the biggest change orders" is all of them */
     .filter(w => !(text && w.c === 'status' && w.op === '=' && typeof w.v === 'string' && !/\b(active|current|now|still|underway|going|overdue|past due|late|pending|waiting|live|running|left|outstanding)/i.test(text) && !bits(w.v).some(b => norm(text).includes(b.slice(0, 5)))));
   let rows = t.rows, missed = '';
+  /* what was thrown out is left out, and said: the biggest change order named live was a void one (2026-12-24) */
+  const dead = asksDead(text) || W.some(w => w.c === 'status' && DEAD.test(String(w.v))) ? [] : rows.filter(isDead);
+  if (dead.length) rows = rows.filter(r => !isDead(r));
   for (const w of W) { let hit = rows.filter(r => test(r[w.c], w.op, w.v));
     const text = !Array.isArray(w.v) && w.op === '=' && rows.some(r => typeof r[w.c] === 'string') && !/^\d{4}-\d{2}/.test(rows.find(r => r[w.c] !== undefined)[w.c]);
     if (!hit.length && text) hit = rows.filter(r => test(r[w.c], 'contains', w.v));
@@ -210,7 +217,7 @@ export function run(T, l, text = '') {
     if (!hit.length) missed = `nothing in ${t.name}${rows === t.rows ? '' : ' that fits the rest'} where ${w.c} ${w.op} ${Array.isArray(w.v) ? w.v.join(' or ') : w.v}`;
     rows = hit; }
   const said = W.map(w => `${w.c} ${w.op} ${Array.isArray(w.v) ? w.v.join(' or ') : show(w.c, w.v)}`).join(', ');
-  const out = { from: t.name, ...(said ? { filtered: said } : {}), rowsFound: rows.length }; if (missed) { out.note = missed; return out; }
+  const out = { from: t.name, ...(said ? { filtered: said } : {}), rowsFound: rows.length, ...(dead.length ? { leftOut: `${dead.length} void, cancelled or rejected` } : {}) }; if (missed) { out.note = missed; return out; }
   const isNum = c => rows.some(r => typeof r[c] === 'number'), calc = Array.isArray(l.calculate) ? l.calculate : l.calculate ? [l.calculate] : [];
   const ag = (how, c, list) => { const v = list.map(r => r[c]).filter(x => typeof x === 'number'); if (how === 'count' || !c) return list.length; if (!v.length) return null; const t = v.reduce((a, b) => a + b, 0);
     return r2(how === 'average' || how === 'avg' ? t / v.length : how === 'max' ? Math.max(...v) : how === 'min' ? Math.min(...v) : t); };
@@ -219,8 +226,9 @@ export function run(T, l, text = '') {
   const lim = Math.min(40, Math.max(3, Number(l.limit) || 20));   // never one alone: the next two say whether it is close
   const G = (Array.isArray(l.group_by) ? l.group_by : l.group_by ? [l.group_by] : []).map(g => (/^(year|quarter)$/i.test(g) ? g.toLowerCase() : near(cols, g))).filter(Boolean).slice(0, 2);
   /* one row to a group is not a grouping: the rows go whole, in the order asked for */
-  const single = G.length && rows.length > 1 && rows.length < 60 && !G.includes('year') && !G.includes('quarter') && new Set(rows.map(r => G.map(g => r[g]).join('|'))).size === rows.length;
-  if (single && !(l.sort && l.sort.column)) { const c = calc[0] && near(cols, calc[0].column); l = { ...l, sort: { column: c || G[0], order: c ? 'desc' : 'asc' } }; }
+  const count = G.length ? new Set(rows.map(r => G.map(g => r[g]).join('|'))).size : 0, most = calc.length && calc.every(c => /^(max|min)$/i.test((c || {}).how));
+  const single = G.length && rows.length > 1 && !G.includes('year') && !G.includes('quarter') && !G.includes('month') && most && (G.includes('number') || count > rows.length * .3) || G.length && rows.length > 1 && rows.length < 60 && !G.includes('year') && !G.includes('quarter') && new Set(rows.map(r => G.map(g => r[g]).join('|'))).size === rows.length;
+  if (single && !(l.sort && l.sort.column)) { const c = calc[0] && near(cols, calc[0].column); l = { ...l, sort: { column: c || G[0], order: c && !(calc[0] && /min/i.test(calc[0].how)) ? 'desc' : 'asc' } }; }
   if (G.length && !single && !(mixed && !G.includes('line'))) {
     const dt = cols.find(c => rows.some(r => /^\d{4}-\d{2}/.test(r[c]))), key = r => G.map(g => (g === 'year' ? String(r[dt] || '').slice(0, 4) : g === 'quarter' ? `${String(r[dt] || '').slice(0, 4)} Q${Math.ceil(Number(String(r[dt] || '').slice(5, 7)) / 3)}` : r[g] === undefined ? 'not stated' : r[g]));
     const M = new Map(); for (const r of rows) { const k = key(r), j = k.join('|'); if (!M.has(j)) M.set(j, { k, list: [] }); M.get(j).list.push(r); }
@@ -230,18 +238,18 @@ export function run(T, l, text = '') {
     if (sc) res.sort((a, b) => dir * (typeof a[sc] === 'number' ? a[sc] - b[sc] : time ? String(a[sc]).localeCompare(String(b[sc])) : String(b[sc]).localeCompare(String(a[sc]))));
     for (const g of res) for (const k of Object.keys(g)) if (g[k] === null) delete g[k];
     if (time) res.sort((a, b) => String(a[sc]).localeCompare(String(b[sc])));
-    out.groups = res.length; const e = ends(res, Math.max(lim, 8), time, true), sh = r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, show(k, v)]));
+    out.inAll = res.length; const e = ends(res, Math.max(lim, 8), time, true), sh = r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, show(k, v)]));
     if (sc && !time && res.length > 1) out.order = `${sc}, ${dir === 1 ? 'lowest' : 'highest'} first`;
     Object.assign(out, { ...e, rows: e.rows.map(sh) }); if (e.atTheOtherEndOfTheRanking) out.atTheOtherEndOfTheRanking = e.atTheOtherEndOfTheRanking.map(sh);
     if (rows.length <= 12 && rows.length > 1) out.theRowsThemselves = rows.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, show(k, v)])));
     return out;
   }
-  if (calc.length && !mixed && !single) out.calculated = Object.fromEntries(calc.filter(Boolean).map(c => [near(cols, c.column), String(c.how || 'sum').toLowerCase()]).filter(([k, how]) => k || how === 'count').map(([k, how]) => [how === 'count' ? 'count' : `${how} of ${k}`, ag(how, k, rows)]));
+  if (calc.length && !mixed && !single) out.calculated = Object.fromEntries(calc.filter(Boolean).map(c => [near(cols, c.column), String(c.how || 'sum').toLowerCase()]).filter(([k, how]) => k || how === 'count').map(([k, how]) => [how === 'count' ? 'count' : `${how} of ${k}`, show(k, ag(how, k, rows))]));
   const sc = l.sort && near(cols, l.sort.column), dir = l.sort && /asc/i.test(l.sort.order) ? 1 : -1;
   if (sc) rows = rows.slice().sort((a, b) => (a[sc] === undefined ? 1 : b[sc] === undefined ? -1 : dir * (typeof a[sc] === 'number' ? a[sc] - b[sc] : String(a[sc]).localeCompare(String(b[sc])))));
   /* amounts add up, percentages and positions do not */
   const adds = cols.filter(c => isNum(c) && !/percent|position|rate|satisfaction|score|(fte)|average|per |days|number|year|limit|turns|check|balance|month end|followers|on the list|share/.test(c));
-  if (rows.length > 1 && adds.length && !mixed && !/balance sheet/.test(t.name)) out.totalOfRowsFound = Object.fromEntries(adds.slice(0, 8).map(c => [c, ag('sum', c, rows)]));
+  if (rows.length > 1 && adds.length && !mixed && !/balance sheet/.test(t.name)) out.totalOfRowsFound = Object.fromEntries(adds.slice(0, 8).map(c => [c, show(c, ag('sum', c, rows))]));
   const pick = (Array.isArray(l.columns) ? l.columns : []).map(c => near(cols, c)).filter(Boolean), keep = pick.length ? new Set([cols[0], ...pick, ...W.map(w => w.c), ...(sc ? [sc] : [])]) : null;
   /* a list in date order does not say which is biggest, and it gets asked */
   const big = adds.find(c => /^(amount|value|contract value|spend|paid)$/.test(c)); if (big && sc !== big && rows.length > 3) out.theLargest = rows.slice().sort((a, b) => Math.abs(b[big] || 0) - Math.abs(a[big] || 0)).slice(0, 3).map(r => Object.fromEntries(Object.entries(r).slice(0, 5).map(([k, v]) => [k, show(k, v)])));
@@ -256,7 +264,7 @@ export function named(T, text) {
   const say = ' ' + norm(text) + ' ', hits = [];
   for (const t of T) { if (/by month|^profit|^balance|^cash flow/.test(t.name)) continue;
     const c = colsOf(t).find(x => /^(name|person|vendor|merchant|guest|paid to|campaign|rental|owner|page)$/.test(x)); if (!c) continue;
-    const vals = new Map(); for (const r of t.rows) if (typeof r[c] === 'string') vals.set(r[c], (vals.get(r[c]) || []).concat(r));
+    const vals = new Map(); for (const r of t.rows) if (typeof r[c] === 'string' && (asksDead(text) || !isDead(r))) vals.set(r[c], (vals.get(r[c]) || []).concat(r));
     for (const [v, rows] of vals) { const b = bits(v).filter(x => x.length > 2 && !/^\d+$/.test(x)), full = norm(v), code = (v.match(/^\d{2}-\d{3}\b/) || [])[0];
       const n = b.filter(x => say.includes(' ' + x + ' ')).length;
       if ((full.length > 3 && say.includes(' ' + full + ' ')) || (code && say.includes(code)) || (n >= 2 && n >= b.length * .5) || (/^(people|timesheets|cards|pipeline by person)$/.test(t.name) && b[0] && b[0].length > 2 && say.includes(' ' + b[0] + ' '))) hits.push({ from: t.name, w: n + (code && say.includes(code) ? 9 : 0), rowsFound: rows.length, rows: rows.slice(0, 5).map(r => Object.fromEntries(Object.entries(r).map(([k, x]) => [k, show(k, x)]))) }); } }

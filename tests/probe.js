@@ -2438,10 +2438,13 @@ async function main() {
         const d = await f.json(), q = new Q(d, ind), say = m => bad.push(ind.id + ': ' + m); seen.push(ind.id);
         q.setView({ role: { id: 'owner', name: 'Owner', scope: 'all', money: 'full' }, entity: '*', basis: 'ytd', month: q.months[q.months.length - 1] });
         const ids = Object.keys(prod.pages).filter(k => k[0] !== '$'), s = (p, role = { id: 'owner', scope: 'all', money: 'full' }) => ({ role, data: { brand: {} }, statement: prod.statement, pages: () => p.map(id => ({ id })) });
-        const T = L.tables(q, s(ids)), y = q.view.month.slice(0, 4), near = (a, b) => Math.abs(a - b) < .06, ytd = q.months.filter(m => m.startsWith(y) && m <= q.view.month);
+        const T = L.tables(q, s(ids)), y = q.view.month.slice(0, 4), near = (a, b) => Math.abs(a - b) < .6, ytd = q.months.filter(m => m.startsWith(y) && m <= q.view.month);
         const rev = prod.statement.pl.find(l => l.id === 'rev').name, a = L.run(T, { table: 'profit and loss', where: [{ column: 'line', op: '=', value: rev }, { column: 'month', op: '=', value: y }], calculate: [{ how: 'sum', column: 'amount' }] });
         if (!a || !near(a.calculated['sum of amount'], q.sum('rev', ytd))) say('revenue for the year');
         if (L.run(T, { table: 'profit and loss', where: [{ column: 'month', op: '=', value: y }], calculate: [{ how: 'sum', column: 'amount' }] }).calculated) say('added every line of the statement together');
+        const all4 = L.run(T, { table: 'profit and loss', where: [{ column: 'line', op: '=', value: 'Total costs (everything spent)' }, { column: 'month', op: '=', value: y }], calculate: [{ how: 'sum', column: 'amount' }] });
+        if (!near(all4.calculated['sum of amount'], q.sum('rev', ytd) + q.sum('other', ytd) - q.sum('ni', ytd))) say('everything spent is not revenue less profit');
+        const gone = L.run([{ name: 'change orders', about: '', rows: [{ title: 'A', status: 'void', amount: 9 }, { title: 'B', status: 'approved', amount: 5 }] }], { table: 'change orders', sort: { column: 'amount' } }, 'the biggest change orders'); if (gone.rows[0].title !== 'B' || !/1 void/.test(gone.leftOut)) say('a void change order was counted');
         const tx = (d.spend || {}).tx || []; if (tx.length) { const c = L.run(T, { table: 'card charges', group_by: 'person', calculate: { how: 'sum', column: 'amount' }, limit: 40 }), by = {}; for (const t of tx) by[t.who] = (by[t.who] || 0) + t.amt;
           const top = Object.entries(by).sort((m, n) => n[1] - m[1])[0]; if (c.rows[0].person !== top[0] || !near(c.rows[0]['sum of amount'], top[1])) say('who spends the most'); }
         const many = T.find(t => t.name === ind.unit.many); if (!many) { say('no list of its ' + ind.unit.many); continue; }
