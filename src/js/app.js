@@ -195,7 +195,11 @@ async function useIndustry(id, first = false) {
   app.q = new Q(app.data[id], ind);
   const d = app.s.data;
   const months = app.q.months;
-  if (!d.month || !months.includes(d.month)) d.month = months[months.length - 1];
+  /* a client whose months are signed off opens on the last one that is, every visit: a year to date that ends in
+     months still being booked reads as a bad year. The later months are one pick away, marked tentative */
+  const signed = app.s.tenant && !app.q.reconClose && !app.q.calendarClose && months.includes(app.q.closed);
+  if (signed) d.month = app.q.closed;
+  else if (!d.month || !months.includes(d.month)) d.month = months[months.length - 1];
   app.q.setView({ role: app.s.role, entity: d.entity, basis: d.basis, month: d.month });
   F.setMoneyLevel(app.s.role.money);
   if (!first) app.s.save();

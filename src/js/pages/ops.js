@@ -181,7 +181,9 @@ export function home(ctx) {
       return Number.isFinite(a) && Number.isFinite(b) && b ? a / b : null;
     }
     const v = r.f[spec];
-    return Number.isFinite(v) ? (v > 1.5 ? v / 100 : v) : null;
+    /* a percent measure is always 0 to 100: a job 0.2% complete is not 20% */
+    const pct = (ind.measures || []).some(m => m.id === spec && m.unit === 'pct');
+    return Number.isFinite(v) ? (pct || v > 1.5 ? v / 100 : v) : null;
   };
 
   /* A measure that never approaches 100% needs a scale of its own, or it
